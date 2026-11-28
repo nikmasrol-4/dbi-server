@@ -48,6 +48,9 @@ a{color:#7fe3f5}a:hover{color:#bff3fb}
 .scr-on{animation:crtOn .7s ease-out}
 .scr-scroll{scrollbar-width:none}.scr-scroll::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion: reduce){.dv,.vk-ring,.scr,.led,.strip,.vk-mount,.scr-off,.scr-on{animation:none;transition:none}}
+.dv,.strip,.scr,.vk-ring,.led{animation:none!important}
+.dv{transform:none!important}
+.vk-mount{transition:none!important}
 </style>
 <style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
 </head>
@@ -71,6 +74,7 @@ a{color:#7fe3f5}a:hover{color:#bff3fb}
 
    <div style="position: absolute; left: 18px; right: 18px; top: 30px; height: 604px; border-radius: 22px; background: #000; overflow: hidden; padding: 7px; box-sizing: border-box; box-shadow: 0 0 0 2px #1b1d20, 0 0 0 3px rgba(34,211,238,0.25)">
     <div class="scr {{scrCls}}" style="position: relative; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; background: radial-gradient(360px 300px at 50% 20%, #0d2636 0%, #07132a 60%, #03070d 100%); display: flex; flex-direction: column; box-sizing: border-box">
+     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em">RII</div></sc-if>
      <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 14px 2px; font-size: 11px; font-weight: 700"><span>{{clock}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: #7fd4ff">RII · BIOSCAN</span></div>
      <div class="scr-scroll" style="flex: 1 1 auto; min-height: 0; overflow-y: auto">
       <div style="width: 100%; min-height: 1080px; box-sizing: border-box; padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 12px;  position: relative; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 420px at 50% 28%, #0d2636 0%, #071320 55%, #03070d 100%)">
@@ -167,7 +171,7 @@ a{color:#7fe3f5}a:hover{color:#bff3fb}
    </div>
 
    <div style="position: absolute; left: 20px; right: 20px; top: 644px; bottom: 20px">
-    <div style="position: absolute; left: 0; top: 4px; display: flex; align-items: center; gap: 6px; color: #22d3ee"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"></path></svg><span style="display: flex; flex-direction: column"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; color: #f1f3f5">BioScan</span><span style="font-size: 8px; color: #8b9299">Model 2 · Thumb Diagnosis</span></span></div>
+    <div style="position: absolute; left: 0; top: 4px; display: flex; align-items: center; gap: 6px; color: #22d3ee"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"></path></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; color: #f1f3f5">BioScan</span></div>
     <div style="position: absolute; right: 0; top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 8.5px; letter-spacing: 0.1em; color: #c9ced4">RII · v2.0</div>
     <div style="position: absolute; left: 0; top: 34px; bottom: 6px; width: 92px; display: flex; flex-direction: column; justify-content: space-between">
      <button class="bc-btn dv-key" type="button" aria-label="{{powerLabel}}" onClick="{{ hwPower }}" style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: {{powerColor}}; box-shadow: 0 3px 0 #000, 0 0 14px {{powerGlow}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg></button>
@@ -228,12 +232,12 @@ class Component extends DCLogic {
   }
   power() {
     if (this.state.off) {   // hidup: tombol keluar, skrin menyala
-      this.setState({ off: false, scr: 'scr-on' });
-      setTimeout(() => this.speak('BioScan on. Welcome back, sir.'), 700);
+      this.setState({ off: false });
+      this.speak('BioScan on. Welcome back, sir.');
     } else {                // mati: hentikan imbasan, skrin padam, tombol masuk ke dalam
       this.anTok++; clearInterval(this.anT);
       try { speechSynthesis.cancel(); } catch (e) {}
-      this.setState({ off: true, scr: 'scr-off', phase: 'idle', pct: 0, results: [], overall: 0 });
+      this.setState({ off: true, phase: 'idle', pct: 0, results: [], overall: 0 });
     }
   }
   constructor(props) {
@@ -436,9 +440,9 @@ class Component extends DCLogic {
       vkKey: e => { if (offd) return; const k = e.key; if (k === 'ArrowUp' || k === 'ArrowRight') { e.preventDefault(); this.applyVol(this.state.vol + 5); } else if (k === 'ArrowDown' || k === 'ArrowLeft') { e.preventDefault(); this.applyVol(this.state.vol - 5); } },
       volUp: () => { if (offd) return; this.applyVol(this.state.vol + 10); this.speak('Voice volume ' + this.state.vol + ' percent.'); },
       volDown: () => { if (offd) return; this.applyVol(this.state.vol - 10); this.speak('Voice volume ' + this.state.vol + ' percent.'); },
-      knobCls: offd ? 'vk-in' : '', knobTab: offd ? '-1' : '0',
+      knobCls: '', knobTab: offd ? '-1' : '0',
       socketShadow: offd ? '0 0 0 2px #1b1d20, 0 6px 14px rgba(0,0,0,0.95) inset' : '0 0 0 2px #1b1d20, 0 0 18px ' + accent + '44',
-      scrCls: s.scr || '',
+      scrCls: '',
       powerOff: offd, powerLabel: offd ? 'Hidupkan' : 'Matikan', powerColor: offd ? '#5b6670' : accent, powerGlow: offd ? 'rgba(0,0,0,0)' : accent + '88',
       hwPower: () => this.power(),
       hwReset: () => { if (offd) return; this.anTok++; clearInterval(this.anT); this.setState({ phase: 'idle', pct: 0, results: [], overall: 0 }); this.speak('Ready. Place your thumb on the scanner.'); },
