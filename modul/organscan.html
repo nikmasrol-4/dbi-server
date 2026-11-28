@@ -14,8 +14,8 @@ body{margin:0;background:#03070d}
 .os-ring{animation:osPulse 1s ease-in-out infinite}
 @keyframes osBlink{0%,100%{opacity:.55}50%{opacity:1}}
 .os-live{animation:osBlink .9s ease-in-out infinite}
-@keyframes osFloat{0%,100%{transform:translateY(0) scale(1);filter:brightness(1) saturate(1)}50%{transform:translateY(-4px) scale(1.012);filter:brightness(1.12) saturate(1.15)}}
-.os-body{animation:osFloat 5s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes osFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.os-float{animation:osFloat 5s ease-in-out infinite}
 @keyframes osSweep{0%{top:-4px;opacity:0}8%{opacity:.9}92%{opacity:.9}100%{top:100%;opacity:0}}
 .os-sweep{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#7fd4ff,transparent);box-shadow:0 0 10px #4fc3ff;animation:osSweep 4.5s linear infinite;pointer-events:none}
 @keyframes osBeat{0%,100%{transform:scale(.8);opacity:.45}12%{transform:scale(1.25);opacity:1}24%{transform:scale(.95);opacity:.7}36%{transform:scale(1.15);opacity:.95}}
@@ -29,7 +29,7 @@ body{margin:0;background:#03070d}
 .os-icon-live{animation:osIcon .8s ease-in-out infinite}
 @keyframes osIdle{0%,100%{filter:brightness(.95)}50%{filter:brightness(1.18)}}
 .os-icon{animation:osIdle 3.2s ease-in-out infinite}
-@media (prefers-reduced-motion: reduce){.os-body,.os-sweep,.os-beat,.os-spin,.os-spin2,.os-grid,.os-icon,.os-icon-live,.os-ring,.os-live{animation:none}}
+@media (prefers-reduced-motion: reduce){.os-float,.os-sweep,.os-beat,.os-spin,.os-spin2,.os-grid,.os-icon,.os-icon-live,.os-ring,.os-live{animation:none}}
 </style>
 <style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
 </head>
@@ -48,22 +48,34 @@ body{margin:0;background:#03070d}
   </div>
 
   <div style="display: flex; gap: 10px">
-    <div style="position: relative; width: 172px; height: 484px; flex-shrink: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(79,195,255,0.45); box-shadow: 0 0 18px rgba(79,195,255,0.18) inset; background: #020a16">
+    <div role="slider" tabindex="0" aria-label="Rajah tubuh 3D — seret untuk pusing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="{{angleNow}}" onPointerDown="{{ spinDown }}" onPointerMove="{{ spinMove }}" onPointerUp="{{ spinUp }}" onPointerCancel="{{ spinUp }}" onKeyDown="{{ spinKey }}" style="position: relative; width: 172px; height: 484px; flex-shrink: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(79,195,255,0.45); box-shadow: 0 0 18px rgba(79,195,255,0.18) inset; background: #020a16; perspective: 620px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none">
       <div class="os-grid" style="position: absolute; inset: 0; pointer-events: none"></div>
-      <img class="os-body" src="./organ/body.jpg" alt="Rajah tubuh manusia" width="172" height="484" style="position: relative; display: block; width: 172px; height: 484px; object-fit: cover; mix-blend-mode: screen">
-      <div class="os-spin" style="position: absolute; left: 50px; top: 0px; width: 72px; height: 72px; border-radius: 999px; border: 1.5px dashed rgba(127,212,255,0.55); pointer-events: none"></div>
-      <div class="os-spin2" style="position: absolute; left: 44px; top: -6px; width: 84px; height: 84px; border-radius: 999px; border: 1px solid transparent; border-top-color: rgba(127,212,255,0.8); border-bottom-color: rgba(127,212,255,0.35); pointer-events: none"></div>
-      <div class="os-beat" style="position: absolute; left: 86px; top: 98px; width: 16px; height: 16px; border-radius: 999px; background: radial-gradient(circle, rgba(255,90,90,0.95), rgba(255,60,60,0) 70%); box-shadow: 0 0 14px rgba(255,80,80,0.8); pointer-events: none"></div>
-      <sc-if value="{{ idleSweep }}">
-        <div class="os-sweep"></div>
-      </sc-if>
-      <sc-if value="{{ showRing }}">
-        <div class="os-ring" style="position: absolute; left: {{ringL}}px; top: {{ringT}}px; width: {{ringW}}px; height: {{ringH}}px; border-radius: {{ringR}}; border: 2px solid {{ringColor}}; box-shadow: 0 0 14px {{ringColor}}, 0 0 30px {{ringColor}} inset; pointer-events: none"></div>
-      </sc-if>
-      <sc-if value="{{ scanning }}">
-        <div style="position: absolute; left: 0; right: 0; top: {{lineT}}px; height: 3px; background: linear-gradient(90deg, transparent, #bff3ff, transparent); box-shadow: 0 0 12px #4fc3ff; pointer-events: none"></div>
-      </sc-if>
-      <div style="position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 8px; background: rgba(2,10,22,0.75); border: 1px solid rgba(79,195,255,0.35); font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #bfe9ff">{{figureTag}}</div>
+      <div style="position: absolute; left: 6px; right: 6px; bottom: 6px; height: 60px; transform: rotateX(78deg); transform-origin: 50% 100%; pointer-events: none">
+        <div class="os-spin2" style="position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgba(79,195,255,0.55); box-shadow: 0 0 18px rgba(79,195,255,0.5), 0 0 26px rgba(79,195,255,0.35) inset; border-top-color: rgba(191,243,255,0.95)"></div>
+        <div class="os-spin" style="position: absolute; inset: 12px 24px; border-radius: 999px; border: 1.5px dashed rgba(127,212,255,0.6)"></div>
+      </div>
+      <div class="os-float" style="position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none">
+        <div ref="{{ rotorRef }}" style="position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform">
+          <img src="./organ/body.jpg" alt="" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: hue-rotate(-12deg) brightness(0.8) contrast(1.1)">
+          <img src="./organ/body.jpg" alt="" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: translateZ(-9px); opacity: 0.22">
+          <img src="./organ/body.jpg" alt="" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: translateZ(-4px); opacity: 0.3">
+          <img src="./organ/body.jpg" alt="Rajah tubuh manusia" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: translateZ(4px); backface-visibility: hidden; -webkit-backface-visibility: hidden">
+          <div style="position: absolute; left: 50px; top: 0px; width: 72px; height: 72px; transform: translateZ(14px)"><div class="os-spin" style="width: 100%; height: 100%; border-radius: 999px; border: 1.5px dashed rgba(127,212,255,0.6)"></div></div>
+          <div style="position: absolute; left: 44px; top: -6px; width: 84px; height: 84px; transform: translateZ(-10px)"><div class="os-spin2" style="width: 100%; height: 100%; border-radius: 999px; border: 1px solid transparent; border-top-color: rgba(127,212,255,0.85); border-bottom-color: rgba(127,212,255,0.35)"></div></div>
+          <div style="position: absolute; left: 86px; top: 98px; width: 16px; height: 16px; transform: translateZ(12px)"><div class="os-beat" style="width: 100%; height: 100%; border-radius: 999px; background: radial-gradient(circle, rgba(255,90,90,0.95), rgba(255,60,60,0) 70%); box-shadow: 0 0 14px rgba(255,80,80,0.8)"></div></div>
+          <sc-if value="{{ idleSweep }}">
+            <div style="position: absolute; inset: 0; transform: translateZ(8px); overflow: hidden"><div class="os-sweep"></div></div>
+          </sc-if>
+          <sc-if value="{{ showRing }}">
+            <div style="position: absolute; left: {{ringL}}px; top: {{ringT}}px; width: {{ringW}}px; height: {{ringH}}px; transform: translateZ(16px)"><div class="os-ring" style="width: 100%; height: 100%; box-sizing: border-box; border-radius: {{ringR}}; border: 2px solid {{ringColor}}; box-shadow: 0 0 14px {{ringColor}}, 0 0 30px {{ringColor}} inset"></div></div>
+          </sc-if>
+          <sc-if value="{{ scanning }}">
+            <div style="position: absolute; left: 0; right: 0; top: {{lineT}}px; height: 3px; transform: translateZ(18px); background: linear-gradient(90deg, transparent, #bff3ff, transparent); box-shadow: 0 0 12px #4fc3ff"></div>
+          </sc-if>
+        </div>
+      </div>
+      <div style="position: absolute; left: 0; right: 0; top: 8px; display: flex; justify-content: center; pointer-events: none"><span style="padding: 3px 8px; border-radius: 999px; background: rgba(2,10,22,0.7); border: 1px solid rgba(79,195,255,0.35); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #bfe9ff; letter-spacing: 0.06em">3D · {{viewText}}</span></div>
+      <div style="position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 8px; background: rgba(2,10,22,0.75); border: 1px solid rgba(79,195,255,0.35); font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #bfe9ff; pointer-events: none">{{figureTag}}</div>
     </div>
 
     <div role="list" aria-label="Senarai organ" style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px">
@@ -122,7 +134,25 @@ class Component extends DCLogic {
     this.state = { phase: 'idle', cur: null, load: 0, done: {}, readNo: 0, voiceOn: true };
     this.tok = 0; this.timer = null; this.welcomed = false; this.justWelcomed = false;
   }
-  componentWillUnmount() { this.tok++; clearInterval(this.timer); try { speechSynthesis.cancel(); } catch (e) {} }
+  componentDidMount() {
+    this.ang = 0; this.vel = 0; this.drag = null; this.idle = 9999; this.prevT = performance.now(); this.lastView = '';
+    const loop = t => {
+      const dt = Math.min(64, t - this.prevT); this.prevT = t;
+      if (!this.drag) {
+        this.idle += dt;
+        if (Math.abs(this.vel) > 0.004) { this.ang += this.vel * dt; this.vel *= Math.pow(0.04, dt / 1000); }
+        else if (this.idle > 2500) {   // pusing sendiri perlahan bila tidak disentuh
+          this.ang += 0.012 * dt;
+        }
+      }
+      if (this.rotor) this.rotor.style.transform = 'rotateY(' + this.ang.toFixed(2) + 'deg)';
+      const v = this.viewOf(this.ang); if (v !== this.lastView) { this.lastView = v; this.setState({ view: v }); }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  viewOf(a) { const n = ((a % 360) + 360) % 360; return n < 35 || n > 325 ? 'Depan' : n < 145 ? 'Sisi kiri' : n < 215 ? 'Belakang' : 'Sisi kanan'; }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); this.tok++; clearInterval(this.timer); try { speechSynthesis.cancel(); } catch (e) {} }
 
   voiceOk() { return this.props.voice !== false && this.state.voiceOn; }
   say(t, force) {
@@ -142,7 +172,7 @@ class Component extends DCLogic {
   }
   welcome() {
     this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    if (this.voiceOk()) this.say('Welcome, sir. This is the R I I Organ Scan, Model 2. Tap Scan All to scan nine areas, from the head and brain down to the bones and joints. Each area loads in a few seconds and I will tell you when it is done. You can also tap any organ on the list to scan it alone.', true);
+    if (this.voiceOk()) this.say('Welcome, sir. This is the R I I Organ Scan, Model 2. Swipe the body left or right to rotate it in 3D. Tap Scan All to scan nine areas, from the head and brain down to the bones and joints. Each area loads in a few seconds and I will tell you when it is done. You can also tap any organ on the list to scan it alone.', true);
   }
   loadOne(ix, tok) {
     return new Promise(res => {
@@ -236,7 +266,19 @@ class Component extends DCLogic {
       voiceColor: s.voiceOn ? accent : '#8fb3c1',
       voiceBorder: s.voiceOn ? accent : 'rgba(255,255,255,0.15)',
       toggleVoice: () => { const v = !s.voiceOn; this.setState({ voiceOn: v }); if (v) setTimeout(() => this.say('Voice on.'), 0); else try { speechSynthesis.cancel(); } catch (e) {} },
-      firstTouch: () => { if (!this.welcomed) this.welcome(); }
+      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      rotorRef: el => { this.rotor = el; },
+      viewText: s.view || 'Depan',
+      angleNow: Math.round(((this.ang || 0) % 360 + 360) % 360),
+      spinDown: e => { this.drag = { x: e.clientX, t: performance.now() }; this.vel = 0; this.idle = 0; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} e.currentTarget.style.cursor = 'grabbing'; },
+      spinMove: e => {
+        if (!this.drag) return;
+        const now = performance.now(), dx = e.clientX - this.drag.x, dt = Math.max(1, now - this.drag.t);
+        this.ang += dx * 0.9; this.vel = 0.6 * this.vel + 0.4 * (dx * 0.9 / dt);
+        this.drag = { x: e.clientX, t: now };
+      },
+      spinUp: e => { if (!this.drag) return; this.drag = null; this.idle = 0; e.currentTarget.style.cursor = 'grab'; if (performance.now() - (this.lastSpinSay || 0) > 6000) { this.lastSpinSay = performance.now(); this.say('Rotating view. ' + { 'Depan': 'Front', 'Sisi kiri': 'Left side', 'Belakang': 'Back', 'Sisi kanan': 'Right side' }[this.viewOf(this.ang)] + ' view.'); } },
+      spinKey: e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); this.vel = 0; this.idle = 0; this.ang += e.key === 'ArrowRight' ? 15 : -15; } }
     };
   }
 }
