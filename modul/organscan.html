@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RII Organ Scan Model 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#03070d}
+.os-btn{cursor:pointer}
+.os-btn:focus-visible{outline:2px solid #4fc3ff;outline-offset:2px}
+@keyframes osPulse{0%,100%{opacity:.5;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+.os-ring{animation:osPulse 1s ease-in-out infinite}
+@keyframes osBlink{0%,100%{opacity:.55}50%{opacity:1}}
+.os-live{animation:osBlink .9s ease-in-out infinite}
+@keyframes osFloat{0%,100%{transform:translateY(0) scale(1);filter:brightness(1) saturate(1)}50%{transform:translateY(-4px) scale(1.012);filter:brightness(1.12) saturate(1.15)}}
+.os-body{animation:osFloat 5s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes osSweep{0%{top:-4px;opacity:0}8%{opacity:.9}92%{opacity:.9}100%{top:100%;opacity:0}}
+.os-sweep{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#7fd4ff,transparent);box-shadow:0 0 10px #4fc3ff;animation:osSweep 4.5s linear infinite;pointer-events:none}
+@keyframes osBeat{0%,100%{transform:scale(.8);opacity:.45}12%{transform:scale(1.25);opacity:1}24%{transform:scale(.95);opacity:.7}36%{transform:scale(1.15);opacity:.95}}
+.os-beat{animation:osBeat 1.1s ease-out infinite}
+@keyframes osSpin{to{transform:rotate(360deg)}}
+.os-spin{animation:osSpin 9s linear infinite}
+.os-spin2{animation:osSpin 14s linear infinite reverse}
+@keyframes osGrid{to{background-position:0 24px}}
+.os-grid{background-image:linear-gradient(rgba(79,195,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(79,195,255,.08) 1px,transparent 1px);background-size:24px 24px;animation:osGrid 3s linear infinite}
+@keyframes osIcon{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.os-icon-live{animation:osIcon .8s ease-in-out infinite}
+@keyframes osIdle{0%,100%{filter:brightness(.95)}50%{filter:brightness(1.18)}}
+.os-icon{animation:osIdle 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.os-body,.os-sweep,.os-beat,.os-spin,.os-spin2,.os-grid,.os-icon,.os-icon-live,.os-ring,.os-live{animation:none}}
+</style>
+<style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
+</head>
+<body>
+<div id="wrap"><div id="app"></div></div>
+<template id="tpl" data-props='{"accent":{"editor":"color","default":"#4fc3ff","options":["#4fc3ff","#22d3ee","#34d399","#a78bfa"]},"itemSeconds":{"editor":"range","default":3,"min":1,"max":8,"step":1,"unit":"s"},"voice":{"editor":"boolean","default":true},"$preview":{"width":390,"height":860}}'>
+<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 860px; box-sizing: border-box; padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 520px at 30% 30%, #0b2440 0%, #061326 55%, #030812 100%)">
+
+  <div style="display: flex; align-items: center; gap: 12px">
+    <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.04em">ORGAN SCAN</div>
+      <div style="font-size: 12px; color: #9fc3d1">Model 2 · Imbasan seluruh tubuh</div>
+    </div>
+    <div style="padding: 6px 10px; border-radius: 999px; border: 1px solid {{pillColor}}; color: {{pillColor}}; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em">{{pillText}}</div>
+  </div>
+
+  <div style="display: flex; gap: 10px">
+    <div style="position: relative; width: 172px; height: 484px; flex-shrink: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(79,195,255,0.45); box-shadow: 0 0 18px rgba(79,195,255,0.18) inset; background: #020a16">
+      <div class="os-grid" style="position: absolute; inset: 0; pointer-events: none"></div>
+      <img class="os-body" src="./organ/body.jpg" alt="Rajah tubuh manusia" width="172" height="484" style="position: relative; display: block; width: 172px; height: 484px; object-fit: cover; mix-blend-mode: screen">
+      <div class="os-spin" style="position: absolute; left: 50px; top: 0px; width: 72px; height: 72px; border-radius: 999px; border: 1.5px dashed rgba(127,212,255,0.55); pointer-events: none"></div>
+      <div class="os-spin2" style="position: absolute; left: 44px; top: -6px; width: 84px; height: 84px; border-radius: 999px; border: 1px solid transparent; border-top-color: rgba(127,212,255,0.8); border-bottom-color: rgba(127,212,255,0.35); pointer-events: none"></div>
+      <div class="os-beat" style="position: absolute; left: 86px; top: 98px; width: 16px; height: 16px; border-radius: 999px; background: radial-gradient(circle, rgba(255,90,90,0.95), rgba(255,60,60,0) 70%); box-shadow: 0 0 14px rgba(255,80,80,0.8); pointer-events: none"></div>
+      <sc-if value="{{ idleSweep }}">
+        <div class="os-sweep"></div>
+      </sc-if>
+      <sc-if value="{{ showRing }}">
+        <div class="os-ring" style="position: absolute; left: {{ringL}}px; top: {{ringT}}px; width: {{ringW}}px; height: {{ringH}}px; border-radius: {{ringR}}; border: 2px solid {{ringColor}}; box-shadow: 0 0 14px {{ringColor}}, 0 0 30px {{ringColor}} inset; pointer-events: none"></div>
+      </sc-if>
+      <sc-if value="{{ scanning }}">
+        <div style="position: absolute; left: 0; right: 0; top: {{lineT}}px; height: 3px; background: linear-gradient(90deg, transparent, #bff3ff, transparent); box-shadow: 0 0 12px #4fc3ff; pointer-events: none"></div>
+      </sc-if>
+      <div style="position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 8px; background: rgba(2,10,22,0.75); border: 1px solid rgba(79,195,255,0.35); font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #bfe9ff">{{figureTag}}</div>
+    </div>
+
+    <div role="list" aria-label="Senarai organ" style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="9">
+        <button class="os-btn" type="button" role="listitem" onClick="{{ r.tap }}" style="height: 50px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 4px; border-radius: 10px; border: 1px solid {{r.border}}; background: {{r.bg}}; color: #e6f6ff; text-align: left; font-family: Inter, sans-serif">
+          <img class="{{r.iconCls}}" src="{{r.icon}}" alt="" width="54" height="42" style="width: 54px; height: 42px; object-fit: cover; border-radius: 6px; flex-shrink: 0">
+          <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 10.5px; letter-spacing: 0.02em; line-height: 1.12">{{r.label}}</span>
+            <span style="font-size: 10px; color: {{r.subColor}}">{{r.sub}}</span>
+          </span>
+          <span class="{{r.cls}}" aria-hidden="true" style="width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 1.5px solid {{r.mark}}; color: {{r.mark}}; background: {{r.markBg}}">{{r.icn}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="border-radius: 14px; border: 1px solid rgba(79,195,255,0.4); background: rgba(4,16,32,0.8); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px" aria-live="polite">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; color: #7fd4ff">HASIL SCAN (KESELURUHAN)</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9fc3d1">{{countText}}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px">
+      <sc-for list="{{ summary }}" as="m" hint-placeholder-count="10">
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1.3; color: {{m.color}}; grid-column: {{m.span}}">
+          <span style="color: {{m.mark}}; font-weight: 700; width: 12px; text-align: center">{{m.icn}}</span><span>{{m.text}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 10px; margin-top: auto">
+    <button class="os-btn" type="button" onClick="{{ mainAction }}" style="flex: 1 1 auto; min-height: 50px; border-radius: 14px; border: 0; background: {{mainBg}}; color: #021018; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 0.04em">{{mainLabel}}</button>
+    <button class="os-btn" type="button" aria-pressed="{{voiceStr}}" onClick="{{ toggleVoice }}" style="min-width: 86px; min-height: 50px; border-radius: 14px; border: 1px solid {{voiceBorder}}; background: transparent; color: {{voiceColor}}; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.06em">{{voiceLabel}}</button>
+  </div>
+  <div style="text-align: center; font-size: 10px; color: #4f6b76">Simulasi — bukan ujian perubatan.</div>
+</div>
+</template>
+<script src="./dc-mini.js"></script>
+<script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // x, y = pusat (% rajah); w, h = saiz cincin (px); y0..y1 = jalur garisan imbas (%)
+    this.ORGANS = [
+      { id: 'otak', label: 'KEPALA / OTAK', short: 'Kepala / Otak', en: 'Head and brain', icon: './organ/otak.jpg', x: 50, y: 7, w: 62, h: 66, round: true, y0: 1, y1: 14 },
+      { id: 'jantung', label: 'JANTUNG', short: 'Jantung', en: 'Heart', icon: './organ/jantung.jpg', x: 54, y: 22, w: 36, h: 36, round: true, y0: 18, y1: 27 },
+      { id: 'paru', label: 'PARU-PARU', short: 'Paru-paru', en: 'Lungs', icon: './organ/paru.jpg', x: 50, y: 22, w: 84, h: 64, round: false, y0: 15, y1: 29 },
+      { id: 'hati', label: 'HATI', short: 'Hati', en: 'Liver', icon: './organ/hati.jpg', x: 44, y: 29.5, w: 50, h: 30, round: false, y0: 26, y1: 33 },
+      { id: 'ginjal', label: 'GINJAL', short: 'Ginjal', en: 'Kidneys', icon: './organ/ginjal.jpg', x: 50, y: 33.5, w: 66, h: 28, round: false, y0: 30, y1: 37 },
+      { id: 'lambung', label: 'LAMBUNG', short: 'Lambung', en: 'Stomach', icon: './organ/lambung.jpg', x: 57, y: 30.5, w: 38, h: 34, round: true, y0: 27, y1: 34 },
+      { id: 'usus', label: 'USUS', short: 'Usus', en: 'Intestines', icon: './organ/usus.jpg', x: 50, y: 38, w: 70, h: 54, round: false, y0: 32, y1: 44 },
+      { id: 'repro', label: 'ORGAN REPRODUKSI', short: 'Organ Reproduksi', en: 'Reproductive organs', icon: './organ/repro.jpg', x: 50, y: 46, w: 42, h: 30, round: false, y0: 42, y1: 50 },
+      { id: 'tulang', label: 'TULANG & SENDI', short: 'Tulang & Sendi', en: 'Bones and joints', icon: './organ/tulang.jpg', x: 50, y: 50, w: 160, h: 470, round: false, y0: 0, y1: 100 }
+    ];
+    this.W = 172; this.H = 484;
+    this.state = { phase: 'idle', cur: null, load: 0, done: {}, readNo: 0, voiceOn: true };
+    this.tok = 0; this.timer = null; this.welcomed = false; this.justWelcomed = false;
+  }
+  componentWillUnmount() { this.tok++; clearInterval(this.timer); try { speechSynthesis.cancel(); } catch (e) {} }
+
+  voiceOk() { return this.props.voice !== false && this.state.voiceOn; }
+  say(t, force) {
+    return new Promise(res => {
+      if (!force && (!this.voiceOk() || this.justWelcomed)) return res();
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+        const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
+        if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+        u.rate = 0.95; u.onend = u.onerror = fin; speechSynthesis.speak(u);
+      } catch (e) { fin(); }
+      setTimeout(fin, 2000 + t.length * 85);
+    });
+  }
+  welcome() {
+    this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
+    if (this.voiceOk()) this.say('Welcome, sir. This is the R I I Organ Scan, Model 2. Tap Scan All to scan nine areas, from the head and brain down to the bones and joints. Each area loads in a few seconds and I will tell you when it is done. You can also tap any organ on the list to scan it alone.', true);
+  }
+  loadOne(ix, tok) {
+    return new Promise(res => {
+      const ms = (this.props.itemSeconds ?? 3) * 1000, t0 = Date.now();
+      this.setState({ cur: ix, load: 0 });
+      clearInterval(this.timer);
+      this.timer = setInterval(() => {
+        if (tok !== this.tok) { clearInterval(this.timer); return res(false); }
+        const p = Math.min(1, (Date.now() - t0) / ms);
+        this.setState({ load: p });
+        if (p >= 1) {
+          clearInterval(this.timer);
+          this.setState({ done: Object.assign({}, this.state.done, { [this.ORGANS[ix].id]: true }) });
+          res(true);
+        }
+      }, 50);
+    });
+  }
+  async scan(list) {
+    const tok = ++this.tok, all = list.length > 1, readNo = all ? this.state.readNo + 1 : this.state.readNo;
+    this.setState({ phase: 'scan', done: all ? {} : this.state.done, readNo });
+    await this.say(all ? 'Starting full body scan. Please stay still.' : 'Scanning ' + this.ORGANS[list[0]].en.toLowerCase() + '. Please stay still.');
+    for (const ix of list) {
+      if (tok !== this.tok) return;
+      const ok = await this.loadOne(ix, tok);
+      if (!ok || tok !== this.tok) return;
+      await this.say(this.ORGANS[ix].en + ', scan complete.');
+    }
+    if (tok !== this.tok) return;
+    this.setState({ phase: 'done', cur: null });
+    const n = Object.keys(this.state.done).length;
+    if (all) this.say('Full body scan complete. All nine areas have been scanned.');
+    else if (n === this.ORGANS.length) this.say('All nine areas are now scanned.');
+  }
+  stop() {
+    this.tok++; clearInterval(this.timer);
+    this.setState({ phase: Object.keys(this.state.done).length ? 'done' : 'idle', cur: null, load: 0 });
+    this.say('Scan stopped.');
+  }
+  tapRow(ix) {
+    const o = this.ORGANS[ix];
+    if (this.state.phase === 'scan') return this.say('Please wait, a scan is in progress.');
+    if (this.state.done[o.id]) return this.say(o.en + ', scanned.');
+    this.scan([ix]);
+  }
+
+  renderVals() {
+    const s = this.state, accent = this.props.accent ?? '#4fc3ff', scanning = s.phase === 'scan';
+    const cur = s.cur !== null ? this.ORGANS[s.cur] : null;
+    const n = Object.keys(s.done).length, total = this.ORGANS.length, allDone = n === total;
+    const ring = cur || null;
+    const lp = Math.round(s.load * 100);
+    return {
+      accent, scanning, idleSweep: !scanning,
+      showRing: !!(scanning && ring),
+      ringL: ring ? Math.round(ring.x / 100 * this.W - ring.w / 2) : 0,
+      ringT: ring ? Math.round(ring.y / 100 * this.H - ring.h / 2) : 0,
+      ringW: ring ? ring.w : 0, ringH: ring ? ring.h : 0,
+      ringR: ring && ring.round ? '999px' : '14px',
+      ringColor: '#ffd27a',
+      lineT: cur ? Math.round((cur.y0 + (cur.y1 - cur.y0) * s.load) / 100 * this.H) : 0,
+      figureTag: scanning && cur ? cur.short + ' · ' + lp + '%' : allDone ? 'Seluruh tubuh · Terscan' : n ? n + '/' + total + ' terscan' : 'Sedia',
+      pillText: scanning ? 'MENGIMBAS' : allDone ? 'SELESAI' : 'SEDIA',
+      pillColor: scanning ? '#ffd27a' : allDone ? '#4ade80' : '#7fd4ff',
+      countText: (s.readNo ? 'Bacaan #' + s.readNo + ' · ' : '') + n + '/' + total,
+      rows: this.ORGANS.map((o, ix) => {
+        const live = scanning && s.cur === ix, ok = !!s.done[o.id];
+        return {
+          label: o.label, icon: o.icon,
+          sub: live ? 'Memuatkan ' + lp + '%' : ok ? 'Terscan' : scanning ? 'Menunggu…' : 'Sedia',
+          subColor: live ? '#ffd27a' : ok ? '#86efac' : '#7c98a6',
+          border: live ? '#ffd27a' : ok ? 'rgba(74,222,128,0.45)' : 'rgba(79,195,255,0.35)',
+          bg: live ? 'rgba(255,210,122,0.08)' : 'rgba(4,16,32,0.75)',
+          mark: live ? '#ffd27a' : ok ? '#4ade80' : 'rgba(127,212,255,0.4)',
+          markBg: ok ? 'rgba(74,222,128,0.15)' : 'transparent',
+          icn: ok ? '✓' : live ? '•' : '',
+          cls: live ? 'os-live' : '',
+          iconCls: live ? 'os-icon-live' : 'os-icon',
+          tap: () => this.tapRow(ix)
+        };
+      }),
+      summary: this.ORGANS.map((o, ix) => {
+        const ok = !!s.done[o.id], live = scanning && s.cur === ix;
+        return { text: o.short + ' : ' + (ok ? 'Terscan' : live ? lp + '%' : '—'), icn: ok ? '✓' : live ? '•' : '○', mark: ok ? '#4ade80' : live ? '#ffd27a' : '#4f6b76', color: ok ? '#e6f6ff' : '#8fb3c1', span: 'auto' };
+      }).concat([{ text: 'Tubuh / Badan (Seluruh Organ) : ' + (allDone ? 'Terscan' : n + '/' + total), icn: allDone ? '✓' : '○', mark: allDone ? '#4ade80' : '#4f6b76', color: allDone ? '#e6f6ff' : '#8fb3c1', span: '1 / -1' }]),
+      mainLabel: scanning ? 'Hentikan' : n ? 'Imbas semula' : 'Imbas semua',
+      mainBg: scanning ? '#f3a5a0' : accent,
+      mainAction: () => scanning ? this.stop() : this.scan(this.ORGANS.map((o, i) => i)),
+      voiceStr: s.voiceOn ? 'true' : 'false',
+      voiceLabel: s.voiceOn ? 'SUARA ON' : 'SUARA OFF',
+      voiceColor: s.voiceOn ? accent : '#8fb3c1',
+      voiceBorder: s.voiceOn ? accent : 'rgba(255,255,255,0.15)',
+      toggleVoice: () => { const v = !s.voiceOn; this.setState({ voiceOn: v }); if (v) setTimeout(() => this.say('Voice on.'), 0); else try { speechSynthesis.cancel(); } catch (e) {} },
+      firstTouch: () => { if (!this.welcomed) this.welcome(); }
+    };
+  }
+}
+
+DCMini.mount(Component);
+</script>
+</body>
+</html>
