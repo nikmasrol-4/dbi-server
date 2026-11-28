@@ -48,32 +48,16 @@ body{margin:0;background:#03070d}
   </div>
 
   <div style="display: flex; gap: 10px">
-    <div role="slider" tabindex="0" aria-label="Rajah tubuh 3D — seret untuk pusing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="{{angleNow}}" onPointerDown="{{ spinDown }}" onPointerMove="{{ spinMove }}" onPointerUp="{{ spinUp }}" onPointerCancel="{{ spinUp }}" onKeyDown="{{ spinKey }}" style="position: relative; width: 172px; height: 484px; flex-shrink: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(79,195,255,0.45); box-shadow: 0 0 18px rgba(79,195,255,0.18) inset; background: #020a16; perspective: 620px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none">
+    <div role="slider" tabindex="0" aria-label="Rajah tubuh 3D — seret untuk pusing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="{{angleNow}}" onPointerDown="{{ spinDown }}" onPointerMove="{{ spinMove }}" onPointerUp="{{ spinUp }}" onPointerCancel="{{ spinUp }}" onKeyDown="{{ spinKey }}" style="position: relative; width: 172px; height: 484px; flex-shrink: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(79,195,255,0.45); box-shadow: 0 0 18px rgba(79,195,255,0.18) inset; background: radial-gradient(160px 300px at 50% 45%, #0a2a48 0%, #020a16 75%); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none">
       <div class="os-grid" style="position: absolute; inset: 0; pointer-events: none"></div>
-      <div style="position: absolute; left: 6px; right: 6px; bottom: 6px; height: 60px; transform: rotateX(78deg); transform-origin: 50% 100%; pointer-events: none">
+      <div style="position: absolute; left: 6px; right: 6px; bottom: 6px; height: 60px; transform: perspective(500px) rotateX(78deg); transform-origin: 50% 100%; pointer-events: none">
         <div class="os-spin2" style="position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgba(79,195,255,0.55); box-shadow: 0 0 18px rgba(79,195,255,0.5), 0 0 26px rgba(79,195,255,0.35) inset; border-top-color: rgba(191,243,255,0.95)"></div>
         <div class="os-spin" style="position: absolute; inset: 12px 24px; border-radius: 999px; border: 1.5px dashed rgba(127,212,255,0.6)"></div>
       </div>
-      <div class="os-float" style="position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none">
-        <div ref="{{ rotorRef }}" style="position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform">
-          <img src="./organ/body.jpg" alt="" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: hue-rotate(-12deg) brightness(0.8) contrast(1.1)">
-          <img src="./organ/body.jpg" alt="" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: translateZ(-9px); opacity: 0.22">
-          <img src="./organ/body.jpg" alt="" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: translateZ(-4px); opacity: 0.3">
-          <img src="./organ/body.jpg" alt="Rajah tubuh manusia" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover; transform: translateZ(4px); backface-visibility: hidden; -webkit-backface-visibility: hidden">
-          <div style="position: absolute; left: 50px; top: 0px; width: 72px; height: 72px; transform: translateZ(14px)"><div class="os-spin" style="width: 100%; height: 100%; border-radius: 999px; border: 1.5px dashed rgba(127,212,255,0.6)"></div></div>
-          <div style="position: absolute; left: 44px; top: -6px; width: 84px; height: 84px; transform: translateZ(-10px)"><div class="os-spin2" style="width: 100%; height: 100%; border-radius: 999px; border: 1px solid transparent; border-top-color: rgba(127,212,255,0.85); border-bottom-color: rgba(127,212,255,0.35)"></div></div>
-          <div style="position: absolute; left: 86px; top: 98px; width: 16px; height: 16px; transform: translateZ(12px)"><div class="os-beat" style="width: 100%; height: 100%; border-radius: 999px; background: radial-gradient(circle, rgba(255,90,90,0.95), rgba(255,60,60,0) 70%); box-shadow: 0 0 14px rgba(255,80,80,0.8)"></div></div>
-          <sc-if value="{{ idleSweep }}">
-            <div style="position: absolute; inset: 0; transform: translateZ(8px); overflow: hidden"><div class="os-sweep"></div></div>
-          </sc-if>
-          <sc-if value="{{ showRing }}">
-            <div style="position: absolute; left: {{ringL}}px; top: {{ringT}}px; width: {{ringW}}px; height: {{ringH}}px; transform: translateZ(16px)"><div class="os-ring" style="width: 100%; height: 100%; box-sizing: border-box; border-radius: {{ringR}}; border: 2px solid {{ringColor}}; box-shadow: 0 0 14px {{ringColor}}, 0 0 30px {{ringColor}} inset"></div></div>
-          </sc-if>
-          <sc-if value="{{ scanning }}">
-            <div style="position: absolute; left: 0; right: 0; top: {{lineT}}px; height: 3px; transform: translateZ(18px); background: linear-gradient(90deg, transparent, #bff3ff, transparent); box-shadow: 0 0 12px #4fc3ff"></div>
-          </sc-if>
-        </div>
-      </div>
+      <canvas ref="{{ glRef }}" width="344" height="968" aria-hidden="true" style="position: absolute; inset: 0; width: 172px; height: 484px; pointer-events: none"></canvas>
+      <sc-if value="{{ noGL }}">
+        <img src="./organ/body.jpg" alt="Rajah tubuh manusia" width="172" height="484" style="position: absolute; inset: 0; width: 172px; height: 484px; object-fit: cover">
+      </sc-if>
       <div style="position: absolute; left: 0; right: 0; top: 8px; display: flex; justify-content: center; pointer-events: none"><span style="padding: 3px 8px; border-radius: 999px; background: rgba(2,10,22,0.7); border: 1px solid rgba(79,195,255,0.35); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #bfe9ff; letter-spacing: 0.06em">3D · {{viewText}}</span></div>
       <div style="position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 8px; background: rgba(2,10,22,0.75); border: 1px solid rgba(79,195,255,0.35); font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #bfe9ff; pointer-events: none">{{figureTag}}</div>
     </div>
@@ -135,21 +119,167 @@ class Component extends DCLogic {
     this.tok = 0; this.timer = null; this.welcomed = false; this.justWelcomed = false;
   }
   componentDidMount() {
-    this.ang = 0; this.vel = 0; this.drag = null; this.idle = 9999; this.prevT = performance.now(); this.lastView = '';
+    this.ang = 20; this.vel = 0; this.drag = null; this.idle = 9999; this.prevT = performance.now(); this.t0 = performance.now(); this.lastView = '';
+    try { this.gl3d = this.initGL(this.cv); } catch (e) { this.gl3d = null; }
+    if (!this.gl3d) this.setState({ noGL: true });
     const loop = t => {
       const dt = Math.min(64, t - this.prevT); this.prevT = t;
       if (!this.drag) {
         this.idle += dt;
         if (Math.abs(this.vel) > 0.004) { this.ang += this.vel * dt; this.vel *= Math.pow(0.04, dt / 1000); }
-        else if (this.idle > 2500) {   // pusing sendiri perlahan bila tidak disentuh
-          this.ang += 0.012 * dt;
-        }
+        else if (this.idle > 2500) this.ang += 0.02 * dt;   // pusing sendiri bila tidak disentuh
       }
-      if (this.rotor) this.rotor.style.transform = 'rotateY(' + this.ang.toFixed(2) + 'deg)';
+      if (this.gl3d) { try { this.drawGL(t); } catch (e) {} }
       const v = this.viewOf(this.ang); if (v !== this.lastView) { this.lastView = v; this.setState({ view: v }); }
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
+  }
+  // ---------- Model 3D tubuh (WebGL, tanpa pustaka luar) ----------
+  initGL(cv) {
+    if (!cv) return null;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(172 * dpr); cv.height = Math.round(484 * dpr);
+    let gl = null;
+    try { gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false }); } catch (e) {}
+    if (!gl) return null;
+    const VS = 'attribute vec3 p;attribute vec3 n;uniform mat4 M;uniform mat4 VP;varying vec3 vN;varying vec3 vW;' +
+      'void main(){vec4 w=M*vec4(p,1.0);vW=w.xyz;vN=mat3(M)*n;gl_Position=VP*w;}';
+    const FS = 'precision mediump float;varying vec3 vN;varying vec3 vW;' +
+      'uniform vec3 C;uniform float A;uniform float mode;uniform float glow;uniform float scanY;uniform float T;uniform vec3 eye;' +
+      'void main(){vec3 N=normalize(vN);vec3 V=normalize(eye-vW);float d=abs(dot(N,V));float fr=pow(1.0-d,2.0);' +
+      'float band=scanY>-1.0?exp(-pow((vW.y-scanY)*18.0,2.0))*(mode<0.5?0.35:0.5):0.0;vec3 col;float a;' +
+      'if(mode<0.5){vec3 L=normalize(vec3(0.4,0.8,1.0));float df=abs(dot(N,L));' +
+      'col=C*(0.38+0.75*df)+vec3(1.0)*pow(fr,1.5)*0.35+C*glow*0.9+vec3(1.0,0.85,0.5)*glow*0.25;a=A;}' +
+      'else{float ln=0.5+0.5*sin(vW.y*260.0-T*3.0);col=C*(0.16+1.9*fr)+C*0.12*ln+vec3(0.6,0.9,1.0)*glow*0.6;a=A*(0.16+1.0*fr);}' +
+      'col+=vec3(0.45,0.9,1.0)*band;a=min(1.0,a+band*0.4);gl_FragColor=vec4(col,a);}';
+    const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const U = {}; ['M', 'VP', 'C', 'A', 'mode', 'glow', 'scanY', 'T', 'eye'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+    const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n');
+
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const grid = (nu, nv, f) => {
+      const P = [], Nn = [], I = [], e = 1e-3;
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+        const u = i / nu, v = j / nv, q = f(u, v);
+        let nn = cross(sub(f(u + e, v), f(u - e, v)), sub(f(u, Math.min(1, v + e)), f(u, Math.max(0, v - e))));
+        if (Math.hypot(nn[0], nn[1], nn[2]) < 1e-12) nn = [0, 1, 0];
+        P.push(q[0], q[1], q[2]); const m = norm(nn); Nn.push(m[0], m[1], m[2]);
+      }
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+        const a = i * (nv + 1) + j, b = a + nv + 1; I.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      let y0 = 1e9, y1 = -1e9; for (let k = 1; k < P.length; k += 3) { y0 = Math.min(y0, P[k]); y1 = Math.max(y1, P[k]); }
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
+      const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(Nn), gl.STATIC_DRAW);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+      return { vb, nb, ib, count: I.length, y0, y1 };
+    };
+    const TAU = Math.PI * 2;
+    const ell = (cx, cy, cz, rx, ry, rz) => grid(26, 16, (u, v) => {
+      const th = u * TAU, ph = Math.max(0, Math.min(1, v)) * Math.PI;
+      return [cx + rx * Math.sin(ph) * Math.cos(th), cy + ry * Math.cos(ph), cz + rz * Math.sin(ph) * Math.sin(th)];
+    });
+    const curve = pts => v => {
+      v = Math.max(0, Math.min(1, v)); const sg = v * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(sg)), t = sg - i;
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      return [0, 1, 2].map(k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t));
+    };
+    const lerpArr = rs => v => { v = Math.max(0, Math.min(1, v)); const sg = v * (rs.length - 1), i = Math.min(rs.length - 2, Math.floor(sg)), t = sg - i; return rs[i] + (rs[i + 1] - rs[i]) * t; };
+    const tube = (path, rad, nv = 40, nu = 14) => grid(nu, nv, (u, v) => {
+      const q = path(v), T = norm(sub(path(v + 0.002), path(v - 0.002)));
+      const ref = Math.abs(T[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1];
+      const N = norm(cross(T, ref)), B = cross(T, N), th = u * TAU, r = rad(v);
+      return [0, 1, 2].map(k => q[k] + r * (Math.cos(th) * N[k] + Math.sin(th) * B[k]));
+    });
+    // Profil badan (y, separuh lebar, separuh tebal)
+    const YS = [0.80, 0.90, 1.00, 1.08, 1.18, 1.26, 1.34, 1.40, 1.44, 1.47, 1.53];
+    const AW = [0.150, 0.185, 0.160, 0.125, 0.140, 0.150, 0.155, 0.185, 0.110, 0.050, 0.045];
+    const BD = [0.110, 0.120, 0.100, 0.085, 0.090, 0.105, 0.095, 0.080, 0.065, 0.050, 0.045];
+    const prof = (y, arr) => {
+      let i = 0; while (i < YS.length - 2 && y > YS[i + 1]) i++;
+      let t = (y - YS[i]) / (YS[i + 1] - YS[i]); t = Math.max(0, Math.min(1, t)); t = t * t * (3 - 2 * t);
+      return arr[i] + (arr[i + 1] - arr[i]) * t;
+    };
+    const torso = grid(44, 60, (u, v) => {
+      const y = 0.80 + Math.max(0, Math.min(1, v)) * 0.73, th = u * TAU, a = prof(y, AW), b = prof(y, BD);
+      const x = a * Math.cos(th), sn = Math.sin(th); let z = b * sn;
+      if (sn > 0) z += 0.05 * sn * Math.exp(-((Math.abs(x) - 0.07) ** 2 / 0.0022 + (y - 1.255) ** 2 / 0.0035));
+      else z += 0.035 * sn * Math.exp(-((Math.abs(x) - 0.07) ** 2 / 0.004 + (y - 0.90) ** 2 / 0.006));
+      return [x, y, z];
+    });
+    const shell = [torso, ell(0, 1.625, 0.005, 0.08, 0.105, 0.09), ell(0, 1.70, -0.08, 0.045, 0.04, 0.04)];
+    const bones = [tube(curve([[0, 0.88, -0.06], [0, 1.05, -0.075], [0, 1.25, -0.06], [0, 1.47, -0.03]]), () => 0.012, 30, 8)];
+    [-1, 1].forEach(s => {
+      const leg = curve([[s * 0.085, 0.86, 0], [s * 0.08, 0.66, 0], [s * 0.07, 0.46, 0.01], [s * 0.065, 0.27, -0.005], [s * 0.06, 0.09, -0.01]]);
+      const arm = curve([[s * 0.185, 1.40, 0], [s * 0.215, 1.25, -0.005], [s * 0.235, 1.10, -0.01], [s * 0.25, 0.96, 0], [s * 0.26, 0.84, 0.01]]);
+      shell.push(tube(leg, lerpArr([0.085, 0.07, 0.048, 0.052, 0.032]), 44), ell(s * 0.06, 0.035, 0.04, 0.035, 0.03, 0.085));
+      shell.push(tube(arm, lerpArr([0.048, 0.04, 0.033, 0.03, 0.025]), 36), ell(s * 0.265, 0.76, 0.015, 0.022, 0.065, 0.035));
+      bones.push(tube(leg, () => 0.014, 30, 8), tube(arm, () => 0.011, 26, 8), ell(s * 0.072, 0.46, 0.012, 0.024, 0.022, 0.024));
+    });
+    bones.push(tube(curve([[-0.11, 0.9, -0.01], [-0.06, 0.84, 0.03], [0, 0.82, 0.04], [0.06, 0.84, 0.03], [0.11, 0.9, -0.01]]), () => 0.014, 24, 8));
+    const gut = t => [0.07 * Math.sin(t * Math.PI * 9), 1.03 - t * 0.13 + 0.008 * Math.sin(t * Math.PI * 27), 0.03 + 0.015 * Math.cos(t * Math.PI * 9)];
+    const G = {
+      otak: { meshes: [ell(0, 1.645, 0.005, 0.068, 0.058, 0.075)], color: [0.55, 0.75, 1.0], alpha: 0.95 },
+      paru: { meshes: [ell(-0.068, 1.275, 0, 0.058, 0.095, 0.06), ell(0.068, 1.275, 0, 0.058, 0.095, 0.06)], color: [0.95, 0.55, 0.65], alpha: 0.7 },
+      jantung: { meshes: [ell(0.02, 1.265, 0.035, 0.042, 0.05, 0.038)], color: [0.92, 0.16, 0.16], alpha: 1, beat: [0.02, 1.265, 0.035] },
+      hati: { meshes: [ell(-0.045, 1.15, 0.025, 0.085, 0.04, 0.055)], color: [0.68, 0.22, 0.16], alpha: 1 },
+      lambung: { meshes: [ell(0.06, 1.135, 0.035, 0.045, 0.038, 0.035)], color: [0.92, 0.47, 0.42], alpha: 1 },
+      ginjal: { meshes: [ell(-0.06, 1.06, -0.05, 0.022, 0.042, 0.022), ell(0.06, 1.06, -0.05, 0.022, 0.042, 0.022)], color: [0.62, 0.15, 0.2], alpha: 1 },
+      usus: { meshes: [tube(gut, () => 0.017, 170, 10), tube(curve([[-0.08, 0.93, 0.02], [-0.09, 1.04, 0.03], [0.09, 1.04, 0.03], [0.08, 0.93, 0.02], [0.02, 0.9, 0.02]]), () => 0.02, 50, 10)], color: [0.93, 0.56, 0.5], alpha: 1 },
+      repro: { meshes: [ell(0, 0.855, 0.02, 0.032, 0.028, 0.022), ell(-0.055, 0.87, 0.015, 0.012, 0.01, 0.01), ell(0.055, 0.87, 0.015, 0.012, 0.01, 0.01),
+        tube(curve([[-0.055, 0.87, 0.015], [-0.03, 0.875, 0.02], [0, 0.86, 0.02], [0.03, 0.875, 0.02], [0.055, 0.87, 0.015]]), () => 0.005, 24, 6)], color: [0.93, 0.42, 0.52], alpha: 1 },
+      tulang: { meshes: bones, color: [0.85, 0.93, 1.0], alpha: 0.6 }
+    };
+    for (const k in G) { const g = G[k]; g.y0 = Math.min(...g.meshes.map(m => m.y0)); g.y1 = Math.max(...g.meshes.map(m => m.y1)); }
+    G.tulang.y0 = 0; G.tulang.y1 = 1.75;
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+    return { gl, U, aP, aN, G, shell, cv };
+  }
+  drawGL(t) {
+    const R = this.gl3d, gl = R.gl, U = R.U, s = this.state, T = (t - this.t0) / 1000;
+    const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; };
+    const tr = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+    const sc = k => [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1];
+    const a = this.ang * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+    const rot = [c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, 0, 0, 0, 1];
+    const asp = R.cv.width / R.cv.height, f = 1 / Math.tan(16 * Math.PI / 180), nr = 0.1, fr = 20;
+    const P = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0];
+    const VP = mul(P, tr(0, -0.86, -3.2));
+    gl.viewport(0, 0, R.cv.width, R.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(U.VP, false, new Float32Array(VP)); gl.uniform1f(U.T, T); gl.uniform3f(U.eye, 0, 0.86, 3.2);
+    const scanning = s.phase === 'scan', cur = scanning && s.cur !== null ? this.ORGANS[s.cur].id : null;
+    const g = cur ? R.G[cur] : null;
+    const scanY = g ? g.y0 + (g.y1 - g.y0) * (1 - s.load) : ((T * 0.22) % 1) * 1.95 - 0.08;
+    gl.uniform1f(U.scanY, scanY);
+    const draw = (m, M) => {
+      gl.uniformMatrix4fv(U.M, false, new Float32Array(M));
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.enableVertexAttribArray(R.aP); gl.vertexAttribPointer(R.aP, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.nb); gl.enableVertexAttribArray(R.aN); gl.vertexAttribPointer(R.aN, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+    };
+    // organ & tulang
+    gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(U.mode, 0);
+    for (const id in R.G) {
+      const grp = R.G[id], live = cur === id, done = !!s.done[id];
+      gl.uniform3fv(U.C, grp.color); gl.uniform1f(U.A, grp.alpha);
+      gl.uniform1f(U.glow, live ? 0.55 + 0.45 * Math.sin(T * 8) : done ? 0.12 : 0);
+      let M = rot;
+      if (grp.beat) { const b = grp.beat, ph = (T * 1.15) % 1, k = 1 + 0.12 * Math.exp(-ph * 9) + 0.06 * Math.exp(-Math.max(0, ph - 0.22) * 12) * (ph > 0.22 ? 1 : 0);
+        M = mul(rot, mul(tr(b[0], b[1], b[2]), mul(sc(k), tr(-b[0], -b[1], -b[2])))); }
+      for (const m of grp.meshes) draw(m, M);
+    }
+    // kulit hologram
+    gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform1f(U.mode, 1);
+    gl.uniform3f(U.C, 0.31, 0.76, 1.0); gl.uniform1f(U.A, 0.9); gl.uniform1f(U.glow, 0);
+    for (const m of R.shell) draw(m, rot);
+    gl.depthMask(true);
   }
   viewOf(a) { const n = ((a % 360) + 360) % 360; return n < 35 || n > 325 ? 'Depan' : n < 145 ? 'Sisi kiri' : n < 215 ? 'Belakang' : 'Sisi kanan'; }
   componentWillUnmount() { cancelAnimationFrame(this.raf); this.tok++; clearInterval(this.timer); try { speechSynthesis.cancel(); } catch (e) {} }
@@ -267,7 +397,8 @@ class Component extends DCLogic {
       voiceBorder: s.voiceOn ? accent : 'rgba(255,255,255,0.15)',
       toggleVoice: () => { const v = !s.voiceOn; this.setState({ voiceOn: v }); if (v) setTimeout(() => this.say('Voice on.'), 0); else try { speechSynthesis.cancel(); } catch (e) {} },
       firstTouch: () => { if (!this.welcomed) this.welcome(); },
-      rotorRef: el => { this.rotor = el; },
+      glRef: el => { this.cv = el; },
+      noGL: !!s.noGL,
       viewText: s.view || 'Depan',
       angleNow: Math.round(((this.ang || 0) % 360 + 360) % 360),
       spinDown: e => { this.drag = { x: e.clientX, t: performance.now() }; this.vel = 0; this.idle = 0; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} e.currentTarget.style.cursor = 'grabbing'; },
