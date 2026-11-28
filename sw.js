@@ -1,5 +1,5 @@
 // DBI server — service worker: app boleh dibuka tanpa internet selepas kali pertama.
-const CACHE = 'dbi-server-v7';
+const CACHE = 'dbi-server-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png',
   './modul/dc-mini.js', './modul/bioscan.html', './modul/biocontrol.html', './modul/terminal.html', './modul/holomind.html'];
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
   // Video & muzik: biar pelayar urus sendiri (permintaan Range / 206)
   if (e.request.headers.has('range') || /\.(mp4|m4a|enc|mp3)$/.test(new URL(e.request.url).pathname)) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => {
       if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
       return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))

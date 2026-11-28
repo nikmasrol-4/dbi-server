@@ -765,7 +765,7 @@ function go(v){
 /* ---------- Kawalan muzik (kuat perlahan & hentikan) ---------- */
 function musicUI(){
   const bar = $('mbar'); if (!bar) return;
-  let ok = false; try { ok = unlocked && MUSIC.started; } catch(e) {}
+  let ok = false; try { ok = unlocked; } catch(e) {}
   bar.classList.toggle('hidden', !ok);
   $('mVol').value = D.musicVol ?? 70; $('mPct').textContent = (D.musicVol ?? 70) + '%';
   $('mToggle').textContent = MUSIC.on ? '⏸ Hentikan' : '▶ Mainkan';
@@ -775,7 +775,9 @@ $('mVol').oninput = e => { D.musicVol = +e.target.value; $('mPct').textContent =
 $('mVol').onchange = () => { save(); say('Music volume ' + D.musicVol + ' percent.'); };
 $('mToggle').onclick = () => {
   if (MUSIC.on) { MUSIC.pause(); say('Music stopped. Tap play to hear it again.'); }
-  else { MUSIC.resume(); say('Music playing.'); }
+  else if (MUSIC.started) { MUSIC.resume(); say('Music playing.'); }
+  else if (musicReady) { Promise.resolve(musicReady).then(() => { MUSIC.start(); say('Music playing.'); }); }
+  else { toast('Muzik belum dibuka. Masukkan kod akses di skrin pembuka dahulu.'); say('The music is locked. Please enter the access code on the opening screen first.'); }
 };
 
 /* ---------- Skrin Model (BioScan, BioControl, Terminal, HoloMind) ---------- */
