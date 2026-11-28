@@ -115,13 +115,14 @@ class Component extends DCLogic {
       { id: 'tulang', label: 'TULANG & SENDI', short: 'Tulang & Sendi', en: 'Bones and joints', icon: './organ/tulang.jpg', x: 50, y: 50, w: 160, h: 470, round: false, y0: 0, y1: 100 }
     ];
     this.W = 172; this.H = 484;
+    this.GLB = './organ/organ_scan.glb';   // model dari Blender
     this.state = { phase: 'idle', cur: null, load: 0, done: {}, readNo: 0, voiceOn: true };
     this.tok = 0; this.timer = null; this.welcomed = false; this.justWelcomed = false;
   }
   componentDidMount() {
     this.ang = 20; this.vel = 0; this.drag = null; this.idle = 9999; this.prevT = performance.now(); this.t0 = performance.now(); this.lastView = '';
     try { this.gl3d = this.initGL(this.cv); } catch (e) { this.gl3d = null; }
-    if (!this.gl3d) this.setState({ noGL: true });
+    if (!this.gl3d) this.setState({ noGL: true }); else this.loadGLB(this.GLB);
     const loop = t => {
       const dt = Math.min(64, t - this.prevT); this.prevT = t;
       if (!this.drag) {
@@ -164,6 +165,13 @@ class Component extends DCLogic {
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const mk = (P, Nn, I) => {
+      let y0 = 1e9, y1 = -1e9; for (let k = 1; k < P.length; k += 3) { y0 = Math.min(y0, P[k]); y1 = Math.max(y1, P[k]); }
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW);
+      const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, Nn, gl.STATIC_DRAW);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
+      return { vb, nb, ib, count: I.length, y0, y1, type: I instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+    };
     const grid = (nu, nv, f) => {
       const P = [], Nn = [], I = [], e = 1e-3;
       for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
@@ -175,11 +183,7 @@ class Component extends DCLogic {
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
         const a = i * (nv + 1) + j, b = a + nv + 1; I.push(a, b, a + 1, b, b + 1, a + 1);
       }
-      let y0 = 1e9, y1 = -1e9; for (let k = 1; k < P.length; k += 3) { y0 = Math.min(y0, P[k]); y1 = Math.max(y1, P[k]); }
-      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
-      const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(Nn), gl.STATIC_DRAW);
-      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
-      return { vb, nb, ib, count: I.length, y0, y1 };
+      return mk(new Float32Array(P), new Float32Array(Nn), new Uint16Array(I));
     };
     const TAU = Math.PI * 2;
     const ell = (cx, cy, cz, rx, ry, rz) => grid(26, 16, (u, v) => {
@@ -240,7 +244,54 @@ class Component extends DCLogic {
     for (const k in G) { const g = G[k]; g.y0 = Math.min(...g.meshes.map(m => m.y0)); g.y1 = Math.max(...g.meshes.map(m => m.y1)); }
     G.tulang.y0 = 0; G.tulang.y1 = 1.75;
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
-    return { gl, U, aP, aN, G, shell, cv };
+    return { gl, U, aP, aN, G, shell, cv, mk };
+  }
+  // Muat model 3D yang dieksport dari Blender (GLB)
+  async loadGLB(url) {
+    const R = this.gl3d; if (!R || !url) return;
+    try {
+      const buf = await (await fetch(url)).arrayBuffer();
+      const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546C67) return;
+      const jl = dv.getUint32(12, true);
+      const J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+      const bin = 20 + jl + 8, gl = R.gl, ext32 = gl.getExtension('OES_element_index_uint');
+      const acc = i => {
+        const a = J.accessors[i], bv = J.bufferViews[a.bufferView], off = bin + (bv.byteOffset || 0) + (a.byteOffset || 0);
+        const n = a.count * ({ SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 })[a.type];
+        if (a.componentType === 5126) return new Float32Array(buf.slice(off, off + n * 4));
+        if (a.componentType === 5123) return new Uint16Array(buf.slice(off, off + n * 2));
+        return new Uint32Array(buf.slice(off, off + n * 4));
+      };
+      const parts = {};
+      for (const nd of J.nodes) {
+        if (nd.mesh == null) continue;
+        const q = nd.rotation || [0, 0, 0, 1], tr = nd.translation || [0, 0, 0], sc = nd.scale || [1, 1, 1];
+        const rot = (x, y, z) => {
+          const tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x);
+          return [x + q[3] * tx + (q[1] * tz - q[2] * ty), y + q[3] * ty + (q[2] * tx - q[0] * tz), z + q[3] * tz + (q[0] * ty - q[1] * tx)];
+        };
+        const list = [];
+        for (const pr of J.meshes[nd.mesh].primitives) {
+          const P = acc(pr.attributes.POSITION), N = acc(pr.attributes.NORMAL), I = acc(pr.indices);
+          if (I instanceof Uint32Array && !ext32) continue;
+          for (let k = 0; k < P.length; k += 3) {
+            const v = rot(P[k] * sc[0], P[k + 1] * sc[1], P[k + 2] * sc[2]); P[k] = v[0] + tr[0]; P[k + 1] = v[1] + tr[1]; P[k + 2] = v[2] + tr[2];
+            const w = rot(N[k], N[k + 1], N[k + 2]); N[k] = w[0]; N[k + 1] = w[1]; N[k + 2] = w[2];
+          }
+          list.push(R.mk(P, N, I));
+        }
+        parts[nd.name] = list;
+      }
+      if (!parts.body || !parts.body.length) return;
+      R.shell = parts.body;
+      for (const id in R.G) if (parts[id] && parts[id].length) {
+        const g = R.G[id]; g.meshes = parts[id];
+        g.y0 = Math.min(...g.meshes.map(m => m.y0)); g.y1 = Math.max(...g.meshes.map(m => m.y1));
+        if (g.beat) { let cx = 0, cy = 0, cz = 0; const m0 = parts[id][0]; g.beat = [(0.018), (g.y0 + g.y1) / 2, 0.035]; }
+      }
+      R.G.tulang.y0 = 0; R.G.tulang.y1 = 1.75;
+      this.setState({ model: 'blender' });
+    } catch (e) {}
   }
   drawGL(t) {
     const R = this.gl3d, gl = R.gl, U = R.U, s = this.state, T = (t - this.t0) / 1000;
@@ -262,7 +313,7 @@ class Component extends DCLogic {
       gl.uniformMatrix4fv(U.M, false, new Float32Array(M));
       gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.enableVertexAttribArray(R.aP); gl.vertexAttribPointer(R.aP, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, m.nb); gl.enableVertexAttribArray(R.aN); gl.vertexAttribPointer(R.aN, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.drawElements(gl.TRIANGLES, m.count, m.type, 0);
     };
     // organ & tulang
     gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(U.mode, 0);
