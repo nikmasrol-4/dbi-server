@@ -1,8 +1,8 @@
 // DBI server — service worker: app boleh dibuka tanpa internet selepas kali pertama.
-const CACHE = 'dbi-server-v8';
+const CACHE = 'dbi-server-v9';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png',
-  './modul/dc-mini.js', './modul/bioscan.html', './modul/biocontrol.html', './modul/terminal.html', './modul/holomind.html'];
+  './modul/dc-mini.js', './modul/bioscan.html', './modul/biocontrol.html', './modul/terminal.html', './modul/holomind.html', './modul/bodyscan.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

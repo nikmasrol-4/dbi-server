@@ -215,6 +215,7 @@ nav button.on{color:var(--gold)}
       <button data-mod="biocontrol">BioControl<span>Nada &amp; 13 zikir</span></button>
       <button data-mod="terminal">Server Terminal<span>Akses server</span></button>
       <button data-mod="holomind">HoloMind<span>Refleksi harapan</span></button>
+      <button data-mod="bodyscan" style="grid-column:1 / -1">Body Scan<span>Kepala, dada, tubuh, tangan &amp; kaki</span></button>
     </div>
   </div>
 
@@ -781,7 +782,7 @@ $('mToggle').onclick = () => {
 };
 
 /* ---------- Skrin Model (BioScan, BioControl, Terminal, HoloMind) ---------- */
-const MODS = {bioscan:'BioScan', biocontrol:'BioControl', terminal:'Server Access Terminal', holomind:'HoloMind'};
+const MODS = {bioscan:'BioScan', biocontrol:'BioControl', terminal:'Server Access Terminal', holomind:'HoloMind', bodyscan:'Body Scan'};
 let modMusicWasOn = false;
 $('mods').onclick = e => {
   const b = e.target.closest('button[data-mod]'); if (!b) return;

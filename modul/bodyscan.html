@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RII Body Scan Model 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#03070d}
+.bs-btn{cursor:pointer}
+.bs-btn:focus-visible,.bs-zone:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+.bs-zone{cursor:pointer;transition:fill .4s,stroke .4s}
+@keyframes bsPulse{0%,100%{opacity:.55}50%{opacity:1}}
+.bs-live{animation:bsPulse .9s ease-in-out infinite}
+@keyframes bsGlow{0%,100%{opacity:.35}50%{opacity:.8}}
+.bs-glow{animation:bsGlow 2.4s ease-in-out infinite}
+</style>
+<style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
+</head>
+<body>
+<div id="wrap"><div id="app"></div></div>
+<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"itemSeconds":{"editor":"range","default":3,"min":1,"max":8,"step":1,"unit":"s"},"voice":{"editor":"boolean","default":true},"$preview":{"width":390,"height":880}}'>
+<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 880px; box-sizing: border-box; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 460px at 50% 26%, #0d2636 0%, #071320 55%, #03070d 100%)">
+
+  <div style="display: flex; align-items: center; gap: 12px">
+    <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">Body Scan</div>
+      <div style="font-size: 12px; color: #9fc3d1">Model 2 · Pengimbas kawasan</div>
+    </div>
+    <div style="padding: 6px 10px; border-radius: 999px; border: 1px solid {{pillColor}}; color: {{pillColor}}; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em">{{pillText}}</div>
+  </div>
+
+  <div role="note" style="display: flex; gap: 8px; align-items: baseline; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(246,214,140,0.35); background: rgba(246,214,140,0.07); font-size: 11.5px; line-height: 1.4; color: #e9dcb8">
+    <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0.08em; color: #f6d68c">MODEL</span>
+    <span>Simulasi — angka dijana rawak. Bukan ujian atau diagnosis perubatan.</span>
+  </div>
+
+  <div style="display: flex; gap: 12px; align-items: stretch">
+    <div style="width: 176px; flex-shrink: 0; border-radius: 20px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); padding: 8px 0; display: flex; justify-content: center">
+      <svg width="160" height="304" viewBox="0 0 200 380" role="img" aria-label="Rajah tubuh — sentuh kawasan untuk imbas">
+        <defs>
+          <linearGradient id="bsLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"></stop><stop offset="0.5" stop-color="#bff7ff"></stop><stop offset="1" stop-color="#22d3ee" stop-opacity="0"></stop></linearGradient>
+        </defs>
+        <ellipse class="bs-glow" cx="100" cy="190" rx="92" ry="182" fill="none" stroke="{{accent}}" stroke-opacity="0.18" stroke-width="1"></ellipse>
+        <g class="bs-zone {{kepalaCls}}" role="button" tabindex="0" aria-label="Imbas kepala" onClick="{{ scanKepala }}" onKeyDown="{{ keyKepala }}" fill="{{kepalaFill}}" stroke="{{kepalaStroke}}" stroke-width="2">
+          <circle cx="100" cy="40" r="28"></circle>
+          <rect x="91" y="66" width="18" height="10" rx="4"></rect>
+        </g>
+        <g class="bs-zone {{dadaCls}}" role="button" tabindex="0" aria-label="Imbas dada" onClick="{{ scanDada }}" onKeyDown="{{ keyDada }}" fill="{{dadaFill}}" stroke="{{dadaStroke}}" stroke-width="2">
+          <path d="M62 96 Q62 78 82 78 L118 78 Q138 78 138 96 L136 140 L64 140 Z"></path>
+        </g>
+        <g class="bs-zone {{tubuhCls}}" role="button" tabindex="0" aria-label="Imbas tubuh" onClick="{{ scanTubuh }}" onKeyDown="{{ keyTubuh }}" fill="{{tubuhFill}}" stroke="{{tubuhStroke}}" stroke-width="2">
+          <path d="M65 144 L135 144 L132 206 Q100 218 68 206 Z"></path>
+        </g>
+        <g class="bs-zone {{tanganCls}}" role="button" tabindex="0" aria-label="Imbas tangan" onClick="{{ scanTangan }}" onKeyDown="{{ keyTangan }}" fill="{{tanganFill}}" stroke="{{tanganStroke}}" stroke-width="2">
+          <path d="M58 84 Q42 88 40 106 L30 196 Q30 204 38 204 L46 204 L56 112 Z"></path>
+          <circle cx="40" cy="218" r="12"></circle>
+          <path d="M142 84 Q158 88 160 106 L170 196 Q170 204 162 204 L154 204 L144 112 Z"></path>
+          <circle cx="160" cy="218" r="12"></circle>
+        </g>
+        <g class="bs-zone {{kakiCls}}" role="button" tabindex="0" aria-label="Imbas kaki" onClick="{{ scanKaki }}" onKeyDown="{{ keyKaki }}" fill="{{kakiFill}}" stroke="{{kakiStroke}}" stroke-width="2">
+          <path d="M70 214 Q84 222 98 220 L96 352 Q96 360 88 360 L80 360 Q74 360 74 352 Z"></path>
+          <path d="M130 214 Q116 222 102 220 L104 352 Q104 360 112 360 L120 360 Q126 360 126 352 Z"></path>
+          <rect x="70" y="358" width="28" height="12" rx="6"></rect>
+          <rect x="102" y="358" width="28" height="12" rx="6"></rect>
+        </g>
+        <sc-if value="{{ scanning }}">
+          <rect x="18" y="{{lineY}}" width="164" height="3" rx="1.5" fill="url(#bsLine)"></rect>
+        </sc-if>
+      </svg>
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="flex: 1 1 auto; border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 14px; display: flex; flex-direction: column; justify-content: center; gap: 6px" aria-live="polite">
+        <div style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9fc3d1">{{focusLabel}}</div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 44px; line-height: 1; color: {{focusColor}}; font-variant-numeric: tabular-nums">{{focusPct}}</div>
+        <div style="font-size: 12.5px; line-height: 1.4; color: #cfe7f1">{{focusNote}}</div>
+      </div>
+      <div style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #9fc3d1"><span>Keseluruhan</span><span style="font-family: 'JetBrains Mono', monospace; white-space: nowrap">{{readText}}</span></div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; color: {{overallColor}}; font-variant-numeric: tabular-nums">{{overallText}}</div>
+      </div>
+    </div>
+  </div>
+
+  <div role="list" aria-label="Keputusan kawasan" style="display: flex; flex-direction: column; gap: 7px">
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+      <button class="bs-btn" type="button" role="listitem" onClick="{{ r.tap }}" style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; border: 1px solid {{r.border}}; background: {{r.bg}}; color: #e6f6ff; font-family: Inter, sans-serif; text-align: left">
+        <div style="display: flex; align-items: baseline; gap: 8px; width: 100%">
+          <span style="font-weight: 700; font-size: 14px; flex-grow: 1">{{r.label}}</span>
+          <span style="font-size: 11.5px; color: {{r.statusColor}}">{{r.status}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 15px; width: 44px; text-align: right; color: {{r.color}}">{{r.pct}}</span>
+        </div>
+        <div style="height: 5px; border-radius: 5px; background: rgba(255,255,255,0.08); overflow: hidden; width: 100%"><div style="height: 100%; width: {{r.bar}}; border-radius: 5px; background: {{r.color}}; transition: width .15s linear"></div></div>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; gap: 10px; margin-top: auto">
+    <button class="bs-btn" type="button" onClick="{{ mainAction }}" style="flex: 1 1 auto; min-height: 50px; border-radius: 16px; border: 0; background: {{mainBg}}; color: #021018; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 0.03em">{{mainLabel}}</button>
+    <button class="bs-btn" type="button" aria-pressed="{{voiceStr}}" onClick="{{ toggleVoice }}" style="min-width: 86px; min-height: 50px; border-radius: 16px; border: 1px solid {{voiceBorder}}; background: transparent; color: {{voiceColor}}; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.06em">{{voiceLabel}}</button>
+  </div>
+  <div style="text-align: center; font-size: 11px; color: #6f8f9c">Simulation model — bukan diagnosis perubatan.</div>
+</div>
+</template>
+<script src="./dc-mini.js"></script>
+<script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.ZONES = [
+      { id: 'kepala', label: 'Kepala', en: 'Head', y0: 10, y1: 78,
+        notes: ['Signal pattern steady across the head zone.', 'Calm rhythm detected in this reading.', 'Focus pattern balanced.'] },
+      { id: 'dada', label: 'Dada', en: 'Chest', y0: 78, y1: 142,
+        notes: ['Breathing rhythm smooth and even.', 'Pulse pattern regular through the scan.', 'Chest signal holding steady.'] },
+      { id: 'tubuh', label: 'Tubuh', en: 'Body core', y0: 142, y1: 214,
+        notes: ['Core pattern balanced.', 'Posture signal stable.', 'Energy pattern even across the core.'] },
+      { id: 'tangan', label: 'Tangan', en: 'Hands', y0: 82, y1: 232,
+        notes: ['Grip signal steady on both sides.', 'Movement signal smooth.', 'Left and right pattern well matched.'] },
+      { id: 'kaki', label: 'Kaki', en: 'Legs', y0: 212, y1: 372,
+        notes: ['Balance pattern stable.', 'Leg signal steady on both sides.', 'Movement pattern even.'] }
+    ];
+    this.state = { phase: 'idle', cur: null, load: 0, res: {}, readNo: 0, voiceOn: true };
+    this.prev = {}; this.tok = 0; this.timer = null; this.welcomed = false; this.justWelcomed = false;
+  }
+  componentWillUnmount() { this.tok++; clearInterval(this.timer); try { speechSynthesis.cancel(); } catch (e) {} }
+
+  voiceOk() { return this.props.voice !== false && this.state.voiceOn; }
+  say(t, force) {
+    return new Promise(res => {
+      if (!force && (!this.voiceOk() || this.justWelcomed)) return res();
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+        const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
+        if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+        u.rate = 0.95; u.onend = u.onerror = fin; speechSynthesis.speak(u);
+      } catch (e) { fin(); }
+      setTimeout(fin, 2000 + t.length * 85);
+    });
+  }
+  welcome() {
+    this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
+    if (this.voiceOk()) this.say('Welcome, sir. This is the R I I Body Scan, Model 2. Tap Scan All to scan the head, chest, body core, hands and legs, one by one. Each area loads in a few seconds, and I will tell you the result. You can also tap any area on the body to scan it alone. Every reading gives new numbers. This is a simulation model, not a medical test.', true);
+  }
+
+  newValue(id) {
+    const old = this.prev[id]; let v, t = 0;
+    do { v = 78 + Math.floor(Math.random() * 23); t++; } while (old !== undefined && Math.abs(v - old) < 3 && t < 30);
+    return v;
+  }
+  newNote(z, oldNote) {
+    let i = Math.floor(Math.random() * z.notes.length);
+    if (z.notes[i] === oldNote) i = (i + 1) % z.notes.length;
+    return z.notes[i];
+  }
+  loadZone(ix, tok) {
+    return new Promise(res => {
+      const z = this.ZONES[ix], target = this.newValue(z.id), ms = (this.props.itemSeconds ?? 3) * 1000, t0 = Date.now();
+      this.setState({ cur: ix, load: 0 });
+      clearInterval(this.timer);
+      this.timer = setInterval(() => {
+        if (tok !== this.tok) { clearInterval(this.timer); return res(null); }
+        const p = Math.min(1, (Date.now() - t0) / ms);
+        this.setState({ load: p });
+        if (p >= 1) {
+          clearInterval(this.timer);
+          const old = this.state.res[z.id];
+          const r = { value: target, note: this.newNote(z, old && old.note) };
+          this.prev[z.id] = target;
+          this.setState({ res: Object.assign({}, this.state.res, { [z.id]: r }) });
+          res(r);
+        }
+      }, 50);
+    });
+  }
+  async scan(list) {
+    const tok = ++this.tok, readNo = this.state.readNo + 1;
+    const keep = list.length === this.ZONES.length ? {} : this.state.res;
+    this.setState({ phase: 'scan', res: keep, readNo });
+    await this.say(list.length > 1 ? 'Scanning all areas. Reading number ' + readNo + '. Please stay still.' : 'Scanning ' + this.ZONES[list[0]].en.toLowerCase() + '. Please stay still.');
+    for (const ix of list) {
+      if (tok !== this.tok) return;
+      const r = await this.loadZone(ix, tok);
+      if (!r || tok !== this.tok) return;
+      const z = this.ZONES[ix];
+      await this.say(z.en + ' complete. ' + r.value + ' percent. ' + r.note);
+    }
+    if (tok !== this.tok) return;
+    this.setState({ phase: 'done', cur: null });
+    const vals = this.ZONES.map(z => this.state.res[z.id]).filter(Boolean);
+    if (list.length > 1 && vals.length) {
+      const avg = Math.round(vals.reduce((a, r) => a + r.value, 0) / vals.length);
+      this.say('Body scan complete. Overall ' + avg + ' percent. Tap Scan Again for a new reading.');
+    }
+  }
+  stop() {
+    this.tok++; clearInterval(this.timer);
+    this.setState({ phase: Object.keys(this.state.res).length ? 'done' : 'idle', cur: null, load: 0 });
+    this.say('Scan stopped.');
+  }
+  zoneTap(ix) {
+    if (this.state.phase === 'scan') return this.say('Please wait, a scan is in progress.');
+    this.scan([ix]);
+  }
+  tone(v) { return v >= 92 ? '#34d399' : v >= 85 ? (this.props.accent ?? '#22d3ee') : '#f6d68c'; }
+
+  renderVals() {
+    const s = this.state, accent = this.props.accent ?? '#22d3ee', scanning = s.phase === 'scan';
+    const curZ = s.cur !== null ? this.ZONES[s.cur] : null;
+    const vals = {};
+    this.ZONES.forEach((z, ix) => {
+      const r = s.res[z.id], live = scanning && s.cur === ix;
+      vals[z.id + 'Fill'] = live ? 'rgba(246,214,140,0.30)' : r ? this.tone(r.value) + '40' : 'rgba(34,211,238,0.07)';
+      vals[z.id + 'Stroke'] = live ? '#f6d68c' : r ? this.tone(r.value) : 'rgba(127,227,245,0.45)';
+      vals[z.id + 'Cls'] = live ? 'bs-live' : '';
+      const cap = z.id[0].toUpperCase() + z.id.slice(1);
+      vals['scan' + cap] = () => this.zoneTap(ix);
+      vals['key' + cap] = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.zoneTap(ix); } };
+    });
+    const done = this.ZONES.map(z => s.res[z.id]).filter(Boolean);
+    const avg = done.length ? Math.round(done.reduce((a, r) => a + r.value, 0) / done.length) : null;
+    let focusLabel = 'Sedia', focusPct = '—', focusNote = 'Tekan "Imbas semua" atau sentuh kawasan pada rajah tubuh.', focusColor = '#e6f6ff';
+    if (scanning && curZ) { focusLabel = 'Mengimbas ' + curZ.label; focusPct = Math.round(s.load * 100) + '%'; focusNote = 'Memuatkan data kawasan… sila kekal tenang.'; focusColor = '#f6d68c'; }
+    else if (scanning) { focusLabel = 'Bersedia'; focusNote = 'Memulakan imbasan…'; }
+    else if (s.phase === 'done' && avg !== null) {
+      const last = [...this.ZONES].reverse().find(z => s.res[z.id]);
+      focusLabel = last.label + ' · selesai'; focusPct = s.res[last.id].value + '%'; focusNote = s.res[last.id].note; focusColor = this.tone(s.res[last.id].value);
+    }
+    return Object.assign(vals, {
+      accent, scanning,
+      lineY: curZ ? Math.round(curZ.y0 + (curZ.y1 - curZ.y0) * s.load) : 0,
+      pillText: scanning ? 'MENGIMBAS' : s.phase === 'done' ? 'SELESAI' : 'SEDIA',
+      pillColor: scanning ? '#f6d68c' : s.phase === 'done' ? '#34d399' : '#7fe3f5',
+      focusLabel, focusPct, focusNote, focusColor,
+      overallText: avg === null ? '—' : avg + '%',
+      overallColor: avg === null ? '#6f8f9c' : this.tone(avg),
+      readText: s.readNo ? '#' + s.readNo : '',
+      rows: this.ZONES.map((z, ix) => {
+        const r = s.res[z.id], live = scanning && s.cur === ix;
+        return {
+          label: z.label,
+          status: live ? 'Loading ' + Math.round(s.load * 100) + '%' : r ? 'Selesai' : scanning ? 'Menunggu…' : 'Belum diimbas',
+          statusColor: live ? '#f6d68c' : r ? '#9fc3d1' : '#6f8f9c',
+          pct: live ? Math.round(s.load * 100) + '%' : r ? r.value + '%' : '—',
+          bar: live ? Math.round(s.load * 100) + '%' : r ? r.value + '%' : '0%',
+          color: live ? '#f6d68c' : r ? this.tone(r.value) : '#33525e',
+          border: live ? '#f6d68c' : 'rgba(255,255,255,0.09)',
+          bg: live ? 'rgba(246,214,140,0.08)' : 'rgba(255,255,255,0.03)',
+          tap: () => {
+            if (scanning) return this.say('Please wait, a scan is in progress.');
+            if (r) this.say(z.en + ', ' + r.value + ' percent. ' + r.note); else this.zoneTap(ix);
+          }
+        };
+      }),
+      mainLabel: scanning ? 'Hentikan' : s.phase === 'done' ? 'Imbas semula' : 'Imbas semua',
+      mainBg: scanning ? '#f3a5a0' : accent,
+      mainAction: () => scanning ? this.stop() : this.scan(this.ZONES.map((z, i) => i)),
+      voiceStr: this.state.voiceOn ? 'true' : 'false',
+      voiceLabel: this.state.voiceOn ? 'SUARA ON' : 'SUARA OFF',
+      voiceColor: this.state.voiceOn ? accent : '#8fb3c1',
+      voiceBorder: this.state.voiceOn ? accent : 'rgba(255,255,255,0.15)',
+      toggleVoice: () => { const v = !this.state.voiceOn; this.setState({ voiceOn: v }); if (v) setTimeout(() => this.say('Voice on.'), 0); else try { speechSynthesis.cancel(); } catch (e) {} },
+      firstTouch: () => { if (!this.welcomed) this.welcome(); }
+    });
+  }
+}
+
+DCMini.mount(Component);
+</script>
+</body>
+</html>
