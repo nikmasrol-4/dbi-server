@@ -72,7 +72,7 @@ header h2{margin:0;font-size:20px}
 header .sub{color:var(--muted);font-size:13px}
 .iconbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center}
 .iconbtn svg{width:20px;height:20px;stroke:var(--text);fill:none;stroke-width:2}
-main{padding:4px 16px calc(96px + var(--safe-b));max-width:640px;margin:0 auto}
+main{padding:4px 16px calc(156px + var(--safe-b));max-width:640px;margin:0 auto}
 section.view{display:none}
 section.view.on{display:block;animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -118,6 +118,13 @@ label.l{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
   transform:scale(.6);transition:transform 4s ease-in-out;display:flex;align-items:center;justify-content:center;color:#0b2a2a;font-weight:800;margin:10px 0 14px}
 
 /* Navigasi bawah */
+#mbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + var(--safe-b));z-index:11;width:min(560px,calc(100% - 24px));
+  display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:16px;background:#0b2327f2;border:1px solid var(--line);backdrop-filter:blur(10px)}
+#mbar.hidden{display:none}
+#mbar .lbl{font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+#mbar input{flex:1;accent-color:var(--gold);min-width:60px}
+#mbar .pct{font-size:12px;color:var(--muted);width:34px;text-align:right}
+#mbar button{min-height:38px;padding:6px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:700;font-size:13px;white-space:nowrap}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;
   padding:8px 6px calc(8px + var(--safe-b));background:#0b2327f2;backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 nav button{flex:1;background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:4px 0}
@@ -326,6 +333,12 @@ nav button.on{color:var(--gold)}
 </section>
 </main>
 
+<div id="mbar" class="hidden" role="group" aria-label="Kawalan muzik">
+  <span class="lbl">♪ Muzik</span>
+  <input type="range" id="mVol" min="0" max="100" step="1" aria-label="Kuat perlahan muzik">
+  <span class="pct" id="mPct"></span>
+  <button id="mToggle">⏸ Hentikan</button>
+</div>
 <nav>
   <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Utama</button>
   <button data-v="doa"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/></svg>Doa</button>
@@ -345,7 +358,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const KEY = 'dbi-server-v1';
 
 /* ---------- Simpanan ---------- */
-const DEF = {name:'', pinHash:'', credId:'', voice:true, voiceEn:'', rate:0.95, arab:false, autoLock:60,
+const DEF = {name:'', pinHash:'', credId:'', voice:true, voiceEn:'', rate:0.95, musicVol:70, arab:false, autoLock:60,
   doaFav:[], doaMine:[], hopes:[], goals:[], moods:[]};
 let D;
 function load(){ try { D = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) { D = Object.assign({}, DEF); } }
@@ -532,7 +545,8 @@ loadPacks();
 
 /* ---------- Muzik latar (Web Audio: fade & perlahan semasa suara) ---------- */
 const MUSIC = (() => {
-  const el = $('music'); let ctx = null, gain = null, on = false;
+  const el = $('music'); let ctx = null, gain = null, on = false, ducked = false;
+  const lvl = () => (D.musicVol ?? 70) / 100;
   const ramp = (v, t) => { if (gain) { const n = ctx.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.linearRampToValueAtTime(v, n + t); } else el.volume = v; };
   return {
     prime(){   // dipanggil terus dalam sentuhan pengguna (iPhone perlukan ini)
@@ -551,10 +565,18 @@ const MUSIC = (() => {
       } catch(e) { ctx = null; gain = null; }
       el.currentTime = 0; on = true;
       const p = el.play(); if (p && p.catch) p.catch(() => {});
-      ramp(1, 1.5);
+      ramp(lvl(), 1.5); musicUI();
     },
-    duck(d){ if (on) ramp(d ? 0.22 : 1, 0.4); },
-    stop(sec = 3){ if (!on) return; on = false; ramp(0, sec); setTimeout(() => { if (!on) el.pause(); }, sec * 1000 + 100); }
+    duck(d){ ducked = d; if (on) ramp((d ? 0.3 : 1) * lvl(), 0.4); },
+    setVol(){ if (on) ramp((ducked ? 0.3 : 1) * lvl(), 0.15); },
+    get on(){ return on; },
+    get started(){ return !!el.src && !el.src.startsWith('data:'); },
+    pause(){ if (!on) return; on = false; ramp(0, 0.8); setTimeout(() => { if (!on) el.pause(); musicUI(); }, 900); musicUI(); },
+    resume(){
+      if (on) return; if (ctx && ctx.state === 'suspended') ctx.resume();
+      on = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); ramp(lvl(), 1); musicUI();
+    },
+    stop(sec = 3){ if (!on) return; on = false; ramp(0, sec); setTimeout(() => { if (!on) el.pause(); musicUI(); }, sec * 1000 + 100); musicUI(); }
   };
 })();
 
@@ -609,6 +631,7 @@ function greetEn(){ const h = new Date().getHours(); return h < 12 ? 'Good morni
 function showLock(){
   closeMod();
   unlocked = false; $('lock').classList.remove('hidden'); $('bgv').classList.remove('off');
+  musicUI();
   const v = $('bgv'); if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
   const first = !D.pinHash;
   $('setup').classList.toggle('hidden', !first);
@@ -634,7 +657,7 @@ function introVoice(){
 }
 function openApp(spoken){
   unlocked = true; $('lock').classList.add('hidden'); $('bgv').classList.add('off'); $('bgv').pause();
-  MUSIC.stop(4);
+  musicUI();   // muzik pembuka diteruskan selepas log masuk
   renderAll();
   if (!spoken) say([greetKey(), quoteKey()]);
 }
@@ -739,13 +762,29 @@ function go(v){
   $('title').textContent = TITLES[v]; window.scrollTo(0, 0);
 }
 
+/* ---------- Kawalan muzik (kuat perlahan & hentikan) ---------- */
+function musicUI(){
+  const bar = $('mbar'); if (!bar) return;
+  let ok = false; try { ok = unlocked && MUSIC.started; } catch(e) {}
+  bar.classList.toggle('hidden', !ok);
+  $('mVol').value = D.musicVol ?? 70; $('mPct').textContent = (D.musicVol ?? 70) + '%';
+  $('mToggle').textContent = MUSIC.on ? '⏸ Hentikan' : '▶ Mainkan';
+  $('mToggle').setAttribute('aria-label', MUSIC.on ? 'Hentikan muzik' : 'Mainkan muzik');
+}
+$('mVol').oninput = e => { D.musicVol = +e.target.value; $('mPct').textContent = D.musicVol + '%'; MUSIC.setVol(); };
+$('mVol').onchange = () => { save(); say('Music volume ' + D.musicVol + ' percent.'); };
+$('mToggle').onclick = () => {
+  if (MUSIC.on) { MUSIC.pause(); say('Music stopped. Tap play to hear it again.'); }
+  else { MUSIC.resume(); say('Music playing.'); }
+};
+
 /* ---------- Skrin Model (BioScan, BioControl, Terminal, HoloMind) ---------- */
 const MODS = {bioscan:'BioScan', biocontrol:'BioControl', terminal:'Server Access Terminal', holomind:'HoloMind'};
 let modMusicWasOn = false;
 $('mods').onclick = e => {
   const b = e.target.closest('button[data-mod]'); if (!b) return;
   stopTalk();
-  const mu = $('music'); modMusicWasOn = !mu.paused; mu.pause();
+  modMusicWasOn = MUSIC.on; MUSIC.pause();
   $('modTitle').textContent = MODS[b.dataset.mod];
   $('modFrame').src = 'modul/' + b.dataset.mod + '.html';
   $('modView').classList.add('on');
@@ -755,7 +794,7 @@ function closeMod(){
   try { speechSynthesis.cancel(); } catch(e) {}
   $('modFrame').src = 'about:blank';
   $('modView').classList.remove('on');
-  if (modMusicWasOn) { const p = $('music').play(); if (p && p.catch) p.catch(() => {}); }
+  if (modMusicWasOn) MUSIC.resume();
 }
 $('modBack').onclick = closeMod;
 
