@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RII BioControl Model 2</title>
+<title>RII BioControl Device Portrait</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -18,115 +18,132 @@ a{color:#7fe3f5}a:hover{color:#bff3fb}
 .bc-btn:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
 input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
 .bc-list{scrollbar-width:thin;scrollbar-color:#22d3ee33 transparent}
+.dv-stage{perspective:1500px}
+@keyframes dvFloat{0%,100%{transform:rotateX(3deg) rotateY(-4deg) translateY(0)}50%{transform:rotateX(1deg) rotateY(4deg) translateY(-3px)}}
+.dv{transform-style:preserve-3d;animation:dvFloat 7s ease-in-out infinite}
+.dv-key{transition:transform .08s,box-shadow .08s}
+.dv-key:active{transform:translateY(2px);box-shadow:0 1px 0 #000,0 2px 6px rgba(0,0,0,.8),0 1px 1px rgba(255,255,255,.12) inset!important}
+@keyframes vkRing{to{transform:rotate(360deg)}}
+.vk-ring{animation:vkRing 16s linear infinite;transform-origin:50% 50%}
+.vk{touch-action:none;cursor:grab}.vk:active{cursor:grabbing}
+.vk:focus-visible{outline:2px solid #22d3ee;outline-offset:6px;border-radius:50%}
+@keyframes scrGlow{0%,100%{box-shadow:0 0 0 1px rgba(79,195,255,.35),0 0 18px rgba(79,195,255,.18) inset}50%{box-shadow:0 0 0 1px rgba(79,195,255,.6),0 0 30px rgba(79,195,255,.32) inset}}
+.scr{animation:scrGlow 4s ease-in-out infinite}
+@keyframes ledBlink{0%,100%{opacity:.35}50%{opacity:1}}
+.led{animation:ledBlink 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.dv,.vk-ring,.scr,.led{animation:none}}
 </style>
 <style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
 </head>
 <body>
 <div id="wrap"><div id="app"></div></div>
-<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"syncSeconds":{"editor":"range","default":8,"min":2,"max":60,"step":1,"unit":"s"},"pulseBpm":{"editor":"range","default":60,"min":40,"max":100,"step":2,"unit":"bpm"},"loadSeconds":{"editor":"range","default":3,"min":1,"max":10,"step":1,"unit":"s"},"$preview":{"width":390,"height":920}}'>
-<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 920px; box-sizing: border-box; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 420px at 50% 16%, #0d2636 0%, #071320 55%, #03070d 100%)">
+<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"syncSeconds":{"editor":"range","default":8,"min":2,"max":60,"step":1,"unit":"s"},"pulseBpm":{"editor":"range","default":60,"min":40,"max":100,"step":2,"unit":"bpm"},"loadSeconds":{"editor":"range","default":3,"min":1,"max":10,"step":1,"unit":"s"},"$preview":{"width":390,"height":930}}'>
+<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 930px; box-sizing: border-box; padding: 14px 16px 22px; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(500px 700px at 50% 40%, #1a1d22 0%, #0b0c0f 60%, #050507 100%)">
+ <div class="dv-stage" style="width: 100%; height: 100%">
+  <div class="dv" style="position: relative; width: 100%; height: 100%; border-radius: 28px; background: linear-gradient(180deg, #2b2e33 0%, #15171a 10%, #0d0e10 100%); box-shadow: 0 26px 36px rgba(0,0,0,0.75), 0 2px 0 rgba(255,255,255,0.08) inset, 0 -3px 0 rgba(0,0,0,0.8) inset, 0 0 0 1px #000">
+   <div aria-hidden="true" style="position: absolute; left: 60px; right: 60px; top: 8px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(90deg, #050506 0 6px, #26292d 6px 9px)"></div>
+   <div aria-hidden="true" style="position: absolute; left: 34px; bottom: -12px; width: 60px; height: 14px; border-radius: 0 0 9px 9px; background: linear-gradient(#141518,#050506)"></div>
+   <div aria-hidden="true" style="position: absolute; right: 34px; bottom: -12px; width: 60px; height: 14px; border-radius: 0 0 9px 9px; background: linear-gradient(#141518,#050506)"></div>
 
-  <div style="display: flex; align-items: center; gap: 12px">
-    <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
-    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
-      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">RII BioControl</div>
-      <div style="font-size: 12px; color: #9fc3d1">Model 2 · Konsol bunyi</div>
-    </div>
-    <div style="padding: 6px 11px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; border: 1px solid {{pillColor}}; color: {{pillColor}}">{{pillText}}</div>
-  </div>
-
-  <div style="display: flex; flex-direction: column; gap: 5px">
-    <div style="display: flex; justify-content: space-between; font-size: 12px; color: {{syncColor}}">
-      <span>{{syncText}}</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{syncPct}}</span>
-    </div>
-    <div style="height: 5px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden">
-      <div style="height: 100%; border-radius: 999px; width: {{syncPct}}; background: {{syncBar}}"></div>
-    </div>
-  </div>
-
-  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-    <button class="bc-btn {{s1Class}}" type="button" aria-pressed="{{s1Pressed}}" onClick="{{ toggleS1 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 14px; border: 1px solid {{s1Border}}; background: {{s1Bg}}; color: #e6f6ff; font-family: Inter, sans-serif; text-align: left">
-      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #67e8f9">SERVER 1 · Suara</span>
-      <span style="font-size: 12px; color: {{s1Color}}">{{s1State}}</span>
-    </button>
-    <button class="bc-btn {{s2Class}}" type="button" aria-pressed="{{s2Pressed}}" onClick="{{ toggleS2 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 14px; border: 1px solid {{s2Border}}; background: {{s2Bg}}; color: #e6f6ff; font-family: Inter, sans-serif; text-align: left">
-      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #f6d68c">SERVER 2 · Nadi</span>
-      <span style="font-size: 12px; color: {{s2Color}}">{{s2State}}</span>
-    </button>
-  </div>
-
-  <div style="display: flex; flex-direction: column; gap: 8px">
-    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #9fc3d1; letter-spacing: 0.08em; text-transform: uppercase">
-      <span>Modul nada</span><span>{{activeLabel}}</span>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+   <div style="position: absolute; left: 14px; right: 14px; top: 28px; height: 668px; border-radius: 24px; background: #000; padding: 7px; box-sizing: border-box; box-shadow: 0 0 0 2px #1b1d20, 0 2px 0 rgba(255,255,255,0.08)">
+    <div class="scr" style="position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: radial-gradient(360px 300px at 50% 12%, #0d2636 0%, #071320 60%, #03070d 100%); display: flex; flex-direction: column; gap: 7px; padding: 8px 12px 10px; box-sizing: border-box">
+     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em">RII</div></sc-if>
+     <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700"><span>{{clock}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: #7fd4ff">RII · MODEL 2</span></div>
+     <div style="display: flex; align-items: center; gap: 9px">
+      <div style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #021018; background: {{accent}}">R</div>
+      <div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">RII BioControl</span><span style="font-size: 10px; color: #9fc3d1">Model 2 · Konsol bunyi</span></div>
+      <div style="padding: 4px 8px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; border: 1px solid {{pillColor}}; color: {{pillColor}}; white-space: nowrap">{{pillText}}</div>
+     </div>
+     <div style="display: flex; flex-direction: column; gap: 3px">
+      <div style="display: flex; justify-content: space-between; font-size: 10px; color: {{syncColor}}"><span>{{syncText}}</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{syncPct}}</span></div>
+      <div style="height: 4px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden"><div style="height: 100%; width: {{syncPct}}; background: {{syncBar}}"></div></div>
+     </div>
+     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px">
+      <button class="bc-btn {{s1Class}}" type="button" aria-pressed="{{s1Pressed}}" onClick="{{ toggleS1 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; border-radius: 10px; border: 1px solid {{s1Border}}; background: {{s1Bg}}; color: #e6f6ff; text-align: left"><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #67e8f9">SERVER 1 · Suara</span><span style="font-size: 10px; color: {{s1Color}}">{{s1State}}</span></button>
+      <button class="bc-btn {{s2Class}}" type="button" aria-pressed="{{s2Pressed}}" onClick="{{ toggleS2 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; border-radius: 10px; border: 1px solid {{s2Border}}; background: {{s2Bg}}; color: #e6f6ff; text-align: left"><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #f6d68c">SERVER 2 · Nadi</span><span style="font-size: 10px; color: {{s2Color}}">{{s2State}}</span></button>
+     </div>
+     <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #9fc3d1; letter-spacing: 0.06em; text-transform: uppercase"><span>Modul nada</span><span style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{activeLabel}}</span></div>
+     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
       <sc-for list="{{ modules }}" as="m" hint-placeholder-count="6">
-        <button class="bc-btn" type="button" aria-pressed="{{m.pressed}}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 1px solid {{m.border}}; background: {{m.bg}}; color: {{m.fg}}; font-family: Inter, sans-serif; text-align: left; box-shadow: {{m.shadow}}">
-          <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.15">{{m.label}}</span>
-          <span style="font-size: 10.5px; opacity: 0.8">{{m.sub}}</span>
-        </button>
+       <button class="bc-btn" type="button" aria-pressed="{{m.pressed}}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 42px; padding: 5px 7px; border-radius: 9px; border: 1px solid {{m.border}}; background: {{m.bg}}; color: {{m.fg}}; text-align: left; box-shadow: {{m.shadow}}">
+        <span style="font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.12">{{m.label}}</span>
+        <span style="font-size: 9px; opacity: 0.8">{{m.sub}}</span>
+       </button>
       </sc-for>
-    </div>
-  </div>
-
-  <div style="display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)">
-    <div style="display: flex; align-items: center; gap: 10px">
-      <div style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1; min-width: 0">
-        <span style="font-size: 11px; color: #9fc3d1; letter-spacing: 0.08em; text-transform: uppercase">{{nowLabel}}</span>
-        <span style="font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{nowTitle}}</span>
+     </div>
+     <div style="display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)">
+      <div style="display: flex; align-items: center; gap: 8px">
+       <div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span style="font-size: 9px; color: #9fc3d1; letter-spacing: 0.08em; text-transform: uppercase">{{nowLabel}}</span><span style="font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{nowTitle}}</span></div>
+       <div style="display: flex; align-items: flex-end; gap: 2px; height: 20px; width: 52px" aria-hidden="true"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="12"><div class="{{b.cls}}" style="flex-grow: 1; height: 20px; border-radius: 1px; background: {{accent}}; opacity: 0.85; animation-delay: {{b.delay}}"></div></sc-for></div>
       </div>
-      <div style="display: flex; align-items: flex-end; gap: 3px; height: 26px; width: 74px" aria-hidden="true">
-        <sc-for list="{{ bars }}" as="b" hint-placeholder-count="12">
-          <div class="{{b.cls}}" style="flex-grow: 1; height: 26px; border-radius: 2px; background: {{accent}}; opacity: 0.85; animation-delay: {{b.delay}}"></div>
-        </sc-for>
+      <input class="bc-range" type="range" min="0" max="{{durMax}}" step="0.1" value="{{pos}}" onInput="{{ seek }}" onPointerUp="{{ saySeek }}" disabled="{{noTrack}}" aria-label="Kedudukan lagu">
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #9fc3d1; margin-top: -3px"><span>{{posText}}</span><span>{{durText}}</span></div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
+       <button class="bc-btn" type="button" aria-pressed="{{shuffleStr}}" aria-label="Selang-seli" onClick="{{ toggleShuffle }}" style="width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid {{shuffleBorder}}; background: {{shuffleBg}}; color: {{shuffleFg}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="m15 15 6 6"></path><path d="M4 4l5 5"></path></svg></button>
+       <button class="bc-btn" type="button" aria-label="Lagu sebelum" onClick="{{ prev }}" style="width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8v16z"></path><path d="M5 19V5"></path></svg></button>
+       <button class="bc-btn" type="button" aria-label="{{playLabel}}" onClick="{{ playPause }}" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: {{accent}}; color: #021018; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 16px rgba(34,211,238,0.5)">
+        <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg></sc-if>
+        <sc-if value="{{ paused }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg></sc-if>
+       </button>
+       <button class="bc-btn" type="button" aria-label="Lagu seterusnya" onClick="{{ next }}" style="width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"></path><path d="M19 5v14"></path></svg></button>
+       <button class="bc-btn" type="button" aria-label="{{repeatAria}}" onClick="{{ cycleRepeat }}" style="position: relative; width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid {{repeatBorder}}; background: {{repeatBg}}; color: {{repeatFg}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg><span style="position: absolute; right: 3px; bottom: 0; font-size: 8px; font-weight: 700">{{repeatBadge}}</span></button>
       </div>
+      <div style="font-size: 9px; color: #9fc3d1">{{modeText}}</div>
+      <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700"><span>Kuat perlahan</span><span style="font-family: 'JetBrains Mono', monospace">{{levelText}}</span></div>
+      <div style="height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden"><div style="height: 100%; width: {{levelText}}; background: {{accent}}"></div></div>
+      <div role="note" style="font-size: 9px; line-height: 1.35; color: {{hintColor}}; border-left: 2px solid {{hintColor}}; padding-left: 6px">{{hintText}}</div>
+     </div>
+     <div class="bc-list" role="list" aria-label="Senarai main" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px">
+      <sc-for list="{{ tracks }}" as="t" hint-placeholder-count="5">
+       <button class="bc-btn" type="button" role="listitem" aria-current="{{t.current}}" onClick="{{ t.play }}" style="display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; text-align: left">
+        <span style="width: 18px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: {{t.numColor}}">{{t.num}}</span>
+        <span style="flex-grow: 1; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.title}}</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; opacity: 0.8">{{t.len}}</span>
+       </button>
+      </sc-for>
+     </div>
     </div>
-    <div style="display: flex; flex-direction: column; gap: 3px">
-      <label for="bcSeek" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Kedudukan lagu</label>
-      <input id="bcSeek" class="bc-range" type="range" min="0" max="{{durMax}}" step="0.1" value="{{pos}}" onInput="{{ seek }}" onPointerUp="{{ saySeek }}" disabled="{{noTrack}}">
-      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9fc3d1"><span>{{posText}}</span><span>{{durText}}</span></div>
-    </div>
-    <div style="display: flex; align-items: center; justify-content: space-between">
-      <button class="bc-btn" type="button" aria-pressed="{{shuffleStr}}" aria-label="Selang-seli (rawak)" onClick="{{ toggleShuffle }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{shuffleBorder}}; background: {{shuffleBg}}; color: {{shuffleFg}}; display: flex; align-items: center; justify-content: center">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="m15 15 6 6"></path><path d="M4 4l5 5"></path></svg>
-      </button>
-      <button class="bc-btn" type="button" aria-label="Lagu sebelum" onClick="{{ prev }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff; display: flex; align-items: center; justify-content: center">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8v16z"></path><path d="M5 19V5"></path></svg>
-      </button>
-      <button class="bc-btn" type="button" aria-label="{{playLabel}}" onClick="{{ playPause }}" style="width: 60px; height: 60px; border-radius: 50%; border: 0; background: {{accent}}; color: #021018; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 22px rgba(34,211,238,0.45)">
-        <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
-        </sc-if>
-        <sc-if value="{{ paused }}" hint-placeholder-val="{{ true }}">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>
-        </sc-if>
-      </button>
-      <button class="bc-btn" type="button" aria-label="Lagu seterusnya" onClick="{{ next }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff; display: flex; align-items: center; justify-content: center">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"></path><path d="M19 5v14"></path></svg>
-      </button>
-      <button class="bc-btn" type="button" aria-label="{{repeatAria}}" onClick="{{ cycleRepeat }}" style="position: relative; width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{repeatBorder}}; background: {{repeatBg}}; color: {{repeatFg}}; display: flex; align-items: center; justify-content: center">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
-        <span style="position: absolute; right: 4px; bottom: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700">{{repeatBadge}}</span>
-      </button>
-    </div>
-    <div style="display: flex; justify-content: space-between; font-size: 11px; color: #9fc3d1"><span>{{modeText}}</span><span>{{countText}}</span></div>
-    <label for="bcLevel" style="display: flex; justify-content: space-between; font-size: 12px">
-      <span>Kuat perlahan</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{levelText}}</span>
-    </label>
-    <input id="bcLevel" class="bc-range" type="range" min="0" max="100" step="1" value="{{level}}" onInput="{{ setLevel }}" onPointerUp="{{ sayLevel }}" onKeyUp="{{ sayLevel }}">
-    <div role="note" style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.35; color: {{hintColor}}; border-left: 2px solid {{hintColor}}; padding-left: 8px">{{hintText}}</div>
-  </div>
+   </div>
 
-  <div class="bc-list" role="list" aria-label="Senarai main" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px">
-    <sc-for list="{{ tracks }}" as="t" hint-placeholder-count="5">
-      <button class="bc-btn" type="button" role="listitem" aria-current="{{t.current}}" onClick="{{ t.play }}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: Inter, sans-serif; text-align: left">
-        <span style="width: 22px; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: {{t.numColor}}">{{t.num}}</span>
-        <span style="flex-grow: 1; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.title}}</span>
-        <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; opacity: 0.8">{{t.len}}</span>
-      </button>
-    </sc-for>
+   <div style="position: absolute; left: 16px; right: 16px; top: 708px; bottom: 16px">
+    <div style="position: absolute; left: 2px; top: 6px; display: flex; align-items: center; gap: 7px">
+     <div style="width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #4fc3ff; display: flex; align-items: center; justify-content: center; color: #4fc3ff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"></path></svg></div>
+     <div style="display: flex; flex-direction: column"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: #f1f3f5">BioControl</span><span style="font-size: 8.5px; color: #8b9299">RII BioControl v2.0</span></div>
+    </div>
+    <div style="position: absolute; left: 4px; bottom: 14px; display: flex; align-items: center; gap: 14px">
+     <button class="bc-btn dv-key" type="button" aria-label="{{powerLabel}}" onClick="{{ hwPower }}" style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: {{powerColor}}; box-shadow: 0 3px 0 #000, 0 0 12px {{powerGlow}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg></button>
+     <div aria-hidden="true" style="width: 26px; height: 11px; border-radius: 2px; background: #050506; box-shadow: 0 0 0 2px #2a2d31"><div style="margin: 3px 4px; height: 4px; background: #3a3e44"></div></div>
+     <div aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #000 35%, #2e3237 40%, #0b0c0e 70%); box-shadow: 0 0 0 2px #1d1f22"></div>
+    </div>
+    <div style="position: absolute; left: 100px; width: 132px; top: 2px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+     <span style="font-size: 10px; letter-spacing: 0.14em; color: #c9ced4">VOLUME <span style="font-family: 'JetBrains Mono', monospace; color: {{accent}}">{{levelText}}</span></span>
+     <div style="display: flex; align-items: center; gap: 2px">
+      <button class="bc-btn" type="button" aria-label="Perlahankan" onClick="{{ volDown }}" style="width: 12px; height: 26px; padding: 0; border: 0; background: transparent; color: #c9ced4; font-size: 16px; font-weight: 700">−</button>
+      <div class="vk" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{level}}" aria-valuetext="{{levelText}}" onPointerDown="{{ vkDown }}" onPointerMove="{{ vkMove }}" onPointerUp="{{ vkUp }}" onPointerCancel="{{ vkUp }}" onKeyDown="{{ vkKey }}" onKeyUp="{{ sayLevel }}" style="position: relative; width: 104px; height: 104px; border-radius: 50%; background: radial-gradient(circle, #0a0b0d 60%, #000 72%)">
+       <svg width="104" height="104" viewBox="0 0 168 168" aria-hidden="true" style="position: absolute; inset: 0">
+        <g class="vk-ring"><circle cx="84" cy="84" r="80" fill="none" stroke="{{accent}}" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="2 7"></circle></g>
+        <path d="{{arcBg}}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="6" stroke-linecap="round"></path>
+        <path d="{{arcVal}}" fill="none" stroke="{{accent}}" stroke-width="6" stroke-linecap="round" style="filter: drop-shadow(0 0 5px {{accent}})"></path>
+       </svg>
+       <div style="position: absolute; left: 13px; top: 13px; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #4a4f56 0%, #24272b 30%, #0d0e10 62%, #000 100%); box-shadow: 0 12px 20px rgba(0,0,0,0.95), 0 -2px 3px rgba(255,255,255,0.14) inset, 0 4px 8px rgba(0,0,0,0.9) inset; transform: rotate({{knobDeg}}deg)">
+        <div style="position: absolute; inset: 8px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,255,255,0.06) 0deg 3deg, rgba(0,0,0,0) 3deg 6deg)"></div>
+        <div style="position: absolute; left: 36px; top: 6px; width: 6px; height: 19px; border-radius: 3px; background: #f3f5f7; box-shadow: 0 0 8px rgba(255,255,255,0.7)"></div>
+       </div>
+      </div>
+      <button class="bc-btn" type="button" aria-label="Kuatkan" onClick="{{ volUp }}" style="width: 12px; height: 26px; padding: 0; border: 0; background: transparent; color: #c9ced4; font-size: 16px; font-weight: 700">+</button>
+     </div>
+    </div>
+    <div style="position: absolute; right: -4px; top: 30px; display: grid; grid-template-columns: repeat(3, 30px); gap: 16px 4px">
+     <button class="bc-btn dv-key" type="button" aria-label="Utama — hentikan semua bunyi" onClick="{{ hwHome }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path></svg></button>
+     <button class="bc-btn dv-key" type="button" aria-label="Nadi (Server 2)" onClick="{{ toggleS2 }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"></path></svg></button>
+     <button class="bc-btn dv-key" type="button" aria-label="Tetapan suara (Server 1)" onClick="{{ toggleS1 }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></button>
+     <button class="bc-btn dv-key" type="button" aria-label="Lagu sebelum" onClick="{{ prev }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8v16z"></path><path d="M5 19V5"></path></svg></button>
+     <button class="bc-btn dv-key" type="button" aria-label="Main atau jeda" onClick="{{ playPause }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14l9-7z"></path><rect x="14" y="5" width="3" height="14" rx="1"></rect><rect x="19" y="5" width="3" height="14" rx="1"></rect></svg></button>
+     <button class="bc-btn dv-key" type="button" aria-label="Lagu seterusnya" onClick="{{ next }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"></path><path d="M19 5v14"></path></svg></button>
+    </div>
+   </div>
   </div>
-
+ </div>
 </div>
 </template>
 <script src="./dc-mini.js"></script>
@@ -162,6 +179,7 @@ class Component extends DCLogic {
     this.welcomed = false; this.justWelcomed = false; this.loadT = null; this.loadTok = 0;
   }
   componentDidMount() {
+    this.clockT = setInterval(() => this.forceUpdate(), 20000);
     const start = Date.now();
     this.syncT = setInterval(() => {
       const p = Math.min(100, (Date.now() - start) / ((this.props.syncSeconds ?? 8) * 10));
@@ -170,6 +188,7 @@ class Component extends DCLogic {
     }, 100);
   }
   componentWillUnmount() {
+    clearInterval(this.clockT);
     this.loadTok++; clearInterval(this.loadT);
     clearInterval(this.syncT); clearInterval(this.pulseT); this.stopTone();
     if (this.au) { this.au.pause(); this.au.src = ''; }
@@ -191,7 +210,7 @@ class Component extends DCLogic {
     const act = this.MODS.find(m => m.id === this.state.active);
     let msg = (prefix || 'Now playing') + ', ' + t.title + '.';
     if (act) msg += ' The ' + act.label.toLowerCase() + ' tone stays on together with the track.';
-    if (!this.hinted) { this.hinted = true; msg += ' If you want the track softer, adjust the volume slider here, below the play button.'; }
+    if (!this.hinted) { this.hinted = true; msg += ' If you want the track softer, turn the big round volume knob at the bottom.'; }
     this.say(msg).then(() => this.playTrack(i));
   }
   playTrack(i) {
@@ -228,7 +247,7 @@ class Component extends DCLogic {
   }
   welcome() {
     this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, adjust the volume slider below the play button.', true);
+    this.say('Welcome, sir. This is the R I I BioControl device, version 2. At the bottom, turn the big volume knob, and use the buttons for home, pulse, voice settings and playback. The round button on the left turns the device on or off. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, adjust the volume slider below the play button.', true);
   }
   say(t, force) {
     return new Promise(res => {
@@ -370,6 +389,19 @@ class Component extends DCLogic {
           fg: '#e6f6ff', numColor: sel ? accent : '#6f8f9c', play: () => this.announce(i) };
       }),
       level: s.level, levelText: s.level + '%',
+      clock: new Date().toTimeString().slice(0, 5),
+      ledColor: s.playing || act ? '#34d399' : ready ? accent : '#f6d68c',
+      knobDeg: -135 + s.level * 2.7,
+      arcBg: this.arc(-135, 135), arcVal: this.arc(-135, -135 + Math.max(0.5, s.level) * 2.7),
+      vkDown: e => { this.vkDrag = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} this.vkFrom(e); },
+      vkMove: e => { if (this.vkDrag) this.vkFrom(e); },
+      vkUp: () => { if (this.vkDrag) { this.vkDrag = false; this.speak('Volume ' + this.state.level + ' percent.'); } },
+      vkKey: e => { const k = e.key; if (k === 'ArrowUp' || k === 'ArrowRight') { e.preventDefault(); this.applyLevel(this.state.level + 5); } else if (k === 'ArrowDown' || k === 'ArrowLeft') { e.preventDefault(); this.applyLevel(this.state.level - 5); } },
+      powerOff: !!s.off, powerLabel: s.off ? 'Hidupkan' : 'Matikan', powerColor: s.off ? '#5b6670' : accent, powerGlow: s.off ? 'rgba(0,0,0,0)' : accent + '88',
+      hwPower: () => { if (s.off) { this.setState({ off: false }); this.speak('Device on.'); } else { this.stopTone(); if (this.au) this.au.pause(); this.setState({ off: true, active: null }); this.speak('Device off.'); } },
+      volUp: () => { this.applyLevel(this.state.level + 10); this.speak('Volume ' + this.state.level + ' percent.'); },
+      volDown: () => { this.applyLevel(this.state.level - 10); this.speak('Volume ' + this.state.level + ' percent.'); },
+      hwHome: () => { this.stopTone(); if (this.au) this.au.pause(); this.setState({ active: null }); this.speak('Home. All sound stopped.'); },
       hintText: s.playing || cur ? (act ? 'Nada ' + act.short + ' kekal bersama lagu. ' : '') + 'Nak perlahankan lagu? Ubah kuat perlahan di sini.' : 'Nada modul kekal walaupun lagu dimainkan. Kuat perlahan diubah di sini.',
       hintColor: s.playing ? accent : '#8fb3c1',
       toggleS1: () => this.toggleS1(),
@@ -377,12 +409,23 @@ class Component extends DCLogic {
       sayLevel: () => this.speak('Volume ' + this.state.level + ' percent.'),
       saySeek: () => { if (cur) this.speak('Position ' + this.fmt(this.state.pos).replace(':', ' minutes ') + ' seconds.'); },
       toggleS2: () => this.toggleS2(),
-      setLevel: e => {
-        const v = Number(e.target.value); this.setState({ level: v });
-        if (this.au) this.au.volume = v / 100;
-        const n = this.nodes; if (n && this.ac) { try { n.g.gain.setTargetAtTime((v / 100) * 0.1, this.ac.currentTime, 0.1); } catch (x) {} }
-      }
+      setLevel: e => this.applyLevel(Number(e.target.value))
     };
+  }
+  applyLevel(v) {
+    v = Math.max(0, Math.min(100, Math.round(v))); this.state.level = v; this.setState({ level: v });
+    if (this.au) this.au.volume = v / 100;
+    const n = this.nodes; if (n && this.ac) { try { n.g.gain.setTargetAtTime((v / 100) * 0.1, this.ac.currentTime, 0.1); } catch (x) {} }
+  }
+  vkFrom(e) {   // sudut jari dari pusat tombol -> 0..100 (julat -135° hingga +135°)
+    const r = e.currentTarget.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const a = Math.max(-135, Math.min(135, Math.atan2(e.clientX - cx, cy - e.clientY) * 180 / Math.PI));
+    this.applyLevel((a + 135) / 2.7);
+  }
+  arc(a0, a1) {
+    const P = a => { const t = (a - 90) * Math.PI / 180; return [84 + 70 * Math.cos(t), 84 + 70 * Math.sin(t)]; };
+    const [x0, y0] = P(a0), [x1, y1] = P(a1), big = a1 - a0 > 180 ? 1 : 0;
+    return 'M ' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A 70 70 0 ' + big + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
   }
 }
 
