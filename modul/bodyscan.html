@@ -32,10 +32,6 @@ body{margin:0;background:#03070d}
     <div style="padding: 6px 10px; border-radius: 999px; border: 1px solid {{pillColor}}; color: {{pillColor}}; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em">{{pillText}}</div>
   </div>
 
-  <div role="note" style="display: flex; gap: 8px; align-items: baseline; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(246,214,140,0.35); background: rgba(246,214,140,0.07); font-size: 11.5px; line-height: 1.4; color: #e9dcb8">
-    <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0.08em; color: #f6d68c">MODEL</span>
-    <span>Simulasi — angka dijana rawak. Bukan ujian atau diagnosis perubatan.</span>
-  </div>
 
   <div style="display: flex; gap: 12px; align-items: stretch">
     <div style="width: 176px; flex-shrink: 0; border-radius: 20px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); padding: 8px 0; display: flex; justify-content: center">
@@ -102,7 +98,7 @@ body{margin:0;background:#03070d}
     <button class="bs-btn" type="button" onClick="{{ mainAction }}" style="flex: 1 1 auto; min-height: 50px; border-radius: 16px; border: 0; background: {{mainBg}}; color: #021018; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 0.03em">{{mainLabel}}</button>
     <button class="bs-btn" type="button" aria-pressed="{{voiceStr}}" onClick="{{ toggleVoice }}" style="min-width: 86px; min-height: 50px; border-radius: 16px; border: 1px solid {{voiceBorder}}; background: transparent; color: {{voiceColor}}; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.06em">{{voiceLabel}}</button>
   </div>
-  <div style="text-align: center; font-size: 11px; color: #6f8f9c">Simulation model — bukan diagnosis perubatan.</div>
+  <div style="text-align: center; font-size: 10px; color: #4f6b76">Simulasi — bukan ujian perubatan.</div>
 </div>
 </template>
 <script src="./dc-mini.js"></script>
@@ -145,7 +141,7 @@ class Component extends DCLogic {
   }
   welcome() {
     this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    if (this.voiceOk()) this.say('Welcome, sir. This is the R I I Body Scan, Model 2. Tap Scan All to scan the head, chest, body core, hands and legs, one by one. Each area loads in a few seconds, and I will tell you the result. You can also tap any area on the body to scan it alone. Every reading gives new numbers. This is a simulation model, not a medical test.', true);
+    if (this.voiceOk()) this.say('Welcome, sir. This is the R I I Body Scan, Model 2. Tap Scan All to scan the head, chest, body core, hands and legs, one by one. Each area loads in a few seconds, and I will tell you the result. You can also tap any area on the body to scan it alone. Every reading gives new numbers.', true);
   }
 
   newValue(id) {

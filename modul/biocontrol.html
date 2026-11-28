@@ -127,7 +127,6 @@ input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
     </sc-for>
   </div>
 
-  <div style="padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.10); font-size: 11px; color: #8fb3c1; text-align: center">Mod bunyi &amp; panduan relaksasi — bukan rawatan perubatan.</div>
 </div>
 </template>
 <script src="./dc-mini.js"></script>
@@ -229,7 +228,7 @@ class Component extends DCLogic {
   }
   welcome() {
     this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, adjust the volume slider below the play button. These are relaxation sounds, not medical treatment.', true);
+    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, adjust the volume slider below the play button.', true);
   }
   say(t, force) {
     return new Promise(res => {
