@@ -114,6 +114,7 @@ input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
       <span>Kuat perlahan</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{levelText}}</span>
     </label>
     <input id="bcLevel" class="bc-range" type="range" min="0" max="100" step="1" value="{{level}}" onInput="{{ setLevel }}" onPointerUp="{{ sayLevel }}" onKeyUp="{{ sayLevel }}">
+    <div role="note" style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.35; color: {{hintColor}}; border-left: 2px solid {{hintColor}}; padding-left: 8px">{{hintText}}</div>
   </div>
 
   <div class="bc-list" role="list" aria-label="Senarai main" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px">
@@ -188,7 +189,11 @@ class Component extends DCLogic {
   announce(i, prefix) {
     const t = this.TRACKS[i]; if (this.au) this.au.pause();
     this.setState({ cur: i, pos: 0, dur: t.len });
-    this.say((prefix || 'Now playing') + ', ' + t.title + '.').then(() => this.playTrack(i));
+    const act = this.MODS.find(m => m.id === this.state.active);
+    let msg = (prefix || 'Now playing') + ', ' + t.title + '.';
+    if (act) msg += ' The ' + act.label.toLowerCase() + ' tone stays on together with the track.';
+    if (!this.hinted) { this.hinted = true; msg += ' If you want the track softer, adjust the volume slider here, below the play button.'; }
+    this.say(msg).then(() => this.playTrack(i));
   }
   playTrack(i) {
     const au = this.audio(), t = this.TRACKS[i];
@@ -224,7 +229,7 @@ class Component extends DCLogic {
   }
   welcome() {
     this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. Use the volume slider to adjust the sound. These are relaxation sounds, not medical treatment.', true);
+    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, adjust the volume slider below the play button. These are relaxation sounds, not medical treatment.', true);
   }
   say(t, force) {
     return new Promise(res => {
@@ -366,6 +371,8 @@ class Component extends DCLogic {
           fg: '#e6f6ff', numColor: sel ? accent : '#6f8f9c', play: () => this.announce(i) };
       }),
       level: s.level, levelText: s.level + '%',
+      hintText: s.playing || cur ? (act ? 'Nada ' + act.short + ' kekal bersama lagu. ' : '') + 'Nak perlahankan lagu? Ubah kuat perlahan di sini.' : 'Nada modul kekal walaupun lagu dimainkan. Kuat perlahan diubah di sini.',
+      hintColor: s.playing ? accent : '#8fb3c1',
       toggleS1: () => this.toggleS1(),
       firstTouch: () => { if (!this.welcomed) this.welcome(); },
       sayLevel: () => this.speak('Volume ' + this.state.level + ' percent.'),
