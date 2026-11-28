@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DBI server</title>
+<meta name="theme-color" content="#0e2a30">
+<meta name="description" content="Doa, harapan dan masa depan — teman ketenangan peribadi.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DBI server">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#0e2a30; --bg2:#123840; --card:#16424a; --card2:#1b4d56; --line:#2a6069;
+  --text:#f1f7f5; --muted:#a9c4c0; --gold:#f6d68c; --mint:#7fd6b8; --rose:#f3a5a0;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 50% -10%,#1f5a5f 0,transparent 60%),var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5;overscroll-behavior:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* ---------- Video latar & skrin pembuka ---------- */
+#bgv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:40;background:#000}
+#bgv.off{display:none}
+#splash{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:0 24px calc(70px + var(--safe-b));background:linear-gradient(180deg,#0000 35%,#000c 100%);text-align:center;transition:opacity .8s}
+#splash.fade{opacity:0;pointer-events:none}
+#splash h1{margin:0 0 6px;font-size:32px;letter-spacing:.3em;font-weight:800;color:#e8fbff;text-shadow:0 0 18px #4fc3ff}
+#splash p{margin:0;color:#bfefff;letter-spacing:.14em;font-size:13px;text-transform:uppercase;animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+#codeBox{margin-top:16px;width:100%;max-width:320px}
+#codeBox input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid #4fc3ff88;background:#001018cc;color:#e8fbff;text-align:center;letter-spacing:.12em;font-size:17px;outline:none;text-transform:uppercase}
+#codeBox button{margin-top:10px;width:100%;min-height:46px;border:0;border-radius:14px;background:#4fc3ff;color:#001018;font-weight:800;letter-spacing:.08em}
+#codeMsg{min-height:20px;margin-top:8px;color:#ffb4a8;font-size:13px}
+.ring{width:64px;height:64px;margin:18px auto 0;display:none}
+.ring.on{display:block}
+.ring circle{fill:none;stroke-width:4}
+.ring .bgc{stroke:#ffffff22}.ring .fgc{stroke:#4fc3ff;stroke-linecap:round;stroke-dasharray:176;stroke-dashoffset:176;transform:rotate(-90deg);transform-origin:50% 50%}
+.ring.on .fgc{animation:fill 8s linear forwards}
+@keyframes fill{to{stroke-dashoffset:0}}
+
+/* ---------- Skrin kunci ---------- */
+#lock{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(24px + var(--safe-t)) 24px calc(24px + var(--safe-b));background:linear-gradient(180deg,#000a,#071a1fcc 45%,#071a1ff2);text-align:center}
+#lock{transition:opacity .8s}
+#lock.wait{opacity:0;pointer-events:none}
+#lock .logo{width:96px;height:96px;border-radius:26px;box-shadow:0 10px 40px #0008;margin-bottom:18px}
+#lock h1{margin:0 0 4px;font-size:26px;letter-spacing:.02em}
+#lock p{color:var(--muted);margin:0 0 26px;max-width:320px}
+.fp{width:110px;height:110px;border-radius:50%;border:2px solid var(--mint);background:#7fd6b81a;display:flex;
+  align-items:center;justify-content:center;margin:6px auto 18px;animation:glow 2.4s ease-in-out infinite}
+.fp svg{width:58px;height:58px;stroke:var(--mint)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 #7fd6b855}50%{box-shadow:0 0 0 16px #7fd6b800}}
+.pin{display:flex;gap:10px;justify-content:center;margin:8px 0 14px}
+.pin input{width:200px;text-align:center;letter-spacing:.5em;font-size:22px;padding:12px;border-radius:14px;
+  border:1px solid var(--line);background:var(--card);outline:none}
+.pin input:focus{border-color:var(--mint)}
+.msg{min-height:22px;color:var(--rose);font-size:14px}
+
+/* ---------- Susun atur ---------- */
+header{position:sticky;top:0;z-index:5;padding:calc(14px + var(--safe-t)) 18px 12px;background:linear-gradient(var(--bg) 70%,transparent);
+  display:flex;align-items:center;justify-content:space-between}
+header h2{margin:0;font-size:20px}
+header .sub{color:var(--muted);font-size:13px}
+.iconbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center}
+.iconbtn svg{width:20px;height:20px;stroke:var(--text);fill:none;stroke-width:2}
+main{padding:4px 16px calc(96px + var(--safe-b));max-width:640px;margin:0 auto}
+section.view{display:none}
+section.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:17px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:12px 16px;background:var(--mint);color:#0b2a2a;font-weight:700;min-height:46px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
+.btn.gold{background:var(--gold)}
+.btn.small{padding:8px 12px;min-height:38px;font-size:14px;border-radius:11px}
+.btn.danger{background:var(--rose);color:#3a0d0a}
+.speak{display:inline-flex;align-items:center;gap:6px}
+.speak svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.arab{font-family:"Amiri","Scheherazade New","Noto Naskh Arabic","Geeza Pro",serif;font-size:26px;line-height:1.9;direction:rtl;text-align:right;margin:6px 0 8px}
+.rumi{font-style:italic;color:var(--gold);margin:0 0 6px}
+.src{font-size:12px;color:var(--muted)}
+input.f,textarea.f,select.f{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#0f3238;outline:none}
+input.f:focus,textarea.f:focus{border-color:var(--mint)}
+textarea.f{min-height:84px;resize:vertical}
+label.l{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:14px}
+.chip.on{background:var(--mint);color:#0b2a2a;border-color:var(--mint);font-weight:700}
+.moods{display:flex;justify-content:space-between;gap:6px;margin-top:8px}
+.moods button{flex:1;border:1px solid var(--line);background:#0f3238;border-radius:14px;padding:10px 0;font-size:26px}
+.moods button span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #ffffff12}
+.item:first-child{border-top:0}
+.item .t{flex:1;min-width:0;word-wrap:break-word}
+.item .d{font-size:12px;color:var(--muted)}
+.done .t>div:first-child{text-decoration:line-through;color:var(--muted)}
+.tick{width:26px;height:26px;border-radius:8px;border:2px solid var(--mint);background:transparent;flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;color:#0b2a2a;font-weight:900}
+.tick.on{background:var(--mint)}
+.bar{height:10px;border-radius:10px;background:#0f3238;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--mint),var(--gold));border-radius:10px;transition:width .4s}
+.fav{background:none;border:0;font-size:22px;line-height:1;padding:4px}
+.mic.rec{background:var(--rose);color:#3a0d0a}
+
+/* Pernafasan */
+.breath{display:flex;flex-direction:column;align-items:center;padding:10px 0}
+.circle{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#f6d68c 0,#7fd6b8 70%);opacity:.9;
+  transform:scale(.6);transition:transform 4s ease-in-out;display:flex;align-items:center;justify-content:center;color:#0b2a2a;font-weight:800;margin:10px 0 14px}
+
+/* Navigasi bawah */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;
+  padding:8px 6px calc(8px + var(--safe-b));background:#0b2327f2;backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:4px 0}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button.on{color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:#0b2327;border:1px solid var(--line);
+  padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;max-width:90%;text-align:center}
+.help{border-left:3px solid var(--gold);padding-left:12px;margin-top:12px}
+</style>
+</head>
+<body>
+
+<!-- ================= VIDEO LATAR, MUZIK & SKRIN PEMBUKA ================= -->
+<video id="bgv" src="bg.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+<audio id="music" preload="auto" loop></audio>
+<div id="splash">
+  <h1>DBI SERVER</h1>
+  <p id="spTxt">Sentuh di mana-mana untuk mula</p>
+  <div id="codeBox" class="hidden">
+    <input id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Kod akses (DBI-XXXX-XXXX)" aria-label="Kod akses">
+    <button id="codeGo" type="button">Buka</button>
+    <div id="codeMsg"></div>
+  </div>
+  <svg class="ring" id="ring" viewBox="0 0 64 64"><circle class="bgc" cx="32" cy="32" r="28"/><circle class="fgc" cx="32" cy="32" r="28"/></svg>
+</div>
+
+<!-- ================= SKRIN KUNCI / PENDAFTARAN ================= -->
+<div id="lock" class="wait">
+  <img class="logo" src="icon-192.png" alt="">
+  <h1>DBI server</h1>
+
+  <!-- Kali pertama -->
+  <div id="setup" class="hidden" style="width:100%;max-width:340px">
+    <p style="margin:0 auto 18px">Assalamualaikum. Mari sediakan app ini untuk anda.</p>
+    <label class="l" for="sName" style="text-align:left">Nama panggilan</label>
+    <input id="sName" class="f" autocomplete="off" placeholder="cth. Aisyah">
+    <label class="l" for="sPin" style="text-align:left">PIN sandaran (4–6 nombor)</label>
+    <input id="sPin" class="f" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+    <div class="msg" id="sMsg"></div>
+    <button class="btn" id="sGo" style="width:100%;margin-top:6px">Teruskan &amp; daftar cap jari</button>
+    <p class="muted" style="margin-top:14px">Semua data disimpan dalam telefon ini sahaja.</p>
+  </div>
+
+  <!-- Buka kunci -->
+  <div id="unlock" class="hidden">
+    <p id="lockHello">Sentuh untuk buka dengan cap jari</p>
+    <button class="fp" id="fpBtn" aria-label="Buka dengan cap jari">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v3a8 8 0 0 1-1.5 4.5M8.5 7.5A5 5 0 0 1 17 11v1.5M7 11a5 5 0 0 1 .3-1.7M7 14.5a12 12 0 0 1-.8 3M14.5 13.5a12 12 0 0 1-1 5.5M17 15.5c-.1 1-.3 2-.6 3M5 8a8 8 0 0 1 14 3.5M3.5 12.5V11a8.5 8.5 0 0 1 .7-3.4"/></svg>
+    </button>
+    <div class="pin"><input id="pinIn" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" aria-label="PIN"></div>
+    <div class="msg" id="lockMsg"></div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<header>
+  <div><h2 id="title">Utama</h2><div class="sub" id="subtitle"></div></div>
+  <button class="iconbtn" id="lockNow" aria-label="Kunci sekarang"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+</header>
+
+<main>
+<!-- UTAMA -->
+<section class="view on" id="v-home">
+  <div class="card">
+    <h3 id="greet">Assalamualaikum</h3>
+    <div class="muted" id="today"></div>
+    <p id="quote" style="margin:12px 0 10px;font-size:17px"></p>
+    <button class="btn small ghost speak" data-say="quote"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Dengar</button>
+  </div>
+
+  <div class="card">
+    <h3>Bagaimana perasaan anda hari ini?</h3>
+    <div class="moods" id="moods">
+      <button data-m="1">😢<span>Sedih</span></button>
+      <button data-m="2">😟<span>Risau</span></button>
+      <button data-m="3">😐<span>Biasa</span></button>
+      <button data-m="4">🙂<span>Baik</span></button>
+      <button data-m="5">😊<span>Gembira</span></button>
+    </div>
+    <p id="moodReply" class="hidden" style="margin:12px 0 0"></p>
+    <div id="moodHelp" class="help hidden muted">Jika anda rasa sangat berat, bercakaplah dengan orang yang anda percayai. Anda juga boleh hubungi <b>Talian HEAL 15555</b> atau <b>Befrienders 03-7627 2929</b>.</div>
+  </div>
+
+  <div class="card">
+    <h3>Doa hari ini</h3>
+    <div id="todayDoa"></div>
+  </div>
+
+  <div class="card">
+    <h3>Latihan pernafasan tenang</h3>
+    <div class="muted">Tarik nafas 4 saat, tahan 4 saat, hembus 6 saat. Suara akan membimbing anda.</div>
+    <div class="breath">
+      <div class="circle" id="circle">Sedia</div>
+      <button class="btn" id="breathBtn">Mula (1 minit)</button>
+    </div>
+  </div>
+</section>
+
+<!-- DOA -->
+<section class="view" id="v-doa">
+  <div class="chips" id="doaCats"></div>
+  <div id="doaList"></div>
+  <div class="card">
+    <h3>Tambah doa sendiri</h3>
+    <label class="l" for="dTitle">Tajuk</label><input id="dTitle" class="f" placeholder="cth. Doa untuk keluarga">
+    <label class="l" for="dText">Doa / bacaan</label><textarea id="dText" class="f" placeholder="Tulis atau sebut doa anda"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="dAdd">Simpan doa</button>
+      <button class="btn ghost mic" data-target="dText">🎤 Sebut</button>
+    </div>
+  </div>
+</section>
+
+<!-- HARAPAN -->
+<section class="view" id="v-hope">
+  <div class="card">
+    <h3>Harapan saya</h3>
+    <div class="muted">Tulis apa yang anda harapkan. Bila tercapai, tandakan dan bersyukur.</div>
+    <textarea id="hText" class="f" style="margin-top:10px" placeholder="Saya berharap…"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="hAdd">Simpan harapan</button>
+      <button class="btn ghost mic" data-target="hText">🎤 Sebut</button>
+      <button class="btn ghost speak" id="hSayAll"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>Baca semua</button>
+    </div>
+  </div>
+  <div class="card"><div id="hopeList"></div></div>
+</section>
+
+<!-- MASA DEPAN -->
+<section class="view" id="v-future">
+  <div class="card">
+    <h3>Matlamat masa depan</h3>
+    <label class="l" for="gTitle">Matlamat</label><input id="gTitle" class="f" placeholder="cth. Sihat dan aktif setiap hari">
+    <label class="l" for="gDate">Sasaran tarikh</label><input id="gDate" class="f" type="date">
+    <label class="l" for="gSteps">Langkah kecil (satu baris satu langkah)</label>
+    <textarea id="gSteps" class="f" placeholder="Jalan kaki 20 minit&#10;Tidur sebelum 11 malam&#10;Minum air 8 gelas"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="gAdd">Simpan matlamat</button>
+      <button class="btn ghost mic" data-target="gTitle">🎤 Sebut</button>
+    </div>
+  </div>
+  <div id="goalList"></div>
+</section>
+
+<!-- TETAPAN -->
+<section class="view" id="v-set">
+  <div class="card">
+    <h3>Profil</h3>
+    <label class="l" for="setName">Nama panggilan</label><input id="setName" class="f">
+    <button class="btn small" id="saveName" style="margin-top:10px">Simpan nama</button>
+  </div>
+  <div class="card">
+    <h3>Suara</h3>
+    <div class="row"><label class="row" style="gap:8px"><input type="checkbox" id="voiceOn"> Suara aktif</label></div>
+    <label class="l" for="packSel">Pek suara (rakaman)</label><select id="packSel" class="f"></select>
+    <label class="l" for="voiceSel">Suara telefon (untuk teks bebas)</label><select id="voiceSel" class="f"></select>
+    <label class="l" for="rate">Kelajuan: <span id="rateV"></span></label><input id="rate" type="range" min="0.6" max="1.3" step="0.05" style="width:100%">
+    <div class="row" style="margin-top:10px">
+      <button class="btn small" id="testVoice">Uji suara</button>
+      <label class="row" style="gap:8px"><input type="checkbox" id="arabOn"> Baca teks Arab juga</label>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Keselamatan</h3>
+    <div class="muted" id="fpState"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn small" id="reFp">Daftar semula cap jari</button>
+      <button class="btn small ghost" id="chPin">Tukar PIN</button>
+    </div>
+    <label class="l" for="autoLock">Kunci automatik selepas app ditutup</label>
+    <select id="autoLock" class="f"><option value="0">Serta-merta</option><option value="60">1 minit</option><option value="300">5 minit</option></select>
+  </div>
+  <div class="card">
+    <h3>Sandaran data</h3>
+    <div class="muted">Simpan salinan doa, harapan dan matlamat anda ke fail.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn small" id="exp">Eksport</button>
+      <label class="btn small ghost" style="display:inline-flex;align-items:center">Import<input type="file" id="imp" accept="application/json" hidden></label>
+      <button class="btn small danger" id="wipe">Padam semua</button>
+    </div>
+  </div>
+  <p class="muted" style="text-align:center">DBI server · data hanya dalam peranti ini · bukan nasihat perubatan</p>
+</section>
+</main>
+
+<nav>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Utama</button>
+  <button data-v="doa"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/></svg>Doa</button>
+  <button data-v="hope"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/></svg>Harapan</button>
+  <button data-v="future"><svg viewBox="0 0 24 24"><path d="M4 20 10 9l4 6 3-4 3 9z"/><circle cx="17" cy="5" r="2"/></svg>Masa Depan</button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Tetapan</button>
+</nav>
+
+<script>
+'use strict';
+/* =====================================================================
+   DBI server — doa, harapan dan masa depan.
+   Semua data disimpan dalam localStorage telefon (tiada server).
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'dbi-server-v1';
+
+/* ---------- Simpanan ---------- */
+const DEF = {name:'', pinHash:'', credId:'', voice:true, voiceEn:'', rate:0.95, arab:false, autoLock:60,
+  doaFav:[], doaMine:[], hopes:[], goals:[], moods:[]};
+let D;
+function load(){ try { D = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) { D = Object.assign({}, DEF); } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e) { toast('Tidak dapat menyimpan data.'); } }
+load();
+
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ---------- Kandungan doa ---------- */
+const DOA = [
+  {id:'d1', ten:'Prayer for good health of the body', en:'O Allah, grant health to my body. O Allah, grant health to my hearing. O Allah, grant health to my sight.', cat:'Kesihatan', title:'Doa memohon kesihatan tubuh',
+   ar:'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي',
+   rumi:"Allahumma 'afini fi badani, Allahumma 'afini fi sam'i, Allahumma 'afini fi basari.",
+   ms:'Ya Allah, sihatkanlah tubuhku. Ya Allah, sihatkanlah pendengaranku. Ya Allah, sihatkanlah penglihatanku.',
+   src:'Hadis riwayat Abu Daud'},
+  {id:'d2', ten:'Prayer for relief from worry and sadness', en:'O Allah, I seek refuge in You from worry and from sadness.', cat:'Ketenangan', title:'Doa dijauhkan resah dan sedih',
+   ar:'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ',
+   rumi:"Allahumma inni a'udzu bika minal hammi wal hazan.",
+   ms:'Ya Allah, aku berlindung kepada-Mu daripada rasa resah dan rasa sedih.',
+   src:'Hadis riwayat Bukhari'},
+  {id:'d3', ten:'Prayer for an open heart', en:'My Lord, open up my heart for me, and make my task easy for me.', cat:'Ketenangan', title:'Doa dilapangkan dada',
+   ar:'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي',
+   rumi:'Rabbish rahli sadri, wa yassir li amri.',
+   ms:'Wahai Tuhanku, lapangkanlah dadaku dan mudahkanlah urusanku.',
+   src:'Surah Taha, ayat 25–26'},
+  {id:'d4', ten:'Verse of peace for the heart', en:'Truly, in the remembrance of Allah, hearts find peace.', cat:'Ketenangan', title:'Ayat ketenangan hati',
+   ar:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+   rumi:"Ala bi dzikrillahi tatma'innul qulub.",
+   ms:'Ingatlah, dengan mengingati Allah, hati menjadi tenang.',
+   src:"Surah Ar-Ra'd, ayat 28"},
+  {id:'d5', ten:'Prayer for good in this world and the next', en:'Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.', cat:'Harapan', title:'Doa kebaikan dunia dan akhirat',
+   ar:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
+   rumi:"Rabbana atina fid dunya hasanah, wa fil akhirati hasanah, wa qina 'adzaban nar.",
+   ms:'Wahai Tuhan kami, berikanlah kami kebaikan di dunia dan kebaikan di akhirat, dan peliharalah kami daripada azab neraka.',
+   src:'Surah Al-Baqarah, ayat 201'},
+  {id:'d6', ten:'Placing our trust in Allah', en:'Allah is sufficient for us, and He is the best disposer of affairs.', cat:'Harapan', title:'Berserah kepada Allah',
+   ar:'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
+   rumi:"Hasbunallahu wa ni'mal wakil.",
+   ms:'Cukuplah Allah bagi kami, dan Dialah sebaik-baik tempat berserah.',
+   src:'Surah Ali Imran, ayat 173'},
+  {id:'d7', ten:'Prayer of Prophet Yunus in hardship', en:'There is no god but You. Glory be to You. Indeed, I have been among the wrongdoers.', cat:'Harapan', title:'Doa Nabi Yunus ketika susah',
+   ar:'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
+   rumi:'La ilaha illa anta, subhanaka inni kuntu minaz zalimin.',
+   ms:'Tiada Tuhan melainkan Engkau. Maha Suci Engkau, sesungguhnya aku termasuk orang yang menzalimi diri sendiri.',
+   src:"Surah Al-Anbiya', ayat 87"},
+  {id:'d8', ten:'Prayer to keep the heart steadfast', en:'Our Lord, do not let our hearts deviate after You have guided us, and grant us mercy from Yourself. Indeed, You are the Bestower.', cat:'Masa Depan', title:'Doa hati tetap di jalan yang benar',
+   ar:'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ',
+   rumi:"Rabbana la tuzigh qulubana ba'da idz hadaitana, wa hab lana min ladunka rahmah, innaka antal wahhab.",
+   ms:'Wahai Tuhan kami, janganlah Engkau pesongkan hati kami setelah Engkau beri petunjuk, dan kurniakanlah kami rahmat dari sisi-Mu. Sesungguhnya Engkaulah Maha Pemberi.',
+   src:'Surah Ali Imran, ayat 8'},
+  {id:'d9', ten:'Prayer for more knowledge', en:'My Lord, increase me in knowledge.', cat:'Masa Depan', title:'Doa ditambah ilmu',
+   ar:'رَبِّ زِدْنِي عِلْمًا',
+   rumi:'Rabbi zidni ilma.',
+   ms:'Wahai Tuhanku, tambahkanlah ilmuku.',
+   src:'Surah Taha, ayat 114'},
+  {id:'d10', ten:'Prayer before sleeping', en:'In Your name, O Allah, I die and I live.', cat:'Tidur', title:'Doa sebelum tidur',
+   ar:'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
+   rumi:'Bismika Allahumma amutu wa ahya.',
+   ms:'Dengan nama-Mu ya Allah, aku mati dan aku hidup.',
+   src:'Hadis riwayat Bukhari'}
+];
+const allDoa = () => DOA.concat(D.doaMine.map(x => Object.assign({cat:'Doa saya', mine:true}, x)));
+
+const QUOTES = [
+  'Setiap hari ialah peluang baharu. Langkah kecil hari ini membina masa depan yang besar.',
+  'Anda tidak keseorangan. Hati yang sabar akan menemui jalan yang lapang.',
+  'Selepas kesukaran, pasti ada kemudahan. Teruskan berharap.',
+  'Jaga diri anda hari ini: minum air, rehat secukupnya, dan senyum sedikit.',
+  'Tidak mengapa berjalan perlahan, asalkan anda tidak berhenti.',
+  'Bersyukur atas perkara kecil membuka pintu kepada ketenangan yang besar.',
+  'Harapan ialah cahaya. Walau kecil, ia cukup untuk menerangi langkah seterusnya.',
+  'Hari ini, maafkan diri sendiri dan mulakan semula dengan tenang.',
+  'Doa yang ikhlas tidak pernah sia-sia. Ia sampai pada masa yang paling tepat.',
+  'Tubuh yang sihat dan hati yang tenang ialah nikmat yang paling berharga.'
+];
+const QUOTES_EN = ['Every day is a new chance. Small steps today build a great future.', 'You are not alone. A patient heart will find an open path.', 'After every hardship, there is ease. Keep hoping.', 'Take care of yourself today: drink water, rest well, and smile a little.', 'It is okay to walk slowly, as long as you do not stop.', 'Being grateful for small things opens the door to great peace.', 'Hope is a light. However small, it is enough to show the next step.', 'Today, forgive yourself, and begin again calmly.', 'A sincere prayer is never wasted. It arrives at the perfect time.', 'A healthy body and a calm heart are the most precious blessings.'];
+const MOOD_EN = {
+  1: 'I understand today feels heavy, sir. Breathe slowly. This sadness will not last, and you are stronger than you think.',
+  2: 'Feeling worried is normal. Let go of what is beyond your control, and focus on just one small step today.',
+  3: 'An ordinary day is still a blessing. Try to do one small thing that makes you happy.',
+  4: 'Alhamdulillah, I am glad to hear that. Share today’s goodness with the people around you.',
+  5: 'Alhamdulillah! Hold on to this happiness, and never forget to be grateful for every blessing.'
+};
+const MOOD_REPLY = {
+  1: 'Saya faham hari ini terasa berat. Tarik nafas perlahan-lahan. Kesedihan ini tidak kekal, dan anda lebih kuat daripada yang anda sangka.',
+  2: 'Rasa risau itu biasa. Serahkan apa yang di luar kawalan anda, dan fokus pada satu langkah kecil sahaja hari ini.',
+  3: 'Hari yang biasa pun ialah nikmat. Cuba lakukan satu perkara kecil yang menggembirakan diri anda.',
+  4: 'Alhamdulillah, gembira mendengarnya. Kongsikan kebaikan hari ini dengan orang di sekeliling anda.',
+  5: 'Alhamdulillah! Simpan rasa gembira ini, dan jangan lupa bersyukur atas setiap nikmat.'
+};
+const MOOD_DOA = {1:'d2', 2:'d3', 3:'d4', 4:'d5', 5:'d6'};
+
+/* ---------- Suara: rakaman pek suara (voice/<pek>/<id>.mp3), jika tiada guna suara telefon ---------- */
+const LINES = {"intro": "Welcome aboard, sir. This is D B I Server, your private space for prayers, hopes and the future. Everything you keep here stays only on this phone, and no one else can see it. Before we begin, let me set up your secure access. It will only take a minute. First, please type the name you would like me to call you, in the box marked Nickname. When you are done, move to the next box.", "pin": "Next, choose a backup PIN of four to six numbers. Please remember it well. If your fingerprint cannot be read, this PIN will open the app for you.", "btn": "When you are ready, tap the button: Continue and register fingerprint.", "fp-place": "Now, please place your thumb on the fingerprint sensor, and hold it there until your phone confirms. On iPhone, look at the screen for Face ID.", "fp-ok": "Thank you, sir. Your fingerprint has been registered successfully. From now on, only your touch can open D B I Server. Welcome home.", "fp-fail": "I could not register your fingerprint this time. Don't worry, your PIN will keep the app safe. You can try again later from the Settings page.", "fp-none": "Thank you, sir. This phone cannot use the fingerprint here, so your PIN will keep the app safe. Welcome home.", "err-name": "Sir, please tell me your name first.", "err-pin": "The PIN must be four to six numbers. Please try again.", "back-fp": "Welcome back, sir. Your private server is ready. Please tap the fingerprint icon, and place your thumb on the sensor to unlock.", "back-pin": "Welcome back, sir. Your private server is ready. Please enter your PIN to unlock.", "greet-morning": "Access granted. Good morning, sir.", "greet-afternoon": "Access granted. Good afternoon, sir.", "greet-evening": "Access granted. Good evening, sir.", "fp-bad": "Fingerprint not recognised. Please try again, or enter your PIN.", "pin-bad": "Incorrect PIN. Please try again.", "locked": "Server locked. See you soon, sir.", "quote-1": "Every day is a new chance. Small steps today build a great future.", "quote-2": "You are not alone. A patient heart will find an open path.", "quote-3": "After every hardship, there is ease. Keep hoping.", "quote-4": "Take care of yourself today: drink water, rest well, and smile a little.", "quote-5": "It is okay to walk slowly, as long as you do not stop.", "quote-6": "Being grateful for small things opens the door to great peace.", "quote-7": "Hope is a light. However small, it is enough to show the next step.", "quote-8": "Today, forgive yourself, and begin again calmly.", "quote-9": "A sincere prayer is never wasted. It arrives at the perfect time.", "quote-10": "A healthy body and a calm heart are the most precious blessings.", "mood-1": "I understand today feels heavy, sir. Breathe slowly. This sadness will not last, and you are stronger than you think. Here is a prayer that may help you.", "mood-2": "Feeling worried is normal. Let go of what is beyond your control, and focus on just one small step today. Here is a prayer that may help you.", "mood-3": "An ordinary day is still a blessing. Try to do one small thing that makes you happy. Here is a prayer that may help you.", "mood-4": "Alhamdulillah, I am glad to hear that. Share today's goodness with the people around you. Here is a prayer that may help you.", "mood-5": "Alhamdulillah! Hold on to this happiness, and never forget to be grateful for every blessing. Here is a prayer that may help you.", "doa-d1": "Prayer for good health of the body. Allahumma 'afini fi badani, Allahumma 'afini fi sam'i, Allahumma 'afini fi basari. It means. O Allah, grant health to my body. O Allah, grant health to my hearing. O Allah, grant health to my sight.", "doa-d2": "Prayer for relief from worry and sadness. Allahumma inni a'udzu bika minal hammi wal hazan. It means. O Allah, I seek refuge in You from worry and from sadness.", "doa-d3": "Prayer for an open heart. Rabbish rahli sadri, wa yassir li amri. It means. My Lord, open up my heart for me, and make my task easy for me.", "doa-d4": "Verse of peace for the heart. Ala bi dzikrillahi tatma'innul qulub. It means. Truly, in the remembrance of Allah, hearts find peace.", "doa-d5": "Prayer for good in this world and the next. Rabbana atina fid dunya hasanah, wa fil akhirati hasanah, wa qina 'adzaban nar. It means. Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.", "doa-d6": "Placing our trust in Allah. Hasbunallahu wa ni'mal wakil. It means. Allah is sufficient for us, and He is the best disposer of affairs.", "doa-d7": "Prayer of Prophet Yunus in hardship. La ilaha illa anta, subhanaka inni kuntu minaz zalimin. It means. There is no god but You. Glory be to You. Indeed, I have been among the wrongdoers.", "doa-d8": "Prayer to keep the heart steadfast. Rabbana la tuzigh qulubana ba'da idz hadaitana, wa hab lana min ladunka rahmah, innaka antal wahhab. It means. Our Lord, do not let our hearts deviate after You have guided us, and grant us mercy from Yourself. Indeed, You are the Bestower.", "doa-d9": "Prayer for more knowledge. Rabbi zidni ilma. It means. My Lord, increase me in knowledge.", "doa-d10": "Prayer before sleeping. Bismika Allahumma amutu wa ahya. It means. In Your name, O Allah, I die and I live.", "breath-start": "Let us breathe calmly together.", "breathe-in": "Breathe in.", "hold": "Hold.", "breathe-out": "Breathe out slowly.", "breath-end": "Well done, sir. You are calmer now. Alhamdulillah.", "doa-saved": "Your prayer has been saved, sir. May it be answered.", "hope-saved": "Your hope has been saved, sir. Keep praying, and keep trying.", "hopes-intro": "Here are your hopes, sir.", "hopes-end": "May Allah make it all easy for you.", "hopes-none": "You have no open hopes right now. Alhamdulillah.", "hope-done": "Alhamdulillah. Your hope has come true. Keep being grateful.", "goal-saved": "Your goal has been saved. One small step every day, and you will get there, insha Allah.", "goal-step": "Well done, one step completed. Keep going.", "goal-done": "Congratulations, sir! Every step of this goal is complete. Alhamdulillah.", "test": "Hello, sir. This is the voice of D B I Server."};
+const TTS = 'speechSynthesis' in window;
+let voices = [], PACKS = [];
+const vox = new Audio(); vox.preload = 'auto';
+const SILENT = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+function voiceScore(v){
+  let s = 0; const n = v.name;
+  if (/natural|neural|premium|enhanced|online/i.test(n)) s += 6;
+  if (/google/i.test(n)) s += 4;
+  if (/siri|samantha|serena|daniel|libby|sonia|ryan|aria|jenny|guy/i.test(n)) s += 2;
+  if (/^en[-_]GB/i.test(v.lang)) s += 2; else if (/^en[-_]US/i.test(v.lang)) s += 1;
+  if (/compact|espeak/i.test(n)) s -= 5;
+  return s;
+}
+function loadVoices(){
+  if (!TTS) return;
+  voices = speechSynthesis.getVoices();
+  const sel = $('voiceSel'); if (!sel) return;
+  const en = voices.filter(v => /^en/i.test(v.lang)).sort((x, y) => voiceScore(y) - voiceScore(x));
+  const cur = (pickVoice() || {}).name;
+  sel.innerHTML = en.map(v => `<option value="${esc(v.name)}"${v.name === cur ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Tiada suara</option>';
+}
+function pickVoice(lang){
+  if (lang === 'ar') return voices.find(v => /^ar/i.test(v.lang)) || null;
+  const mine = voices.find(v => v.name === D.voiceEn); if (mine) return mine;
+  return voices.filter(v => /^en/i.test(v.lang)).sort((x, y) => voiceScore(y) - voiceScore(x))[0] || null;
+}
+const packId = () => D.pack === 'tts' ? null : (PACKS.find(p => p.id === D.pack) || PACKS[0] || {}).id || null;
+const clipOK = {};
+async function hasClip(id){
+  const pk = packId(); if (!pk) return false;
+  const k = pk + '/' + id;
+  if (!(k in clipOK)) { try { clipOK[k] = (await fetch(`voice/${k}.mp3`, {method:'HEAD'})).ok; } catch(e) { clipOK[k] = false; } }
+  return clipOK[k];
+}
+function playClip(url){
+  return new Promise(res => {
+    const end = () => { vox.onended = vox.onerror = vox.onpause = null; res(); };
+    vox.onended = vox.onerror = vox.onpause = end;
+    vox.src = url;
+    const p = vox.play(); if (p && p.catch) p.catch(end);
+  });
+}
+function ttsOne(text, lang){
+  return new Promise(res => {
+    if (!TTS || !text) return res();
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice(lang);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === 'ar' ? 'ar-SA' : 'en-GB';
+    u.rate = D.rate; u.onend = u.onerror = fin;
+    speechSynthesis.speak(u);
+    setTimeout(fin, 3000 + text.length * 120);   // jaminan: jangan tersangkut
+  });
+}
+// say(['#id', 'teks bebas', {text, lang:'ar'}], cut) — '#id' = ayat rakaman (atau teksnya jika tiada rakaman)
+let talkTok = 0;
+async function say(parts, cut = true){
+  if (!D.voice) return;
+  const tok = ++talkTok;
+  if (cut) { vox.pause(); if (TTS) speechSynthesis.cancel(); }
+  const list = [].concat(parts).filter(Boolean);
+  if (!list.length) return;
+  MUSIC.duck(true);
+  for (const p of list) {
+    if (tok !== talkTok) return;
+    if (typeof p === 'string' && p[0] === '#') {
+      const id = p.slice(1);
+      if (await hasClip(id)) { if (tok !== talkTok) return; await playClip(`voice/${packId()}/${id}.mp3`); }
+      else await ttsOne(LINES[id]);
+    } else if (typeof p === 'string') await ttsOne(p);
+    else await ttsOne(p.text, p.lang);
+  }
+  if (tok === talkTok) MUSIC.duck(false);
+}
+function stopTalk(){ talkTok++; vox.pause(); if (TTS) speechSynthesis.cancel(); }
+async function loadPacks(){
+  try { const r = await fetch('voice/packs.json', {cache:'no-store'}); if (r.ok) PACKS = await r.json(); } catch(e) {}
+  if (!Array.isArray(PACKS)) PACKS = [];
+  const sel = $('packSel'); if (!sel) return;
+  sel.innerHTML = PACKS.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') + '<option value="tts">Suara telefon</option>';
+  sel.value = packId() || 'tts';
+}
+if (TTS) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function unlockTTS(){
+  if (TTS) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch(e) {} }
+  try { vox.muted = true; vox.src = SILENT; const p = vox.play(); const done = () => { vox.pause(); vox.muted = false; }; if (p && p.then) p.then(done, done); else done(); } catch(e) {}
+}
+loadPacks();
+
+/* ---------- Muzik latar (Web Audio: fade & perlahan semasa suara) ---------- */
+const MUSIC = (() => {
+  const el = $('music'); let ctx = null, gain = null, on = false;
+  const ramp = (v, t) => { if (gain) { const n = ctx.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.linearRampToValueAtTime(v, n + t); } else el.volume = v; };
+  return {
+    prime(){   // dipanggil terus dalam sentuhan pengguna (iPhone perlukan ini)
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !ctx) { ctx = new AC(); gain = ctx.createGain(); gain.gain.value = 0; ctx.createMediaElementSource(el).connect(gain).connect(ctx.destination); }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      } catch(e) { ctx = null; gain = null; }
+      if (!el.src) { el.muted = true; el.src = SILENT; const p = el.play(); const d = () => { el.pause(); el.muted = false; }; if (p && p.then) p.then(d, d); else d(); }
+    },
+    start(){
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !ctx) { ctx = new AC(); gain = ctx.createGain(); gain.gain.value = 0; ctx.createMediaElementSource(el).connect(gain).connect(ctx.destination); }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      } catch(e) { ctx = null; gain = null; }
+      el.currentTime = 0; on = true;
+      const p = el.play(); if (p && p.catch) p.catch(() => {});
+      ramp(1, 1.5);
+    },
+    duck(d){ if (on) ramp(d ? 0.22 : 1, 0.4); },
+    stop(sec = 3){ if (!on) return; on = false; ramp(0, sec); setTimeout(() => { if (!on) el.pause(); }, sec * 1000 + 100); }
+  };
+})();
+
+/* ---------- Input suara (Speech-to-Text) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+document.querySelectorAll('.mic').forEach(b => {
+  if (!SR) { b.classList.add('hidden'); return; }
+  b.onclick = () => {
+    const rec = new SR(); rec.lang = 'ms-MY'; rec.interimResults = false;
+    const t = $(b.dataset.target);
+    b.classList.add('rec'); b.textContent = '🎤 Mendengar…';
+    rec.onresult = e => { const s = e.results[0][0].transcript; t.value = (t.value ? t.value + ' ' : '') + s; };
+    rec.onend = () => { b.classList.remove('rec'); b.textContent = '🎤 Sebut'; };
+    rec.onerror = () => toast('Mikrofon tidak dapat digunakan.');
+    rec.start();
+  };
+});
+
+/* ---------- Cap jari (WebAuthn, pengesah dalam telefon) ---------- */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+async function fpAvailable(){
+  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }
+  catch(e) { return false; }
+}
+async function fpRegister(){
+  const cred = await navigator.credentials.create({publicKey:{
+    challenge: rnd(32),
+    rp: {name:'DBI server'},
+    user: {id: rnd(16), name: D.name || 'pengguna', displayName: D.name || 'Pengguna DBI'},
+    pubKeyCredParams: [{type:'public-key', alg:-7}, {type:'public-key', alg:-257}],
+    authenticatorSelection: {authenticatorAttachment:'platform', userVerification:'required', residentKey:'preferred'},
+    timeout: 60000
+  }});
+  D.credId = b64(cred.rawId); save();
+}
+async function fpVerify(){
+  await navigator.credentials.get({publicKey:{
+    challenge: rnd(32),
+    allowCredentials: [{type:'public-key', id: unb64(D.credId)}],
+    userVerification: 'required',
+    timeout: 60000
+  }});
+}
+async function sha(s){ const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dbi:' + s)); return b64(h); }
+
+/* ---------- Kunci ---------- */
+let unlocked = false, hiddenAt = 0, splashOn = true;
+const sirName = () => 'sir ' + (D.name || '');
+function greetEn(){ const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+function showLock(){
+  unlocked = false; $('lock').classList.remove('hidden'); $('bgv').classList.remove('off');
+  const v = $('bgv'); if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  const first = !D.pinHash;
+  $('setup').classList.toggle('hidden', !first);
+  $('unlock').classList.toggle('hidden', first);
+  $('pinIn').value = ''; $('lockMsg').textContent = '';
+  if (!first) {
+    $('lockHello').textContent = D.credId ? `Assalamualaikum ${D.name}. Sentuh ikon cap jari untuk buka.` : `Assalamualaikum ${D.name}. Masukkan PIN anda.`;
+    $('fpBtn').classList.toggle('hidden', !D.credId);
+  }
+}
+// Suara selepas 8 saat muzik pembuka
+const S_INTRO = ['Welcome aboard, sir. This is D B I Server, your private space for prayers, hopes and the future.',
+  'Everything you keep here stays only on this phone, and no one else can see it.',
+  'Before we begin, let me set up your secure access. It will only take a minute.',
+  'First, please type the name you would like me to call you, in the box marked Nickname. When you are done, move to the next box.'];
+const S_PIN = 'Next, choose a backup PIN of four to six numbers. Please remember it well. If your fingerprint cannot be read, this PIN will open the app for you.';
+const S_BTN = 'When you are ready, tap the button: Continue and register fingerprint.';
+let saidPin = false, saidBtn = false, pinTimer = null;
+const greetKey = () => { const h = new Date().getHours(); return '#greet-' + (h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'); };
+function introVoice(){
+  if (!D.pinHash) { say('#intro'); return; }
+  say(D.credId ? '#back-fp' : '#back-pin');
+}
+function openApp(spoken){
+  unlocked = true; $('lock').classList.add('hidden'); $('bgv').classList.add('off'); $('bgv').pause();
+  MUSIC.stop(4);
+  renderAll();
+  if (!spoken) say([greetKey(), quoteKey()]);
+}
+/* ---------- Lagu disulitkan (AES-GCM). Kod akses dimasukkan sekali sahaja. ---------- */
+let musicReady = null;
+async function encBuf(){ const r = await fetch('music.enc'); if (!r.ok) throw new Error('enc'); return r.arrayBuffer(); }
+async function openMusic(raw, buf){
+  buf = buf || await encBuf();
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv: new Uint8Array(buf, 16, 12)}, key, new Uint8Array(buf, 28));
+  const el = $('music'); if (el._url) URL.revokeObjectURL(el._url);
+  el._url = URL.createObjectURL(new Blob([pt], {type:'audio/mp4'})); el.src = el._url;
+}
+async function keyFromCode(code, salt){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:200000}, base, 256));
+}
+if (D.mkey) musicReady = openMusic(unb64(D.mkey)).catch(() => {});
+// Skrin pembuka: sentuh -> (kod akses kali pertama) -> muzik 8 saat (sentuhan disekat) -> suara
+let started = false;
+function begin(){
+  started = true; $('codeBox').classList.add('hidden');
+  unlockTTS(); MUSIC.prime();
+  Promise.resolve(musicReady).then(() => MUSIC.start());
+  $('spTxt').textContent = 'Initializing secure system…'; $('ring').classList.add('on');
+  setTimeout(() => {
+    $('splash').classList.add('fade'); splashOn = false;
+    $('lock').classList.remove('wait');
+    setTimeout(() => $('splash').classList.add('hidden'), 800);
+    introVoice();
+  }, 8000);
+}
+$('splash').addEventListener('click', e => {
+  if (started || e.target.closest('#codeBox')) return;
+  if (D.mkey) return begin();
+  $('spTxt').textContent = 'Masukkan kod akses anda';
+  $('codeBox').classList.remove('hidden'); $('codeIn').focus();
+});
+$('codeGo').onclick = async () => {
+  unlockTTS(); MUSIC.prime();
+  const code = $('codeIn').value.trim().toUpperCase().replace(/\s+/g, '');
+  if (!code) { $('codeMsg').textContent = 'Sila masukkan kod.'; return; }
+  $('codeGo').disabled = true; $('codeMsg').textContent = 'Menyemak…';
+  try {
+    const buf = await encBuf();
+    const raw = await keyFromCode(code, new Uint8Array(buf, 0, 16));
+    await openMusic(raw, buf);
+    D.mkey = b64(raw); save(); $('codeMsg').textContent = '';
+    begin();
+  } catch(e) {
+    $('codeMsg').textContent = 'Kod tidak sah. Cuba lagi.';
+  }
+  $('codeGo').disabled = false;
+};
+$('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('codeGo').click(); });
+$('sName').addEventListener('change', () => { if ($('sName').value.trim() && !saidPin) { saidPin = true; say('#pin'); } });
+$('sPin').addEventListener('focus', () => { if (!saidPin) { saidPin = true; say('#pin'); } });
+$('sPin').addEventListener('input', () => {
+  clearTimeout(pinTimer);
+  if (/^\d{4,6}$/.test($('sPin').value) && !saidBtn) pinTimer = setTimeout(() => { saidBtn = true; say('#btn'); }, 1500);
+});
+$('fpBtn').onclick = async () => {
+  try { await fpVerify(); say(greetKey()); openApp(true); }
+  catch(e) { $('lockMsg').textContent = 'Cap jari tidak berjaya. Cuba lagi atau guna PIN.'; say('#fp-bad'); }
+};
+$('pinIn').oninput = async () => {
+  const v = $('pinIn').value, len = D.pinLen || 6;
+  if (v.length < Math.min(4, len)) return;
+  if (await sha(v) === D.pinHash) { say(greetKey()); openApp(true); }
+  else if (v.length >= len) { $('lockMsg').textContent = 'PIN salah.'; $('pinIn').value = ''; say('#pin-bad'); }
+};
+$('sGo').onclick = async () => {
+  const n = $('sName').value.trim(), p = $('sPin').value.trim();
+  if (!n) { $('sMsg').textContent = 'Sila isi nama.'; say('#err-name'); return; }
+  if (!/^\d{4,6}$/.test(p)) { $('sMsg').textContent = 'PIN mesti 4 hingga 6 nombor.'; say('#err-pin'); return; }
+  D.name = n; D.pinHash = await sha(p); D.pinLen = p.length; save();
+  if (await fpAvailable()) {
+    say('#fp-place');
+    try {
+      await fpRegister();
+      say('#fp-ok');
+    } catch(e) {
+      say('#fp-fail');
+    }
+  } else {
+    say('#fp-none');
+  }
+  openApp(true);
+};
+$('lockNow').onclick = () => { stopTalk(); showLock(); say('#locked'); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); stopTalk(); }
+  else if (unlocked && D.pinHash && Date.now() - hiddenAt >= D.autoLock * 1000) { showLock(); introVoice(); }
+});
+
+/* ---------- Navigasi ---------- */
+const TITLES = {home:'Utama', doa:'Doa', hope:'Harapan', future:'Masa Depan', set:'Tetapan'};
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+function go(v){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  $('title').textContent = TITLES[v]; window.scrollTo(0, 0);
+}
+
+/* ---------- Utama ---------- */
+function greeting(){ const h = new Date().getHours(); return h < 12 ? 'Selamat pagi' : h < 15 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam'; }
+const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+const quoteOfDay = () => QUOTES[dayNo() % QUOTES.length];
+const quoteEn = () => QUOTES_EN[dayNo() % QUOTES_EN.length];
+const quoteKey = () => '#quote-' + (dayNo() % QUOTES_EN.length + 1);
+function renderHome(){
+  $('greet').textContent = `${greeting()}, ${D.name}`;
+  $('today').textContent = new Date().toLocaleDateString('ms-MY', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  $('subtitle').textContent = D.name ? 'Untuk ' + D.name : '';
+  $('quote').textContent = quoteOfDay();
+  $('todayDoa').innerHTML = doaHTML(DOA[dayNo() % DOA.length], true);
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-say]');
+  if (s && s.dataset.say === 'quote') say(quoteKey());
+});
+$('moods').onclick = e => {
+  const b = e.target.closest('button[data-m]'); if (!b) return;
+  const m = +b.dataset.m;
+  D.moods.push({m, t:Date.now()}); D.moods = D.moods.slice(-60); save();
+  document.querySelectorAll('#moods button').forEach(x => x.style.borderColor = x === b ? 'var(--gold)' : '');
+  const d = DOA.find(x => x.id === MOOD_DOA[m]);
+  $('moodReply').classList.remove('hidden');
+  $('moodReply').innerHTML = esc(MOOD_REPLY[m]) + `<br><span class="muted">Doa yang sesuai: <b>${esc(d.title)}</b></span>`;
+  $('moodHelp').classList.toggle('hidden', m > 1);
+  say(['#mood-' + m, '#doa-' + d.id]);
+};
+
+/* Pernafasan: 5 kitaran × 14 saat ≈ 1 minit */
+let breathing = null;
+$('breathBtn').onclick = () => {
+  if (breathing) { stopTalk(); return stopBreath(); }
+  const c = $('circle'); let n = 0;
+  $('breathBtn').textContent = 'Berhenti';
+  const steps = [['Tarik nafas', 4, 1, '#breathe-in'], ['Tahan', 4, 1, '#hold'], ['Hembus perlahan', 6, .6, '#breathe-out']];
+  const cycle = i => {
+    if (n >= 5) { stopBreath(); say('#breath-end'); return; }
+    const [w, s, sc, en] = steps[i];
+    c.textContent = w; c.style.transitionDuration = s + 's'; c.style.transform = `scale(${sc})`;
+    say(en);
+    breathing = setTimeout(() => { if (i === 2) n++; cycle((i + 1) % 3); }, s * 1000);
+  };
+  say('#breath-start');
+  breathing = setTimeout(() => cycle(0), 2500);
+};
+function stopBreath(){ clearTimeout(breathing); breathing = null; $('breathBtn').textContent = 'Mula (1 minit)'; const c = $('circle'); c.textContent = 'Sedia'; c.style.transform = 'scale(.6)'; }
+
+/* ---------- Doa ---------- */
+let doaCat = 'Semua';
+function doaHTML(d, compact){
+  const fav = D.doaFav.includes(d.id);
+  return `<div class="${compact ? '' : 'card'}" data-doa="${esc(d.id)}">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0">${esc(d.title)}</h3>
+      ${compact ? '' : `<button class="fav" data-fav="${esc(d.id)}" aria-label="Kegemaran">${fav ? '★' : '☆'}</button>`}</div>
+    ${d.ar ? `<div class="arab">${esc(d.ar)}</div>` : ''}
+    ${d.rumi ? `<p class="rumi">${esc(d.rumi)}</p>` : ''}
+    <p style="margin:0 0 6px">${esc(d.ms)}</p>
+    ${d.src ? `<div class="src">${esc(d.src)}</div>` : ''}
+    <div class="row" style="margin-top:10px">
+      <button class="btn small speak" data-read="${esc(d.id)}"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>Dengar</button>
+      ${d.mine && !compact ? `<button class="btn small ghost" data-deldoa="${esc(d.id)}">Padam</button>` : ''}
+    </div></div>`;
+}
+function renderDoa(){
+  const cats = ['Semua', '★ Kegemaran', 'Kesihatan', 'Ketenangan', 'Harapan', 'Masa Depan', 'Tidur', 'Doa saya'];
+  $('doaCats').innerHTML = cats.map(c => `<button class="chip${c === doaCat ? ' on' : ''}" data-cat="${c}">${c}</button>`).join('');
+  const list = allDoa().filter(d => doaCat === 'Semua' || (doaCat === '★ Kegemaran' ? D.doaFav.includes(d.id) : d.cat === doaCat));
+  $('doaList').innerHTML = list.map(d => doaHTML(d)).join('') || '<div class="card muted">Tiada doa dalam kategori ini.</div>';
+}
+function readDoa(id){
+  const d = allDoa().find(x => x.id === id); if (!d) return;
+  if (d.mine) return say([d.title + '.', d.ms]);
+  const parts = [];
+  if (D.arab && d.ar) parts.push({text:d.ar, lang:'ar'});
+  parts.push('#doa-' + d.id);
+  say(parts);
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-read]'); if (r) return readDoa(r.dataset.read);
+  const f = e.target.closest('[data-fav]');
+  if (f) { const id = f.dataset.fav; D.doaFav = D.doaFav.includes(id) ? D.doaFav.filter(x => x !== id) : D.doaFav.concat(id); save(); renderDoa(); return; }
+  const dd = e.target.closest('[data-deldoa]');
+  if (dd && confirm('Padam doa ini?')) { D.doaMine = D.doaMine.filter(x => x.id !== dd.dataset.deldoa); save(); renderDoa(); return; }
+  const c = e.target.closest('[data-cat]'); if (c) { doaCat = c.dataset.cat; renderDoa(); }
+});
+$('dAdd').onclick = () => {
+  const title = $('dTitle').value.trim(), ms = $('dText').value.trim();
+  if (!ms) return toast('Sila tulis doa dahulu.');
+  D.doaMine.push({id:'m' + uid(), title: title || 'Doa saya', ms}); save();
+  $('dTitle').value = $('dText').value = ''; doaCat = 'Doa saya'; renderDoa();
+  say('#doa-saved');
+};
+
+/* ---------- Harapan ---------- */
+const fmtD = t => new Date(t).toLocaleDateString('ms-MY', {day:'numeric', month:'short', year:'numeric'});
+function renderHopes(){
+  const hs = D.hopes.slice().sort((a, b) => (a.done - b.done) || b.t - a.t);
+  $('hopeList').innerHTML = hs.length ? hs.map(h => `<div class="item${h.done ? ' done' : ''}">
+      <button class="tick${h.done ? ' on' : ''}" data-hdone="${h.id}" aria-label="Tercapai">${h.done ? '✓' : ''}</button>
+      <div class="t"><div>${esc(h.text)}</div><div class="d">${fmtD(h.t)}${h.done ? ' · Tercapai ' + fmtD(h.done) + ' · Alhamdulillah' : ''}</div></div>
+      <button class="btn small ghost" data-hsay="${h.id}" aria-label="Dengar">🔊</button>
+      <button class="btn small ghost" data-hdel="${h.id}" aria-label="Padam">✕</button></div>`).join('')
+    : '<div class="muted">Belum ada harapan. Tulis harapan pertama anda di atas.</div>';
+}
+$('hAdd').onclick = () => {
+  const t = $('hText').value.trim(); if (!t) return toast('Sila tulis harapan anda.');
+  D.hopes.push({id:uid(), text:t, t:Date.now(), done:0}); save(); $('hText').value = ''; renderHopes();
+  say('#hope-saved');
+};
+$('hSayAll').onclick = () => {
+  const open = D.hopes.filter(h => !h.done);
+  if (!open.length) return say('#hopes-none');
+  say(['#hopes-intro'].concat(open.map((h, i) => `${i + 1}. ${h.text}.`)).concat('#hopes-end'));
+};
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-hdone]');
+  if (d) { const h = D.hopes.find(x => x.id === d.dataset.hdone); h.done = h.done ? 0 : Date.now(); save(); renderHopes();
+    if (h.done) say('#hope-done'); return; }
+  const s = e.target.closest('[data-hsay]'); if (s) { const h = D.hopes.find(x => x.id === s.dataset.hsay); return say(h.text); }
+  const x = e.target.closest('[data-hdel]'); if (x && confirm('Padam harapan ini?')) { D.hopes = D.hopes.filter(h => h.id !== x.dataset.hdel); save(); renderHopes(); }
+});
+
+/* ---------- Masa Depan ---------- */
+const daysLeft = d => Math.ceil((new Date(d + 'T23:59:59') - Date.now()) / 86400000);
+function goalSpeech(g){
+  const done = g.steps.filter(s => s.done).length, pct = g.steps.length ? Math.round(done / g.steps.length * 100) : 0;
+  let t = `Goal: ${g.title}. Progress: ${pct} percent, ${done} of ${g.steps.length} steps.`;
+  if (g.date) { const n = daysLeft(g.date); t += n > 0 ? ` ${n} ${n === 1 ? 'day' : 'days'} left.` : n === 0 ? ' The target is today.' : ' The target date has passed, but that is okay. Keep going.'; }
+  const next = g.steps.find(s => !s.done); if (next) t += ` Next step: ${next.text}.`;
+  return t;
+}
+function renderGoals(){
+  $('goalList').innerHTML = D.goals.length ? D.goals.map(g => {
+    const done = g.steps.filter(s => s.done).length, pct = g.steps.length ? Math.round(done / g.steps.length * 100) : 0;
+    const left = g.date ? daysLeft(g.date) : null;
+    return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0">${esc(g.title)}</h3>
+      <button class="btn small ghost" data-gdel="${g.id}" aria-label="Padam">✕</button></div>
+      <div class="muted">${g.date ? 'Sasaran ' + fmtD(g.date + 'T12:00') + (left > 0 ? ` · tinggal ${left} hari` : left === 0 ? ' · hari ini' : ' · sudah berlalu') : 'Tiada tarikh sasaran'}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div><div class="muted">${pct}% · ${done}/${g.steps.length} langkah</div>
+      ${g.steps.map((s, i) => `<div class="item${s.done ? ' done' : ''}"><button class="tick${s.done ? ' on' : ''}" data-gstep="${g.id}:${i}">${s.done ? '✓' : ''}</button><div class="t"><div>${esc(s.text)}</div></div></div>`).join('')}
+      <button class="btn small speak" data-gsay="${g.id}" style="margin-top:8px"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>Dengar kemajuan</button></div>`;
+  }).join('') : '<div class="card muted">Belum ada matlamat. Tulis impian masa depan anda di atas.</div>';
+}
+$('gAdd').onclick = () => {
+  const title = $('gTitle').value.trim(); if (!title) return toast('Sila tulis matlamat anda.');
+  const steps = $('gSteps').value.split('\n').map(s => s.trim()).filter(Boolean).map(text => ({text, done:false}));
+  D.goals.unshift({id:uid(), title, date:$('gDate').value, steps, t:Date.now()}); save();
+  $('gTitle').value = $('gDate').value = $('gSteps').value = ''; renderGoals();
+  say('#goal-saved');
+};
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-gstep]');
+  if (st) { const [id, i] = st.dataset.gstep.split(':'); const g = D.goals.find(x => x.id === id); const s = g.steps[+i];
+    s.done = !s.done; save(); renderGoals();
+    if (s.done) say(g.steps.every(x => x.done) ? '#goal-done' : '#goal-step');
+    return; }
+  const gs = e.target.closest('[data-gsay]'); if (gs) return say(goalSpeech(D.goals.find(x => x.id === gs.dataset.gsay)));
+  const gd = e.target.closest('[data-gdel]'); if (gd && confirm('Padam matlamat ini?')) { D.goals = D.goals.filter(x => x.id !== gd.dataset.gdel); save(); renderGoals(); }
+});
+
+/* ---------- Tetapan ---------- */
+async function renderSet(){
+  $('setName').value = D.name; $('voiceOn').checked = D.voice; $('arabOn').checked = D.arab;
+  $('rate').value = D.rate; $('rateV').textContent = D.rate.toFixed(2) + '×'; $('autoLock').value = String(D.autoLock);
+  loadVoices();
+  const ok = await fpAvailable();
+  $('fpState').textContent = !ok ? 'Telefon/pelayar ini tidak menyokong cap jari untuk app web. App dikunci dengan PIN.'
+    : D.credId ? 'Cap jari aktif. App dibuka dengan cap jari, PIN sebagai sandaran.' : 'Cap jari belum didaftarkan.';
+  if (!TTS) $('testVoice').disabled = true;
+}
+$('saveName').onclick = () => { const n = $('setName').value.trim(); if (!n) return; D.name = n; save(); renderHome(); toast('Nama disimpan.'); };
+$('voiceOn').onchange = e => { D.voice = e.target.checked; save(); if (!D.voice) stopTalk(); };
+$('arabOn').onchange = e => { D.arab = e.target.checked; save(); if (D.arab && !pickVoice('ar')) toast('Suara Arab tiada dalam telefon ini. Pasang dalam tetapan Text-to-Speech.'); };
+$('voiceSel').onchange = e => { D.voiceEn = e.target.value; save(); };
+$('rate').oninput = e => { D.rate = +e.target.value; $('rateV').textContent = D.rate.toFixed(2) + '×'; save(); };
+$('testVoice').onclick = () => say('#test');
+$('packSel').onchange = e => { D.pack = e.target.value; save(); say('#test'); };
+$('autoLock').onchange = e => { D.autoLock = +e.target.value; save(); };
+$('reFp').onclick = async () => {
+  if (!(await fpAvailable())) return toast('Cap jari tidak disokong di sini.');
+  try { await fpRegister(); toast('Cap jari berjaya didaftarkan.'); renderSet(); } catch(e) { toast('Pendaftaran cap jari dibatalkan.'); }
+};
+$('chPin').onclick = async () => {
+  const old = prompt('PIN semasa:'); if (old === null) return;
+  if (await sha(old) !== D.pinHash) return toast('PIN semasa salah.');
+  const n = prompt('PIN baharu (4–6 nombor):'); if (!n || !/^\d{4,6}$/.test(n)) return toast('PIN mesti 4 hingga 6 nombor.');
+  D.pinHash = await sha(n); D.pinLen = n.length; save(); toast('PIN ditukar.');
+};
+$('exp').onclick = () => {
+  const data = {app:'DBI server', v:1, name:D.name, doaFav:D.doaFav, doaMine:D.doaMine, hopes:D.hopes, goals:D.goals, moods:D.moods};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+  a.download = 'DBI-server-sandaran-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('imp').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { const x = JSON.parse(r.result); if (x.app !== 'DBI server') throw 0;
+      ['doaFav', 'doaMine', 'hopes', 'goals', 'moods'].forEach(k => { if (Array.isArray(x[k])) D[k] = x[k]; });
+      save(); renderAll(); toast('Data berjaya dipulihkan.'); } catch(err) { toast('Fail sandaran tidak sah.'); } };
+  r.readAsText(f); e.target.value = '';
+};
+$('wipe').onclick = () => {
+  if (!confirm('Padam SEMUA data, PIN dan cap jari dalam app ini? Tindakan ini tidak boleh dibatalkan.')) return;
+  const mk = D.mkey; localStorage.removeItem(KEY); load(); if (mk) { D.mkey = mk; save(); } saidPin = saidBtn = false; showLock(); say('#intro');
+};
+
+function renderAll(){ renderHome(); renderDoa(); renderHopes(); renderGoals(); renderSet(); }
+
+/* ---------- Mula ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+showLock();
+if (!D.pinHash) $('spTxt').textContent = 'Sentuh di mana-mana untuk mula';
+</script>
+</body>
+</html>
