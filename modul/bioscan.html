@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RII BioScan Model 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#03070d}
+a{color:#7fe3f5}a:hover{color:#bff3fb}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinr{to{transform:rotate(-360deg)}}
+@keyframes sweep{0%{transform:translateY(-105px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(105px);opacity:0}}
+@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+.bs-spin{animation:spin 14s linear infinite;transform-origin:50% 50%}
+.bs-spinr{animation:spinr 22s linear infinite;transform-origin:50% 50%}
+.bs-beam{animation:sweep 1.6s ease-in-out infinite}
+.bs-beam-off{opacity:0}
+.bs-print-live{animation:breathe 1.4s ease-in-out infinite}
+.bs-pad{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.bs-pad:focus-visible{outline:2px solid #22d3ee;outline-offset:6px}
+.bs-btn:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
+</style>
+<style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
+</head>
+<body>
+<div id="wrap"><div id="app"></div></div>
+<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"scanSeconds":{"editor":"range","default":8,"min":3,"max":30,"step":1,"unit":"s"},"voice":{"editor":"boolean","default":true},"oncePerSession":{"editor":"boolean","default":false},"startMode":{"editor":"enum","options":["bio","wellness"],"default":"bio"},"itemSeconds":{"editor":"range","default":3,"min":1,"max":10,"step":1,"unit":"s"},"$preview":{"width":390,"height":1180}}'>
+<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 1180px; box-sizing: border-box; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; position: relative; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 420px at 50% 28%, #0d2636 0%, #071320 55%, #03070d 100%)">
+
+  <div style="display: flex; align-items: center; gap: 12px">
+    <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">RII BioScan</div>
+      <div style="font-size: 12px; color: #9fc3d1">{{subtitle}}</div>
+    </div>
+    <div style="padding: 6px 11px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; border: 1px solid {{pillColor}}; color: {{pillColor}}">{{pillText}}</div>
+  </div>
+
+  <div role="group" aria-label="Jenis bacaan" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08)">
+    <button class="bs-btn" type="button" aria-pressed="{{bioPressed}}" onClick="{{ setBio }}" style="min-height: 36px; border-radius: 9px; border: 0; background: {{bioBg}}; color: {{bioFg}}; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer">Bio (model)</button>
+    <button class="bs-btn" type="button" aria-pressed="{{wellPressed}}" onClick="{{ setWell }}" style="min-height: 36px; border-radius: 9px; border: 0; background: {{wellBg}}; color: {{wellFg}}; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer">Kesejahteraan</button>
+  </div>
+
+  <sc-if value="{{ isBio }}" hint-placeholder-val="{{ true }}">
+    <div role="note" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(246,214,140,0.12); border: 1px solid rgba(246,214,140,0.55); color: #fbe7b0; font-size: 12px; line-height: 1.35">
+      <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 0.08em; color: #f6d68c">MODEL</span>
+      <span>Simulasi — angka dijana rawak. Bukan ujian atau diagnosis perubatan.</span>
+    </div>
+  </sc-if>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+    <button class="bs-pad" type="button" aria-label="Pengimbas ibu jari: tekan dan tahan" onPointerDown="{{ onDown }}" onPointerUp="{{ onUp }}" onPointerLeave="{{ onUp }}" onPointerCancel="{{ onUp }}" onContextMenu="{{ noMenu }}" style="position: relative; width: 240px; height: 240px; border-radius: 50%; border: 0; padding: 0; background: radial-gradient(circle at 50% 50%, rgba(34,211,238,0.14) 0%, rgba(34,211,238,0.04) 55%, rgba(34,211,238,0) 70%); cursor: pointer; overflow: hidden">
+      <svg width="240" height="240" viewBox="0 0 272 272" aria-hidden="true" style="position: absolute; inset: 0">
+        <g class="bs-spin"><circle cx="136" cy="136" r="128" fill="none" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 9"></circle></g>
+        <g class="bs-spinr"><circle cx="136" cy="136" r="118" fill="none" stroke="#67e8f9" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="40 14 6 14"></circle></g>
+        <circle cx="136" cy="136" r="104" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="8"></circle>
+        <circle cx="136" cy="136" r="104" fill="none" stroke="{{ringColor}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="653.45" stroke-dashoffset="{{ringOffset}}" transform="rotate(-90 136 136)"></circle>
+      </svg>
+      <svg class="{{printClass}}" width="106" height="124" viewBox="0 0 120 140" aria-hidden="true" style="position: absolute; left: 67px; top: 51px" fill="none" stroke="{{printColor}}" stroke-width="3" stroke-linecap="round">
+        <path d="M60 16c-24 0-42 18-42 42v10"></path>
+        <path d="M60 16c24 0 42 18 42 42v22"></path>
+        <path d="M30 62c0-17 13-30 30-30s30 13 30 30v18c0 10-2 20-6 29"></path>
+        <path d="M42 66c0-11 8-19 18-19s18 8 18 19v16c0 14-4 27-11 38"></path>
+        <path d="M60 62v22c0 16-5 31-14 43"></path>
+        <path d="M30 80c0 14-3 27-9 38"></path>
+        <path d="M45 92c-1 12-5 23-11 33"></path>
+        <path d="M90 100c-1 10-4 19-8 27"></path>
+      </svg>
+      <div class="{{beamClass}}" aria-hidden="true" style="position: absolute; left: 32px; right: 32px; top: 118px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(34,211,238,0), #67e8f9, rgba(34,211,238,0)); box-shadow: 0 0 18px #22d3ee"></div>
+      <div style="position: absolute; left: 0; right: 0; bottom: 24px; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 20px; color: #e6f6ff">{{pctText}}</div>
+    </button>
+    <div style="font-size: 14px; font-weight: 600; color: {{hintColor}}; text-align: center; min-height: 20px">{{hint}}</div>
+  </div>
+
+  <sc-if value="{{ showStages }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07)">
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #9fc3d1; letter-spacing: 0.08em; text-transform: uppercase">
+        <span>{{stagesTitle}}</span><span style="font-family: 'JetBrains Mono', monospace">{{stageCount}}</span>
+      </div>
+      <sc-for list="{{ stages }}" as="s" hint-placeholder-count="5">
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: {{s.color}}">
+          <div style="width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #021018; background: {{s.dot}}">{{s.mark}}</div>
+          <span>{{s.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="height: 6px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden">
+      <div style="height: 100%; border-radius: 999px; width: {{barWidth}}; background: {{accent}}"></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showResults }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <button class="bs-btn" type="button" onClick="{{ sayOverall }}" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 16px; background: rgba(52,211,153,0.10); border: 1px solid rgba(52,211,153,0.35); color: #e6f6ff; font-family: Inter, sans-serif; text-align: left; cursor: pointer">
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 12px; color: #a7f3d0; letter-spacing: 0.08em; text-transform: uppercase">{{overallTitle}}</span>
+          <span style="font-size: 13px; color: #d1fae5">{{overallNote}}</span>
+        </span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; color: #34d399">{{overall}}</span>
+      </button>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ results }}" as="r" hint-placeholder-count="8">
+          <button class="bs-btn" type="button" onClick="{{ r.tap }}" style="display: flex; flex-direction: column; gap: 6px; padding: 11px 12px; border-radius: 14px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); color: #e6f6ff; font-family: Inter, sans-serif; text-align: left; cursor: pointer">
+            <span style="display: flex; justify-content: space-between; align-items: baseline; width: 100%">
+              <span style="font-size: 13px; font-weight: 600">{{r.label}}</span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: {{r.color}}">{{r.pct}}</span>
+            </span>
+            <span style="display: block; width: 100%; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden">
+              <span style="display: block; height: 100%; border-radius: 999px; width: {{r.width}}; background: {{r.color}}"></span>
+            </span>
+            <span style="font-size: 11px; line-height: 1.35; color: #9fc3d1">{{r.note}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <button class="bs-btn" type="button" onClick="{{ restart }}" style="min-height: 44px; border-radius: 14px; border: 1px solid rgba(34,211,238,0.45); background: rgba(34,211,238,0.08); color: #bff3fb; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer">{{restartLabel}}</button>
+    </div>
+  </sc-if>
+
+  <div style="margin-top: auto; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.10); font-size: 11px; color: #8fb3c1; text-align: center">{{footer}}</div>
+</div>
+</template>
+<script src="./dc-mini.js"></script>
+<script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { phase: 'idle', pct: 0, results: [], overall: 0, used: false, mode: props.startMode === 'wellness' ? 'wellness' : 'bio' };
+    this.STAGES_W = ['Mengesan ibu jari', 'Memetakan corak garisan', 'Membaca resonans', 'Menganalisis keseimbangan', 'Menyusun laporan'];
+    this.STAGES_B = ['Initializing', 'Mapping spectra', 'Analyzing biomarkers', 'Evaluating patterns', 'Synthesizing report'];
+    this.STAGES = props.startMode === 'wellness' ? this.STAGES_W : this.STAGES_B;
+    this.DIAG = [
+      { label: 'Blood Integrity', notes: ['Hemodynamic stability within expected range.', 'Circulation pattern steady and consistent.', 'Flow signature balanced across the reading.'] },
+      { label: 'Cell Stability', notes: ['Red/white cell morphology coherent with baseline.', 'Cell pattern uniform with minor variation.', 'Structural signature holding steady.'] },
+      { label: 'Immune Response', notes: ['Innate and adaptive responses synchronized.', 'Defence pattern alert and balanced.', 'Response profile calm and ready.'] },
+      { label: 'Metabolic Efficiency', notes: ['Energy conversion and substrate utilization optimal.', 'Energy rhythm steady through the scan.', 'Fuel usage pattern well balanced.'] },
+      { label: 'Vascular Coherence', notes: ['Flow profiles and vessel compliance nominal.', 'Pulse wave smooth and regular.', 'Flow rhythm coherent from start to end.'] },
+      { label: 'Regeneration Potential', notes: ['Cellular repair and turnover capacity functional.', 'Recovery pattern active and steady.', 'Renewal signature within normal band.'] },
+      { label: 'Electrolyte Balance', notes: ['Ionic gradients remain stable.', 'Mineral balance pattern even.', 'Hydration signature steady.'] },
+      { label: 'Inflammatory Index', notes: ['Systemic markers remain contained.', 'Stress markers low and settled.', 'Reactive pattern quiet in this reading.'] }
+    ];
+    this.BANK = [
+      { label: 'Ketenangan', notes: ['Fikiran tenang dan stabil.', 'Ruang untuk berehat seketika.'] },
+      { label: 'Tenaga', notes: ['Tenaga harian seimbang.', 'Rehat dan air membantu.'] },
+      { label: 'Fokus', notes: ['Tumpuan jelas hari ini.', 'Satu tugas pada satu masa.'] },
+      { label: 'Harapan', notes: ['Semangat positif tinggi.', 'Teruskan langkah kecil.'] },
+      { label: 'Syukur', notes: ['Hati penuh penghargaan.', 'Kira nikmat kecil hari ini.'] },
+      { label: 'Keseimbangan', notes: ['Rutin harian terkawal.', 'Seimbangkan kerja dan rehat.'] }
+    ];
+    this.armT = null; this.tick = null; this.lastPauseSpeak = 0; this.anTok = 0; this.anT = null; this.justWelcomed = false; this.welcomed = false;
+  }
+  componentDidMount() { this.tick = setInterval(() => this.step(), 50); }
+  componentWillUnmount() { this.anTok++; clearInterval(this.anT); clearInterval(this.tick); clearTimeout(this.armT); try { speechSynthesis.cancel(); } catch (e) {} }
+  speak(t) {
+    if (this.props.voice === false) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+      const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
+      if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+      u.rate = 0.95; speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  say(t) {   // bercakap dan tunggu sehingga habis
+    return new Promise(res => {
+      if (this.props.voice === false) return setTimeout(res, 700);
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+        const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
+        if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+        u.rate = 0.95; u.onend = u.onerror = fin; speechSynthesis.speak(u);
+      } catch (e) { fin(); }
+      setTimeout(fin, 2500 + t.length * 90);
+    });
+  }
+  welcome() {
+    this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
+    this.forceUpdate();
+    this.speak(this.state.mode === 'bio'
+      ? 'Welcome, sir. This is R I I BioScan, Model 2. To begin, place your thumb on the round scanner, and hold it still. If you lift your thumb, the scan will pause. When the scan is complete, each of the eight readings will be analysed one by one, and I will tell you every result. You can tap any result card to hear it again. Please note, this is a simulation model, not a medical diagnosis.'
+      : 'Welcome, sir. This is R I I BioScan, Model 2, in wellness mode. Place your thumb on the round scanner, and hold it still until the scan is complete. Tap any result card to hear it again.');
+  }
+  talk(t) { if (this.justWelcomed) return; this.speak(t); }
+  blip(f, d) {
+    try {
+      if (!this.ac) { const AC = window.AudioContext || window.webkitAudioContext; this.ac = new AC(); }
+      if (this.ac.state === 'suspended') this.ac.resume();
+      const o = this.ac.createOscillator(), g = this.ac.createGain();
+      o.type = 'sine'; o.frequency.value = f; g.gain.value = 0.05;
+      o.connect(g).connect(this.ac.destination); o.start(); o.stop(this.ac.currentTime + d);
+    } catch (e) {}
+  }
+  stageIndex(p) { return Math.min(this.STAGES.length - 1, Math.floor(p / (100 / this.STAGES.length))); }
+  step() {
+    const s = this.state;
+    if (s.phase !== 'scan') return;
+    const secs = this.props.scanSeconds ?? 8;
+    const p = Math.min(100, s.pct + 100 / (secs * 20));
+    if (this.stageIndex(p) !== this.stageIndex(s.pct)) this.blip(660, 0.06);
+    if (p >= 100) return this.finish();
+    this.setState({ pct: p });
+  }
+  finish() {
+    if (this.state.mode === 'bio') return this.finishBio();
+    const pool = this.BANK.slice(), out = [];
+    for (let i = 0; i < 4; i++) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    const results = out.map(b => {
+      const old = (this.lastWell || {})[b.label]; let v, t = 0;
+      do { v = 78 + Math.floor(Math.random() * 22); t++; } while (old !== undefined && Math.abs(v - old) < 3 && t < 30);
+      return { label: b.label, value: v, note: b.notes[Math.floor(Math.random() * b.notes.length)] };
+    }).sort((a, b) => b.value - a.value);
+    this.lastWell = Object.fromEntries(results.map(r => [r.label, r.value]));
+    const overall = Math.round(results.reduce((a, r) => a + r.value, 0) / results.length);
+    this.setState({ phase: 'done', pct: 100, results, overall, used: true });
+    this.blip(880, 0.12); setTimeout(() => this.blip(1180, 0.16), 140);
+    this.speak('Scan complete. Your resonance reading is ' + overall + ' percent. Have a peaceful day, sir.');
+  }
+  finishBio() {
+    // Setiap bacaan berbeza: nilai mesti berubah sekurang-kurangnya 3 mata dari bacaan lepas, dan nota bertukar.
+    const prev = this.lastBio || [];
+    this.readNo = (this.readNo || 0) + 1;
+    const results = this.DIAG.map((d, ix) => {
+      const old = prev[ix];
+      let v, tries = 0;
+      do { v = 78 + Math.floor(Math.random() * 23); tries++; } while (old && Math.abs(v - old.value) < 3 && tries < 30);
+      let ni = Math.floor(Math.random() * d.notes.length);
+      if (old && d.notes.length > 1 && d.notes[ni] === old.note) ni = (ni + 1) % d.notes.length;
+      return { label: d.label, value: v, note: d.notes[ni] };
+    });
+    this.lastBio = results;
+    const overall = Math.round(results.reduce((a, r) => a + r.value, 0) / results.length);
+    const tok = ++this.anTok;
+    this.setState({ phase: 'analyze', pct: 100, results, overall, used: true, aIdx: 0, aPct: 0 });
+    this.blip(880, 0.12);
+    this.say('Scan complete. Reading number ' + this.readNo + '. Starting analysis.').then(() => { if (tok === this.anTok) this.runItem(0, tok); });
+  }
+  runItem(i, tok) {
+    const r = this.state.results[i]; if (!r) return;
+    const ms = (this.props.itemSeconds ?? 3) * 1000, t0 = Date.now();
+    this.setState({ aIdx: i, aPct: 0 });
+    clearInterval(this.anT);
+    this.anT = setInterval(() => {
+      if (tok !== this.anTok) { clearInterval(this.anT); return; }
+      const p = Math.min(1, (Date.now() - t0) / ms);
+      this.setState({ aPct: p });
+      if (p < 1) return;
+      clearInterval(this.anT);
+      this.setState({ aIdx: i + 1, aPct: 0 });
+      this.blip(990, 0.08);
+      this.say(r.label + ' complete. ' + r.value + ' percent. ' + r.note).then(() => {
+        if (tok !== this.anTok) return;
+        if (i + 1 < this.state.results.length) return this.runItem(i + 1, tok);
+        this.setState({ phase: 'done' });
+        this.blip(880, 0.12); setTimeout(() => this.blip(1180, 0.16), 140);
+        this.say('Diagnosis complete. All ' + this.state.results.length + ' results are ready. Overall reading ' + this.state.overall + ' percent. This is a simulation model.');
+      });
+    }, 50);
+  }
+  setMode(m) {
+    if (this.state.phase === 'scan' || this.state.phase === 'paused' || this.state.phase === 'arming' || this.state.phase === 'analyze') { this.talk('Please wait until the current scan is finished.'); return; }
+    this.STAGES = m === 'bio' ? this.STAGES_B : this.STAGES_W;
+    this.anTok++; clearInterval(this.anT);
+    this.setState({ mode: m, phase: 'idle', pct: 0, results: [], overall: 0 });
+    this.talk(m === 'bio' ? 'Bio model selected. Eight readings will be analysed. Place your thumb on the scanner to begin.' : 'Wellness mode selected. Place your thumb on the scanner to begin.');
+  }
+  down(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const s = this.state;
+    this.blip(520, 0.05);
+    if (this.justWelcomed) return;
+    if (s.phase === 'analyze') { this.speak('Analysis in progress. Please wait, sir.'); return; }
+    if (s.phase === 'done') {
+      this.speak(this.props.oncePerSession ? 'Scan already completed for this session.' : 'Scan complete. Tap Scan again to start a new scan.');
+      return;
+    }
+    if (s.phase === 'paused') { this.setState({ phase: 'scan' }); this.speak('Resuming scan.'); return; }
+    if (s.phase === 'idle') {
+      this.setState({ phase: 'arming' });
+      this.speak('Thumb detected. Hold steady.');
+      clearTimeout(this.armT);
+      this.armT = setTimeout(() => {
+        if (this.state.phase !== 'arming') return;
+        this.setState({ phase: 'scan' });
+        this.speak('Scanning. Please hold your thumb still.');
+      }, 600);
+    }
+  }
+  up() {
+    const s = this.state;
+    if (s.phase === 'arming') { clearTimeout(this.armT); this.setState({ phase: 'idle' }); return; }
+    if (s.phase === 'scan') {
+      this.setState({ phase: 'paused' });
+      if (Date.now() - this.lastPauseSpeak > 4000) { this.lastPauseSpeak = Date.now(); this.speak('Please keep your thumb on the scanner.'); }
+    }
+  }
+  renderVals() {
+    const s = this.state, accent = this.props.accent ?? '#22d3ee', ph = s.phase;
+    const locked = ph === 'done' && this.props.oncePerSession;
+    const C = 653.45, si = this.stageIndex(s.pct);
+    const pill = { idle: ['SEDIA', '#9fc3d1'], arming: ['MENGESAN', '#67e8f9'], scan: ['MENGIMBAS', accent], paused: ['DIJEDA', '#f6d68c'], analyze: ['MENGANALISIS', accent], done: ['SELESAI', '#34d399'] }[ph];
+    const hint = { idle: this.welcomed ? 'Tekan & tahan ibu jari pada pengimbas' : 'Sentuh skrin untuk mula', arming: 'Tahan…', scan: this.STAGES[si] + '…', paused: 'Letak semula ibu jari untuk sambung', analyze: 'Menganalisis ' + ((s.results[s.aIdx] || {}).label || '') + '…', done: locked ? 'Imbasan sesi ini telah selesai' : 'Imbasan selesai' }[ph];
+    const stages = this.STAGES.map((label, i) => {
+      const done = ph === 'done' || ph === 'analyze' || (s.pct > 0 && i < si);
+      const cur = (ph === 'scan' || ph === 'paused') && i === si;
+      return { label, mark: done ? '✓' : String(i + 1), color: done || cur ? '#e6f6ff' : '#6f8f9c', dot: done ? '#34d399' : cur ? accent : 'rgba(255,255,255,0.14)' };
+    });
+    const bio = s.mode === 'bio';
+    this.STAGES = bio ? this.STAGES_B : this.STAGES_W;
+    const colorFor = bio ? (v => v >= 95 ? '#34d399' : v >= 90 ? '#67e8f9' : '#e6f6ff') : (v => v >= 95 ? '#34d399' : v >= 88 ? accent : '#f6d68c');
+    const segOn = { bg: accent, fg: '#021018' }, segOff = { bg: 'transparent', fg: '#cfe9f3' };
+    return {
+      accent, isBio: bio,
+      subtitle: bio ? 'Model 2 · Thumb Diagnosis' : 'Model 2 · Thumb Resonance',
+      bioPressed: bio ? 'true' : 'false', wellPressed: bio ? 'false' : 'true',
+      bioBg: bio ? segOn.bg : segOff.bg, bioFg: bio ? segOn.fg : segOff.fg,
+      wellBg: bio ? segOff.bg : segOn.bg, wellFg: bio ? segOff.fg : segOn.fg,
+      setBio: () => this.setMode('bio'), setWell: () => this.setMode('wellness'),
+      stagesTitle: bio ? 'Scan process' : 'Proses imbasan',
+      overallTitle: bio ? 'Diagnosis results (model)' : 'Resonans keseluruhan',
+      footer: bio ? 'Simulation model — bukan diagnosis perubatan.' : 'Simulasi visual untuk pengalaman pengguna — bukan diagnosis perubatan.',
+      pillText: pill[0], pillColor: pill[1], hint, hintColor: ph === 'paused' ? '#f6d68c' : '#cfe9f3',
+      pctText: Math.round(s.pct) + '%',
+      ringOffset: String(C * (1 - s.pct / 100)), ringColor: ph === 'done' || ph === 'analyze' ? '#34d399' : accent,
+      printColor: ph === 'done' || ph === 'analyze' ? '#34d399' : ph === 'idle' ? '#5f8796' : accent,
+      printClass: ph === 'scan' || ph === 'arming' ? 'bs-print-live' : '',
+      beamClass: ph === 'scan' ? 'bs-beam' : 'bs-beam-off',
+      showStages: ph !== 'done' && ph !== 'analyze', showResults: ph === 'done' || ph === 'analyze',
+      stages, stageCount: (ph === 'done' || ph === 'analyze' ? 5 : (s.pct > 0 ? si : 0)) + '/5',
+      barWidth: Math.round(s.pct) + '%',
+      results: s.results.map((r, i) => {
+        const tapDone = () => this.talk(r.label + '. ' + r.value + ' percent. ' + r.note);
+        if (ph !== 'analyze' || i < s.aIdx) return { label: r.label, pct: r.value + '%', width: r.value + '%', color: colorFor(r.value), note: r.note, tap: ph === 'analyze' ? () => {} : tapDone };
+        if (i === s.aIdx) { const v = Math.round(s.aPct * r.value); return { label: r.label, pct: v + '%', width: v + '%', color: accent, note: 'Loading… ' + Math.round(s.aPct * 100) + '%', tap: () => {} }; }
+        return { label: r.label, pct: '—', width: '0%', color: '#6f8f9c', note: 'Menunggu…', tap: () => {} };
+      }),
+      overall: ph === 'analyze' ? (s.aIdx ? Math.round(s.results.slice(0, s.aIdx).reduce((a, r) => a + r.value, 0) / s.aIdx) + '%' : '—') : s.overall + '%',
+      overallNote: ph === 'analyze' ? 'Menganalisis ' + Math.min(s.aIdx + 1, s.results.length) + '/' + s.results.length + '…' : bio ? 'Purata 8 bacaan simulasi' : s.overall >= 92 ? 'Sangat seimbang hari ini' : s.overall >= 85 ? 'Seimbang dan stabil' : 'Perlukan sedikit rehat',
+      restartLabel: ph === 'analyze' ? 'Hentikan & imbas semula' : locked ? 'Selesai untuk sesi ini' : 'Imbas semula',
+      onDown: e => this.down(e), onUp: () => this.up(), noMenu: e => e.preventDefault(),
+      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      sayOverall: () => { if (this.state.phase === 'done') this.talk('Overall reading. ' + this.state.overall + ' percent. ' + (bio ? 'Average of ' + this.state.results.length + ' simulated readings.' : '')); },
+      restart: () => { if (locked) { this.talk('This session is complete.'); return; } this.anTok++; clearInterval(this.anT); this.setState({ phase: 'idle', pct: 0, results: [], overall: 0 }); this.speak('Ready. Place your thumb on the scanner.'); }
+    };
+  }
+}
+
+DCMini.mount(Component);
+</script>
+</body>
+</html>

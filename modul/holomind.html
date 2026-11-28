@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RII HoloMind Model 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#03070d}
+a{color:#7fe3f5}a:hover{color:#bff3fb}
+@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.hm-dot{animation:dot 1.2s infinite}
+.hm-btn{cursor:pointer}
+.hm-btn:focus-visible,.hm-in:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+.hm-chips{scrollbar-width:none}.hm-chips::-webkit-scrollbar{display:none}
+</style>
+<style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
+</head>
+<body>
+<div id="wrap"><div id="app"></div></div>
+<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"voice":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 420px at 50% 18%, #0d2636 0%, #071320 55%, #03070d 100%)">
+
+  <div style="display: flex; align-items: center; gap: 12px">
+    <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">HoloMind</div>
+      <div style="font-size: 12px; color: #9fc3d1">Model 2 · Pembantu refleksi</div>
+    </div>
+    <button class="hm-btn" type="button" aria-pressed="{{voiceStr}}" onClick="{{ toggleVoice }}" style="min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid {{voiceBorder}}; background: transparent; color: {{voiceColor}}; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em">{{voiceLabel}}</button>
+  </div>
+
+  <div class="hm-chips" role="group" aria-label="Topik" style="display: flex; gap: 8px; overflow-x: auto; flex-shrink: 0">
+    <sc-for list="{{ topics }}" as="t" hint-placeholder-count="5">
+      <button class="hm-btn" type="button" aria-pressed="{{t.pressed}}" onClick="{{ t.pick }}" style="flex-shrink: 0; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <div ref="{{ chatRef }}" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07)">
+    <sc-for list="{{ msgs }}" as="m" hint-placeholder-count="3">
+      <div style="align-self: {{m.align}}; max-width: 86%; padding: 10px 12px; border-radius: 14px; background: {{m.bg}}; border: 1px solid {{m.border}}; color: {{m.fg}}; font-size: 14px; line-height: 1.45; white-space: pre-line">{{m.text}}</div>
+    </sc-for>
+    <sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}">
+      <div aria-label="HoloMind sedang menaip" style="align-self: flex-start; display: flex; gap: 5px; padding: 12px 14px; border-radius: 14px; background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.25)">
+        <span class="hm-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #67e8f9"></span>
+        <span class="hm-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #67e8f9; animation-delay: 0.2s"></span>
+        <span class="hm-dot" style="width: 6px; height: 6px; border-radius: 50%; background: #67e8f9; animation-delay: 0.4s"></span>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="display: flex; gap: 8px">
+    <label for="hmIn" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Tulis jawapan anda</label>
+    <input id="hmIn" class="hm-in" type="text" autocomplete="off" placeholder="{{placeholder}}" value="{{draft}}" onInput="{{ onDraft }}" onKeyDown="{{ onKey }}" style="flex-grow: 1; min-width: 0; height: 46px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15); background: #0e1a2a; color: #e6f6ff; font-family: Inter, sans-serif; font-size: 14px; outline: none">
+    <button class="hm-btn" type="button" onClick="{{ send }}" style="min-width: 76px; min-height: 46px; border-radius: 14px; border: 0; background: {{accent}}; color: #021018; font-family: Inter, sans-serif; font-size: 14px; font-weight: 700">Hantar</button>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 11px; color: #8fb3c1">
+    <span>Refleksi peribadi — bukan ramalan masa depan.</span>
+    <button class="hm-btn" type="button" onClick="{{ restart }}" style="min-height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: #cfe9f3; font-family: Inter, sans-serif; font-size: 12px">Mula semula</button>
+  </div>
+</div>
+</template>
+<script src="./dc-mini.js"></script>
+<script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.TOPICS = {
+      hope: { label: 'Harapan', qs: ['What is one thing you are hoping for right now?', 'Why does it matter so much to you?', 'What is one small step you could take this week?'],
+        sum: a => `Your reflection on hope:\n• You are hoping for: ${a[0]}\n• It matters because: ${a[1]}\n• Your next small step: ${a[2]}\n\nKeep praying and keep trying, sir. Small steps add up.`,
+        doa: 'A prayer for you: Rabbana atina fid dunya hasanah, wa fil akhirati hasanah. Our Lord, give us good in this world and in the next.' },
+      worry: { label: 'Kerisauan', qs: ['What is worrying you most at the moment?', 'Which part of it is within your control, and which part is not?', 'Who is someone you trust that you could talk to about this?'],
+        sum: a => `Your reflection on this worry:\n• The worry: ${a[0]}\n• Control: ${a[1]}\n• Someone to talk to: ${a[2]}\n\nAct on what is within your control, and let go of the rest. If it feels too heavy, please reach out to them soon.`,
+        doa: 'A prayer for you: Allahumma inni a’udzu bika minal hammi wal hazan. O Allah, I seek refuge in You from worry and sadness.' },
+      plan: { label: 'Rancangan', qs: ['What goal would you like to reach in the next three months?', 'What could get in the way?', 'What will you do first, and when?'],
+        sum: a => `Your plan:\n• Goal: ${a[0]}\n• Possible obstacle: ${a[1]}\n• First action: ${a[2]}\n\nWrite the first action in your calendar today. Progress beats perfection.`,
+        doa: 'A prayer for you: Rabbish rahli sadri, wa yassir li amri. My Lord, open my heart and make my task easy.' },
+      grateful: { label: 'Syukur', qs: ['Name one thing that went well today.', 'Who are you grateful for, and why?', 'How could you thank them this week?'],
+        sum: a => `Your gratitude:\n• Today went well because: ${a[0]}\n• Grateful for: ${a[1]}\n• Way to thank them: ${a[2]}\n\nGratitude grows when it is shared. Alhamdulillah.`,
+        doa: 'A reminder: Ala bi dzikrillahi tatma’innul qulub. Truly, in the remembrance of Allah, hearts find peace.' },
+      prayer: { label: 'Doa', qs: ['What would you like to pray for today?', 'Who else would you like to include in your prayer?', 'What will you do to support that prayer with action?'],
+        sum: a => `Your prayer intention:\n• For: ${a[0]}\n• Including: ${a[1]}\n• Your effort: ${a[2]}\n\nPray with sincerity, and act with effort. May Allah answer your prayers.`,
+        doa: 'Hasbunallahu wa ni’mal wakil. Allah is sufficient for us, and He is the best to rely on.' }
+    };
+    this.state = this.fresh();
+    this.timer = null; this.chatEl = null; this.voiceOn = props.voice ?? true;
+  }
+  fresh() {
+    return { topic: null, step: 0, answers: [], draft: '', typing: false, voice: this.props.voice ?? true,
+      msgs: [{ who: 'ai', text: 'Welcome to the future, sir.\nI cannot predict what will happen, but I can help you shape what comes next. Choose a topic above, or tell me what is on your mind.' }] };
+  }
+  componentDidMount() { this.scroll(); }
+  componentDidUpdate() { this.scroll(); }
+  componentWillUnmount() { clearTimeout(this.timer); try { speechSynthesis.cancel(); } catch (e) {} }
+  scroll() { const el = this.chatEl; if (el) el.scrollTop = el.scrollHeight; }
+  speak(t) {
+    if (!this.state.voice) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t.replace(/•/g, '').replace(/\n+/g, '. '));
+      const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+      const best = vs.find(v => /female|samantha|serena|libby|sonia|aria|jenny/i.test(v.name) && /natural|neural|google|online|enhanced/i.test(v.name)) || vs.find(v => /natural|neural|google/i.test(v.name)) || vs[0];
+      if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+      u.rate = 0.97; speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  reply(texts, patch) {
+    this.setState({ typing: true, ...(patch || {}) });
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.setState(s => ({ typing: false, msgs: s.msgs.concat(texts.map(t => ({ who: 'ai', text: t }))) }));
+      this.speak(texts.join(' '));
+    }, 750);
+  }
+  startTopic(id) {
+    const T = this.TOPICS[id];
+    this.reply([`Let us reflect on ${T.label.toLowerCase() === 'doa' ? 'your prayers' : id === 'hope' ? 'your hopes' : id === 'worry' ? 'what worries you' : id === 'plan' ? 'your plans' : 'gratitude'}.\n${T.qs[0]}`], { topic: id, step: 0, answers: [] });
+  }
+  detect(t) {
+    if (/predict|future|will i|ramal|akan berlaku|nasib|fortune/.test(t)) return 'future';
+    if (/worr|risau|takut|anxious|stress|bimbang|sedih|sad/.test(t)) return 'worry';
+    if (/plan|rancang|goal|matlamat|target/.test(t)) return 'plan';
+    if (/thank|grateful|syukur|alhamdulillah/.test(t)) return 'grateful';
+    if (/pray|doa/.test(t)) return 'prayer';
+    if (/hope|harap|wish|impian|dream/.test(t)) return 'hope';
+    return null;
+  }
+  send() {
+    const text = this.state.draft.trim();
+    if (!text) return;
+    const s = this.state, msgs = s.msgs.concat({ who: 'me', text });
+    this.setState({ msgs, draft: '' });
+    if (s.topic) {
+      const T = this.TOPICS[s.topic], answers = s.answers.concat(text), step = s.step + 1;
+      if (step < T.qs.length) return this.reply([T.qs[step]], { answers, step });
+      return this.reply([T.sum(answers), T.doa, 'Would you like to reflect on another topic?'], { answers, step, topic: null });
+    }
+    const k = this.detect(text.toLowerCase());
+    if (k === 'future') return this.reply(['I cannot predict the future, sir, and no one truly can. What we can do is look at today, and the next step that is within your hands. Shall we start with your hopes?']);
+    if (k) return this.startTopic(k);
+    this.reply(['Thank you for sharing that, sir. Which would help most right now: your hopes, a worry, a plan, gratitude, or a prayer? Choose a topic above.']);
+  }
+  renderVals() {
+    const s = this.state, accent = this.props.accent ?? '#22d3ee';
+    const T = s.topic && this.TOPICS[s.topic];
+    return {
+      accent,
+      voiceStr: s.voice ? 'true' : 'false', voiceLabel: s.voice ? 'VOICE ON' : 'VOICE OFF',
+      voiceBorder: s.voice ? accent : 'rgba(255,255,255,0.2)', voiceColor: s.voice ? accent : '#8fb3c1',
+      toggleVoice: () => { const v = !this.state.voice; this.setState({ voice: v }); if (!v) try { speechSynthesis.cancel(); } catch (e) {} },
+      topics: Object.keys(this.TOPICS).map(id => {
+        const sel = s.topic === id;
+        return { label: this.TOPICS[id].label, pressed: sel ? 'true' : 'false', pick: () => this.startTopic(id),
+          bg: sel ? '#ffffff' : 'rgba(255,255,255,0.04)', fg: sel ? '#04121a' : '#e6f6ff', border: sel ? '#ffffff' : 'rgba(255,255,255,0.14)' };
+      }),
+      msgs: s.msgs.map(m => m.who === 'me'
+        ? { text: m.text, align: 'flex-end', bg: 'rgba(255,255,255,0.08)', border: 'rgba(255,255,255,0.12)', fg: '#e6f6ff' }
+        : { text: m.text, align: 'flex-start', bg: 'rgba(34,211,238,0.08)', border: 'rgba(34,211,238,0.25)', fg: '#e6f6ff' }),
+      typing: s.typing,
+      chatRef: el => { this.chatEl = el; },
+      draft: s.draft,
+      placeholder: T ? `Jawapan ${s.step + 1}/3…` : 'Tulis apa yang anda fikirkan…',
+      onDraft: e => this.setState({ draft: e.target.value }),
+      onKey: e => { if (e.key === 'Enter') this.send(); },
+      send: () => this.send(),
+      restart: () => { clearTimeout(this.timer); try { speechSynthesis.cancel(); } catch (e) {} this.setState(this.fresh()); }
+    };
+  }
+}
+
+DCMini.mount(Component);
+</script>
+</body>
+</html>

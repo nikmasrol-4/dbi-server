@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RII BioControl Model 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#03070d}
+a{color:#7fe3f5}a:hover{color:#bff3fb}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@keyframes glow{0%,100%{box-shadow:0 0 14px rgba(34,211,238,.35)}50%{box-shadow:0 0 30px rgba(34,211,238,.8)}}
+.bc-eq{transform-origin:50% 100%;animation:eq 1s ease-in-out infinite}
+.bc-eq-off{transform-origin:50% 100%;transform:scaleY(.18)}
+.bc-live{animation:glow 1.6s ease-in-out infinite}
+.bc-btn{-webkit-user-select:none;user-select:none;cursor:pointer}
+.bc-btn:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
+input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
+.bc-list{scrollbar-width:thin;scrollbar-color:#22d3ee33 transparent}
+</style>
+<style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
+</head>
+<body>
+<div id="wrap"><div id="app"></div></div>
+<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"syncSeconds":{"editor":"range","default":8,"min":2,"max":60,"step":1,"unit":"s"},"pulseBpm":{"editor":"range","default":60,"min":40,"max":100,"step":2,"unit":"bpm"},"loadSeconds":{"editor":"range","default":3,"min":1,"max":10,"step":1,"unit":"s"},"$preview":{"width":390,"height":920}}'>
+<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 920px; box-sizing: border-box; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 420px at 50% 16%, #0d2636 0%, #071320 55%, #03070d 100%)">
+
+  <div style="display: flex; align-items: center; gap: 12px">
+    <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">RII BioControl</div>
+      <div style="font-size: 12px; color: #9fc3d1">Model 2 · Konsol bunyi</div>
+    </div>
+    <div style="padding: 6px 11px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; border: 1px solid {{pillColor}}; color: {{pillColor}}">{{pillText}}</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 5px">
+    <div style="display: flex; justify-content: space-between; font-size: 12px; color: {{syncColor}}">
+      <span>{{syncText}}</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{syncPct}}</span>
+    </div>
+    <div style="height: 5px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden">
+      <div style="height: 100%; border-radius: 999px; width: {{syncPct}}; background: {{syncBar}}"></div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <button class="bc-btn {{s1Class}}" type="button" aria-pressed="{{s1Pressed}}" onClick="{{ toggleS1 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 14px; border: 1px solid {{s1Border}}; background: {{s1Bg}}; color: #e6f6ff; font-family: Inter, sans-serif; text-align: left">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #67e8f9">SERVER 1 · Suara</span>
+      <span style="font-size: 12px; color: {{s1Color}}">{{s1State}}</span>
+    </button>
+    <button class="bc-btn {{s2Class}}" type="button" aria-pressed="{{s2Pressed}}" onClick="{{ toggleS2 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 14px; border: 1px solid {{s2Border}}; background: {{s2Bg}}; color: #e6f6ff; font-family: Inter, sans-serif; text-align: left">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #f6d68c">SERVER 2 · Nadi</span>
+      <span style="font-size: 12px; color: {{s2Color}}">{{s2State}}</span>
+    </button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #9fc3d1; letter-spacing: 0.08em; text-transform: uppercase">
+      <span>Modul nada</span><span>{{activeLabel}}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{ modules }}" as="m" hint-placeholder-count="6">
+        <button class="bc-btn" type="button" aria-pressed="{{m.pressed}}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 1px solid {{m.border}}; background: {{m.bg}}; color: {{m.fg}}; font-family: Inter, sans-serif; text-align: left; box-shadow: {{m.shadow}}">
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em">{{m.label}}</span>
+          <span style="font-size: 10.5px; opacity: 0.8">{{m.sub}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="display: flex; flex-direction: column; gap: 1px; flex-grow: 1; min-width: 0">
+        <span style="font-size: 11px; color: #9fc3d1; letter-spacing: 0.08em; text-transform: uppercase">{{nowLabel}}</span>
+        <span style="font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{nowTitle}}</span>
+      </div>
+      <div style="display: flex; align-items: flex-end; gap: 3px; height: 26px; width: 74px" aria-hidden="true">
+        <sc-for list="{{ bars }}" as="b" hint-placeholder-count="12">
+          <div class="{{b.cls}}" style="flex-grow: 1; height: 26px; border-radius: 2px; background: {{accent}}; opacity: 0.85; animation-delay: {{b.delay}}"></div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 3px">
+      <label for="bcSeek" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Kedudukan lagu</label>
+      <input id="bcSeek" class="bc-range" type="range" min="0" max="{{durMax}}" step="0.1" value="{{pos}}" onInput="{{ seek }}" onPointerUp="{{ saySeek }}" disabled="{{noTrack}}">
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9fc3d1"><span>{{posText}}</span><span>{{durText}}</span></div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <button class="bc-btn" type="button" aria-pressed="{{shuffleStr}}" aria-label="Selang-seli (rawak)" onClick="{{ toggleShuffle }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{shuffleBorder}}; background: {{shuffleBg}}; color: {{shuffleFg}}; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="m15 15 6 6"></path><path d="M4 4l5 5"></path></svg>
+      </button>
+      <button class="bc-btn" type="button" aria-label="Lagu sebelum" onClick="{{ prev }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8v16z"></path><path d="M5 19V5"></path></svg>
+      </button>
+      <button class="bc-btn" type="button" aria-label="{{playLabel}}" onClick="{{ playPause }}" style="width: 60px; height: 60px; border-radius: 50%; border: 0; background: {{accent}}; color: #021018; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 22px rgba(34,211,238,0.45)">
+        <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+        </sc-if>
+        <sc-if value="{{ paused }}" hint-placeholder-val="{{ true }}">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>
+        </sc-if>
+      </button>
+      <button class="bc-btn" type="button" aria-label="Lagu seterusnya" onClick="{{ next }}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"></path><path d="M19 5v14"></path></svg>
+      </button>
+      <button class="bc-btn" type="button" aria-label="{{repeatAria}}" onClick="{{ cycleRepeat }}" style="position: relative; width: 44px; height: 44px; border-radius: 12px; border: 1px solid {{repeatBorder}}; background: {{repeatBg}}; color: {{repeatFg}}; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
+        <span style="position: absolute; right: 4px; bottom: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700">{{repeatBadge}}</span>
+      </button>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 11px; color: #9fc3d1"><span>{{modeText}}</span><span>{{countText}}</span></div>
+    <label for="bcLevel" style="display: flex; justify-content: space-between; font-size: 12px">
+      <span>Kuat perlahan</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{levelText}}</span>
+    </label>
+    <input id="bcLevel" class="bc-range" type="range" min="0" max="100" step="1" value="{{level}}" onInput="{{ setLevel }}" onPointerUp="{{ sayLevel }}" onKeyUp="{{ sayLevel }}">
+  </div>
+
+  <div class="bc-list" role="list" aria-label="Senarai main" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px">
+    <sc-for list="{{ tracks }}" as="t" hint-placeholder-count="5">
+      <button class="bc-btn" type="button" role="listitem" aria-current="{{t.current}}" onClick="{{ t.play }}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: Inter, sans-serif; text-align: left">
+        <span style="width: 22px; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: {{t.numColor}}">{{t.num}}</span>
+        <span style="flex-grow: 1; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.title}}</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; opacity: 0.8">{{t.len}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.10); font-size: 11px; color: #8fb3c1; text-align: center">Mod bunyi &amp; panduan relaksasi — bukan rawatan perubatan.</div>
+</div>
+</template>
+<script src="./dc-mini.js"></script>
+<script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.TRACKS = [
+      { title: 'f', len: 61, url: './zikir/f.mp3' },
+      { title: 'fr1', len: 35, url: './zikir/fr1.mp3' },
+      { title: 'gpro1', len: 50, url: './zikir/gpro1.mp3' },
+      { title: 'hull', len: 39, url: './zikir/hull.mp3' },
+      { title: 'modul atas', len: 40, url: './zikir/modul_atas.mp3' },
+      { title: 'modul bawah', len: 35, url: './zikir/modul_bawah.mp3' },
+      { title: 'pubg', len: 165, url: './zikir/pubg.mp3' },
+      { title: 'qisas langit', len: 32, url: './zikir/qisas_langit.mp3' },
+      { title: 'qisas bumi', len: 34, url: './zikir/qisasbumi.mp3' },
+      { title: 'qisas jaga', len: 22, url: './zikir/qisasjaga.mp3' },
+      { title: 'sola siq', len: 20, url: './zikir/sola-siq.mp3' },
+      { title: 'we', len: 3, url: './zikir/we.mp3' },
+      { title: 'zikil kulub', len: 88, url: './zikir/zikil_kulub.mp3' }
+    ];
+    this.MODS = [
+      { id: 'calm', label: 'TENANG', sub: '174 Hz', f: 174, d: 4, say: 'Calm mode activated. Breathe slowly, and let your shoulders relax.' },
+      { id: 'focus', label: 'FOKUS', sub: '220 Hz', f: 220, d: 10, say: 'Focus mode activated. One task at a time.' },
+      { id: 'sleep', label: 'TIDUR', sub: '110 Hz', f: 110, d: 3, say: 'Sleep mode activated. Close your eyes, and rest well tonight.' },
+      { id: 'energy', label: 'TENAGA', sub: '330 Hz', f: 330, d: 6, say: 'Energy mode activated. Stand up, stretch, and drink some water.' },
+      { id: 'grateful', label: 'SYUKUR', sub: '264 Hz', f: 264, d: 4, say: 'Gratitude mode. Think of three blessings you have today. Alhamdulillah.' },
+      { id: 'breath', label: 'NAFAS', sub: '6 nafas/min', f: 196, d: 2, lfo: 0.1, say: 'Breathing mode. Breathe in as the sound rises, and breathe out as it falls.' }
+    ];
+    this.state = { sync: 0, s1: true, s2: false, active: null, level: 70, cur: null, playing: false, pos: 0, dur: 0, repeat: 'all', shuffle: false, loading: null, loadPct: 0 };
+    this.ac = null; this.nodes = null; this.pulseT = null; this.syncT = null; this.au = null; this.history = [];
+    this.welcomed = false; this.justWelcomed = false; this.loadT = null; this.loadTok = 0;
+  }
+  componentDidMount() {
+    const start = Date.now();
+    this.syncT = setInterval(() => {
+      const p = Math.min(100, (Date.now() - start) / ((this.props.syncSeconds ?? 8) * 10));
+      this.setState({ sync: p });
+      if (p >= 100) { clearInterval(this.syncT); if (this.welcomed) this.speak('Connected to the main server.'); }
+    }, 100);
+  }
+  componentWillUnmount() {
+    this.loadTok++; clearInterval(this.loadT);
+    clearInterval(this.syncT); clearInterval(this.pulseT); this.stopTone();
+    if (this.au) { this.au.pause(); this.au.src = ''; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+  }
+  audio() {
+    if (this.au) return this.au;
+    const au = new Audio(); au.preload = 'auto'; au.volume = this.state.level / 100;
+    au.addEventListener('timeupdate', () => this.setState({ pos: au.currentTime }));
+    au.addEventListener('loadedmetadata', () => this.setState({ dur: au.duration || 0 }));
+    au.addEventListener('play', () => this.setState({ playing: true }));
+    au.addEventListener('pause', () => this.setState({ playing: false }));
+    au.addEventListener('ended', () => this.advance(true));
+    this.au = au; return au;
+  }
+  announce(i, prefix) {
+    const t = this.TRACKS[i]; if (this.au) this.au.pause();
+    this.setState({ cur: i, pos: 0, dur: t.len });
+    this.say((prefix || 'Now playing') + ', ' + t.title + '.').then(() => this.playTrack(i));
+  }
+  playTrack(i) {
+    const au = this.audio(), t = this.TRACKS[i];
+    if (this.state.cur !== null && this.state.cur !== i) this.history.push(this.state.cur);
+    au.src = t.url; au.currentTime = 0;
+    this.setState({ cur: i, pos: 0, dur: t.len });
+    const p = au.play(); if (p && p.catch) p.catch(() => this.setState({ playing: false }));
+  }
+  pickNext() {
+    const n = this.TRACKS.length, cur = this.state.cur;
+    if (this.state.shuffle) { if (n < 2) return 0; let r; do { r = Math.floor(Math.random() * n); } while (r === cur); return r; }
+    return cur === null ? 0 : cur + 1;
+  }
+  advance(auto) {
+    const s = this.state, n = this.TRACKS.length;
+    if (auto && s.repeat === 'one' && s.cur !== null) return this.playTrack(s.cur);
+    let i = this.pickNext();
+    if (i >= n) { if (s.repeat === 'all' || !auto) i = 0; else { this.setState({ playing: false, pos: 0 }); this.speak('End of playlist.'); return; } }
+    if (auto) this.playTrack(i); else this.announce(i, 'Next track');
+  }
+  back() {
+    const au = this.au, s = this.state;
+    if (au && au.currentTime > 3) { au.currentTime = 0; return; }
+    if (s.shuffle && this.history.length) { const h = this.history.pop(); this.announce(h, 'Previous track'); this.history.pop(); return; }
+    const n = this.TRACKS.length; this.announce(s.cur === null ? 0 : (s.cur - 1 + n) % n, 'Previous track');
+  }
+  ctx() {
+    try {
+      if (!this.ac) { const AC = window.AudioContext || window.webkitAudioContext; this.ac = new AC(); }
+      if (this.ac.state === 'suspended') this.ac.resume();
+    } catch (e) {}
+    return this.ac;
+  }
+  welcome() {
+    this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
+    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Calm or Focus, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. Use the volume slider to adjust the sound. These are relaxation sounds, not medical treatment.', true);
+  }
+  say(t, force) {
+    return new Promise(res => {
+      if (!force && (!this.state.s1 || this.justWelcomed)) return res();
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+        const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
+        if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+        u.rate = 0.95; u.onend = u.onerror = fin; speechSynthesis.speak(u);
+      } catch (e) { fin(); }
+      setTimeout(fin, 2000 + t.length * 85);
+    });
+  }
+  load(key, secs, then) {   // bar loading sebelum sesuatu aktif
+    const tok = ++this.loadTok, t0 = Date.now(), ms = secs * 1000;
+    clearInterval(this.loadT);
+    this.setState({ loading: key, loadPct: 0 });
+    this.loadT = setInterval(() => {
+      if (tok !== this.loadTok) return clearInterval(this.loadT);
+      const p = Math.min(1, (Date.now() - t0) / ms);
+      this.setState({ loadPct: p });
+      if (p >= 1) { clearInterval(this.loadT); this.setState({ loading: null, loadPct: 0 }); then(); }
+    }, 50);
+  }
+  speak(t) {
+    if (!this.state.s1 || this.justWelcomed) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+      const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
+      if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+      u.rate = 0.95; speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  vol() { return (this.state.level / 100) * 0.1; }
+  startTone(m) {
+    const ac = this.ctx(); if (!ac) return;
+    this.stopTone();
+    const g = ac.createGain(); g.gain.value = 0;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator();
+    o1.type = 'sine'; o2.type = 'sine'; o1.frequency.value = m.f; o2.frequency.value = m.f + m.d;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(ac.destination);
+    let lfo = null;
+    if (m.lfo) { lfo = ac.createOscillator(); const lg = ac.createGain(); lfo.frequency.value = m.lfo; lg.gain.value = 0.4; lfo.connect(lg); lg.connect(g.gain); lfo.start(); }
+    o1.start(); o2.start();
+    g.gain.linearRampToValueAtTime(this.vol(), ac.currentTime + 1.5);
+    this.nodes = { o1, o2, g, lfo };
+  }
+  stopTone() {
+    const n = this.nodes, ac = this.ac; if (!n || !ac) return;
+    try { n.g.gain.cancelScheduledValues(ac.currentTime); n.g.gain.setValueAtTime(n.g.gain.value, ac.currentTime); n.g.gain.linearRampToValueAtTime(0, ac.currentTime + 0.8); } catch (e) {}
+    setTimeout(() => { try { n.o1.stop(); n.o2.stop(); n.lfo && n.lfo.stop(); } catch (e) {} }, 900);
+    this.nodes = null;
+  }
+  tick() {
+    const ac = this.ctx(); if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(Math.max(0.01, this.vol() * 0.7), ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0005, ac.currentTime + 0.12);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.13);
+  }
+  toggleS2() {
+    if (this.state.loading) return this.speak('Please wait, loading in progress.');
+    clearInterval(this.pulseT);
+    if (this.state.s2) { this.setState({ s2: false }); return this.speak('Server two offline. Rhythm pulse stopped.'); }
+    this.ctx(); this.speak('Loading server two.');
+    this.load('s2', this.props.loadSeconds ?? 3, () => {
+      this.tick(); this.pulseT = setInterval(() => this.tick(), 60000 / (this.props.pulseBpm ?? 60));
+      this.setState({ s2: true }); this.speak('Server two online. Rhythm pulse at ' + (this.props.pulseBpm ?? 60) + ' beats per minute.');
+    });
+  }
+  toggleS1() {
+    if (this.state.loading) return this.speak('Please wait, loading in progress.');
+    if (this.state.s1) { this.say('Server one offline. Voice guidance off.').then(() => this.setState({ s1: false })); return; }
+    this.load('s1', this.props.loadSeconds ?? 3, () => { this.setState({ s1: true }); setTimeout(() => this.speak('Server one online. Voice guidance on.'), 0); });
+  }
+  pick(m) {
+    if (this.state.loading) return this.speak('Please wait, loading in progress.');
+    if (this.state.active === m.id) { this.stopTone(); this.setState({ active: null }); this.speak(m.label.toLowerCase() + ' mode off.'); return; }
+    this.ctx(); this.speak('Command accepted. Loading ' + m.label.toLowerCase() + ' module. Please stand by.');
+    this.load(m.id, this.props.loadSeconds ?? 3, () => { this.startTone(m); this.setState({ active: m.id }); this.speak(m.say); });
+  }
+  fmt(x) { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+  renderVals() {
+    const s = this.state, accent = this.props.accent ?? '#22d3ee';
+    const ready = s.sync >= 100, act = this.MODS.find(m => m.id === s.active), cur = s.cur !== null ? this.TRACKS[s.cur] : null;
+    const on = (flag, col) => flag
+      ? { border: col, bg: 'rgba(34,211,238,0.10)', color: '#a7f3d0', state: 'AKTIF', cls: 'bc-live', pressed: 'true' }
+      : { border: 'rgba(255,255,255,0.12)', bg: 'rgba(255,255,255,0.03)', color: '#8fb3c1', state: 'Mati', cls: '', pressed: 'false' };
+    const a = on(s.s1, accent), b = on(s.s2, '#f6d68c');
+    const lp = Math.round(s.loadPct * 100) + '%';
+    if (s.loading === 's1') { a.state = 'Loading ' + lp; a.color = '#f6d68c'; }
+    if (s.loading === 's2') { b.state = 'Loading ' + lp; b.color = '#f6d68c'; }
+    const repLabel = { off: 'Ulang: tiada', all: 'Ulang semua', one: 'Ulang satu lagu' }[s.repeat];
+    const lit = (f) => f ? { border: accent, bg: 'rgba(34,211,238,0.14)', fg: accent } : { border: 'rgba(255,255,255,0.14)', bg: 'rgba(255,255,255,0.04)', fg: '#8fb3c1' };
+    const sh = lit(s.shuffle), rp = lit(s.repeat !== 'off');
+    const dur = s.dur || (cur ? cur.len : 0);
+    return {
+      accent,
+      pillText: s.loading ? 'MEMUATKAN ' + lp : s.playing ? 'MEMAINKAN' : act ? 'MOD ' + act.label : ready ? 'SEDIA' : 'MENYAMBUNG',
+      pillColor: s.loading ? '#f6d68c' : s.playing || act ? '#34d399' : ready ? accent : '#f6d68c',
+      syncText: ready ? 'Bersambung ke server utama' : 'Menyambung ke server utama…', syncColor: ready ? '#a7f3d0' : '#cfe9f3',
+      syncPct: Math.round(s.sync) + '%', syncBar: ready ? '#34d399' : accent,
+      s1Border: a.border, s1Bg: a.bg, s1Color: a.color, s1State: a.state, s1Class: a.cls, s1Pressed: a.pressed,
+      s2Border: b.border, s2Bg: b.bg, s2Color: b.color, s2State: b.state + (s.s2 ? ' · ' + (this.props.pulseBpm ?? 60) + ' bpm' : ''), s2Class: b.cls, s2Pressed: b.pressed,
+      activeLabel: act ? 'Aktif: ' + act.label : 'Pilih satu',
+      modules: this.MODS.map(m => {
+        const sel = s.active === m.id, ld = s.loading === m.id;
+        return { label: m.label, sub: ld ? 'Loading ' + lp : m.sub, pressed: sel ? 'true' : 'false',
+          bg: sel ? '#ffffff' : ld ? 'rgba(246,214,140,0.14)' : 'rgba(255,255,255,0.035)', fg: sel ? '#04121a' : '#e6f6ff',
+          border: sel ? '#ffffff' : ld ? '#f6d68c' : 'rgba(255,255,255,0.12)', shadow: sel ? '0 0 16px rgba(255,255,255,0.75)' : 'none',
+          pick: () => this.pick(m) };
+      }),
+      bars: Array.from({ length: 12 }, (_, i) => ({ cls: s.playing || act ? 'bc-eq' : 'bc-eq-off', delay: ((i * 137) % 900) / 1000 + 's' })),
+      nowLabel: cur ? (s.playing ? 'Sedang dimainkan' : 'Dijeda') : 'Senarai main · ' + this.TRACKS.length + ' lagu',
+      nowTitle: cur ? cur.title : 'Sentuh lagu untuk mainkan',
+      durMax: Math.max(1, dur), pos: Math.min(s.pos, dur || 0), noTrack: !cur,
+      posText: this.fmt(s.pos), durText: this.fmt(dur),
+      seek: e => { const v = Number(e.target.value); if (this.au && cur) { this.au.currentTime = v; this.setState({ pos: v }); } },
+      playing: s.playing, paused: !s.playing, playLabel: s.playing ? 'Jeda' : 'Main',
+      playPause: () => { const au = this.audio(); if (!cur) return this.announce(s.shuffle ? this.pickNext() : 0); if (au.paused) { this.say('Resuming, ' + cur.title + '.').then(() => { const p = au.play(); if (p && p.catch) p.catch(() => {}); }); } else { au.pause(); this.speak('Paused.'); } },
+      prev: () => this.back(), next: () => this.advance(false),
+      shuffleStr: s.shuffle ? 'true' : 'false', shuffleBorder: sh.border, shuffleBg: sh.bg, shuffleFg: sh.fg,
+      toggleShuffle: () => { this.setState({ shuffle: !s.shuffle }); this.history = []; this.speak(!s.shuffle ? 'Shuffle on. Tracks will play in random order.' : 'Shuffle off. Tracks will play in order.'); },
+      repeatAria: repLabel + '. Sentuh untuk tukar.', repeatBadge: s.repeat === 'one' ? '1' : '', repeatBorder: rp.border, repeatBg: rp.bg, repeatFg: rp.fg,
+      cycleRepeat: () => { const r = { off: 'all', all: 'one', one: 'off' }[s.repeat]; this.setState({ repeat: r }); this.speak({ all: 'Repeat all. The whole playlist will loop.', one: 'Repeat one. This track will loop.', off: 'Repeat off.' }[r]); },
+      modeText: repLabel + (s.shuffle ? ' · Selang-seli' : ' · Ikut turutan'),
+      countText: cur ? (s.cur + 1) + ' / ' + this.TRACKS.length : '',
+      tracks: this.TRACKS.map((t, i) => {
+        const sel = s.cur === i;
+        return { num: String(i + 1).padStart(2, '0'), title: t.title, len: this.fmt(t.len), current: sel ? 'true' : 'false',
+          bg: sel ? 'rgba(34,211,238,0.12)' : 'rgba(255,255,255,0.03)', border: sel ? accent : 'rgba(255,255,255,0.08)',
+          fg: '#e6f6ff', numColor: sel ? accent : '#6f8f9c', play: () => this.announce(i) };
+      }),
+      level: s.level, levelText: s.level + '%',
+      toggleS1: () => this.toggleS1(),
+      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      sayLevel: () => this.speak('Volume ' + this.state.level + ' percent.'),
+      saySeek: () => { if (cur) this.speak('Position ' + this.fmt(this.state.pos).replace(':', ' minutes ') + ' seconds.'); },
+      toggleS2: () => this.toggleS2(),
+      setLevel: e => {
+        const v = Number(e.target.value); this.setState({ level: v });
+        if (this.au) this.au.volume = v / 100;
+        const n = this.nodes; if (n && this.ac) { try { n.g.gain.setTargetAtTime((v / 100) * 0.1, this.ac.currentTime, 0.1); } catch (x) {} }
+      }
+    };
+  }
+}
+
+DCMini.mount(Component);
+</script>
+</body>
+</html>

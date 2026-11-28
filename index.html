@@ -125,6 +125,14 @@ nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width
 nav button.on{color:var(--gold)}
 .toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:#0b2327;border:1px solid var(--line);
   padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;max-width:90%;text-align:center}
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mods button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:#0f3238;color:var(--text);font-weight:700;font-size:15px}
+.mods button span{font-weight:400;font-size:12px;color:var(--muted)}
+#modView{position:fixed;inset:0;z-index:60;background:#03070d;display:none;flex-direction:column}
+#modView.on{display:flex}
+#modView header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#06101a;border-bottom:1px solid #12303a}
+#modView header b{flex:1;font-size:15px;color:#e6f6ff}
+#modView iframe{flex:1;width:100%;border:0;background:#03070d}
 .help{border-left:3px solid var(--gold);padding-left:12px;margin-top:12px}
 </style>
 </head>
@@ -133,6 +141,10 @@ nav button.on{color:var(--gold)}
 <!-- ================= VIDEO LATAR, MUZIK & SKRIN PEMBUKA ================= -->
 <video id="bgv" src="bg.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto"></video>
 <audio id="music" preload="auto" loop></audio>
+<div id="modView" role="dialog" aria-modal="true" aria-label="Skrin model">
+  <header><button class="btn small ghost" id="modBack">‹ Kembali</button><b id="modTitle"></b></header>
+  <iframe id="modFrame" title="Skrin model" allow="autoplay"></iframe>
+</div>
 <div id="splash">
   <h1>DBI SERVER</h1>
   <p id="spTxt">Sentuh di mana-mana untuk mula</p>
@@ -186,6 +198,17 @@ nav button.on{color:var(--gold)}
     <div class="muted" id="today"></div>
     <p id="quote" style="margin:12px 0 10px;font-size:17px"></p>
     <button class="btn small ghost speak" data-say="quote"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Dengar</button>
+  </div>
+
+  <div class="card">
+    <h3>RII Model 2</h3>
+    <div class="muted">Skrin model dengan suara. Simulasi dan relaksasi — bukan rawatan atau diagnosis perubatan.</div>
+    <div class="mods" id="mods">
+      <button data-mod="bioscan">BioScan<span>Imbasan ibu jari</span></button>
+      <button data-mod="biocontrol">BioControl<span>Nada &amp; 13 zikir</span></button>
+      <button data-mod="terminal">Server Terminal<span>Akses server</span></button>
+      <button data-mod="holomind">HoloMind<span>Refleksi harapan</span></button>
+    </div>
   </div>
 
   <div class="card">
@@ -584,6 +607,7 @@ let unlocked = false, hiddenAt = 0, splashOn = true;
 const sirName = () => 'sir ' + (D.name || '');
 function greetEn(){ const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 function showLock(){
+  closeMod();
   unlocked = false; $('lock').classList.remove('hidden'); $('bgv').classList.remove('off');
   const v = $('bgv'); if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
   const first = !D.pinHash;
@@ -714,6 +738,26 @@ function go(v){
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $('title').textContent = TITLES[v]; window.scrollTo(0, 0);
 }
+
+/* ---------- Skrin Model (BioScan, BioControl, Terminal, HoloMind) ---------- */
+const MODS = {bioscan:'BioScan', biocontrol:'BioControl', terminal:'Server Access Terminal', holomind:'HoloMind'};
+let modMusicWasOn = false;
+$('mods').onclick = e => {
+  const b = e.target.closest('button[data-mod]'); if (!b) return;
+  stopTalk();
+  const mu = $('music'); modMusicWasOn = !mu.paused; mu.pause();
+  $('modTitle').textContent = MODS[b.dataset.mod];
+  $('modFrame').src = 'modul/' + b.dataset.mod + '.html';
+  $('modView').classList.add('on');
+};
+function closeMod(){
+  if (!$('modView').classList.contains('on')) return;
+  try { speechSynthesis.cancel(); } catch(e) {}
+  $('modFrame').src = 'about:blank';
+  $('modView').classList.remove('on');
+  if (modMusicWasOn) { const p = $('music').play(); if (p && p.catch) p.catch(() => {}); }
+}
+$('modBack').onclick = closeMod;
 
 /* ---------- Utama ---------- */
 function greeting(){ const h = new Date().getHours(); return h < 12 ? 'Selamat pagi' : h < 15 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam'; }

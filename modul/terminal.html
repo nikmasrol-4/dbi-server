@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RII Server Access Terminal Model 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#03070d}
+a{color:#7fe3f5}a:hover{color:#bff3fb}
+@keyframes scanl{0%{top:6%}50%{top:92%}100%{top:6%}}
+@keyframes wave{0%,100%{transform:scaleY(.35);opacity:.5}50%{transform:scaleY(1);opacity:1}}
+@keyframes blink{50%{opacity:0}}
+.tm-line{animation:scanl 3s linear infinite}
+.tm-wave{transform-origin:50% 50%;animation:wave 1s ease-in-out infinite}
+.tm-wave-off{transform:scaleY(.35);opacity:.45}
+.tm-caret{animation:blink 1s step-end infinite}
+.tm-btn{cursor:pointer;-webkit-user-select:none;user-select:none}
+.tm-btn:focus-visible,.tm-knob:focus-visible,.tm-in:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
+.tm-knob{touch-action:none;cursor:grab}
+</style>
+<style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
+</head>
+<body>
+<div id="wrap"><div id="app"></div></div>
+<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"connectSeconds":{"editor":"range","default":20,"min":3,"max":60,"step":1,"unit":"s"},"voice":{"editor":"boolean","default":true},"loadSeconds":{"editor":"range","default":3,"min":1,"max":10,"step":1,"unit":"s"},"$preview":{"width":390,"height":844}}'>
+<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 844px; box-sizing: border-box; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 420px at 50% 24%, #0d2636 0%, #071320 55%, #03070d 100%)">
+
+  <div style="display: flex; align-items: center; gap: 12px">
+    <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">Server Access</div>
+      <div style="font-size: 12px; color: #9fc3d1">Model 2 · RII Main Server</div>
+    </div>
+    <div style="padding: 6px 11px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; border: 1px solid {{pillColor}}; color: {{pillColor}}">{{pillText}}</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+    <div style="position: relative; width: 176px; height: 176px; border-radius: 50%; overflow: hidden; background: {{scanBg}}; box-shadow: 0 0 28px {{scanGlow}}">
+      <div aria-hidden="true" style="position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(173,216,230,0.28)"></div>
+      <div class="tm-line" aria-hidden="true" style="position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, rgba(34,211,238,0), {{accent}}, rgba(34,211,238,0)); opacity: 0.7"></div>
+      <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 700">{{pctText}}</span>
+        <span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: {{statusColor}}">{{statusShort}}</span>
+      </div>
+    </div>
+    <div style="width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden">
+      <div style="height: 100%; border-radius: 999px; width: {{pctText}}; background: {{barColor}}"></div>
+    </div>
+    <div style="font-size: 13px; color: {{statusColor}}; text-align: center">{{statusText}}</div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <button class="tm-btn" type="button" aria-pressed="{{waveOnStr}}" onClick="{{ toggleWave }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 132px; border-radius: 18px; border: 1px solid {{waveBorder}}; background: {{waveBg}}; color: #e6f6ff; font-family: Inter, sans-serif; box-shadow: {{waveShadow}}">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.12em">SERVER ON</span>
+      <span aria-hidden="true" style="display: flex; align-items: center; gap: 4px; height: 34px">
+        <sc-for list="{{ waves }}" as="w" hint-placeholder-count="5">
+          <span class="{{w.cls}}" style="display: block; width: 5px; height: 34px; border-radius: 6px; background: {{accent}}; animation-delay: {{w.delay}}"></span>
+        </sc-for>
+      </span>
+      <span style="font-size: 12px; color: {{waveColor}}">{{waveState}}</span>
+    </button>
+    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 132px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03)">
+      <button class="tm-knob" type="button" aria-label="Tombol level, {{level}} peratus. Seret atau guna anak panah." onPointerDown="{{ knobDown }}" onPointerMove="{{ knobMove }}" onPointerUp="{{ knobUp }}" onPointerCancel="{{ knobUp }}" onKeyDown="{{ knobKey }}" onKeyUp="{{ knobKeyUp }}" style="position: relative; width: 84px; height: 84px; border-radius: 50%; padding: 0; border: 1px solid rgba(34,211,238,0.25); background: radial-gradient(circle, rgba(34,211,238,0.14), rgba(34,211,238,0.03)); box-shadow: inset 0 0 20px rgba(34,211,238,0.25)">
+        <span aria-hidden="true" style="position: absolute; left: 39px; top: 8px; width: 6px; height: 34px; border-radius: 4px; background: {{accent}}; transform-origin: 3px 34px; transform: rotate({{knobAngle}})"></span>
+        <span aria-hidden="true" style="position: absolute; left: 33px; top: 33px; width: 18px; height: 18px; border-radius: 50%; background: {{lightColor}}; box-shadow: 0 0 14px {{lightColor}}"></span>
+      </button>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700">LEVEL {{level}}%</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: rgba(0,10,16,0.65); border: 1px solid rgba(255,255,255,0.08)">
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.14em; color: #9fc3d1">SERVER ACCESS TERMINAL</div>
+    <div style="display: flex; flex-direction: column; gap: 3px; height: 72px; overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.35">
+      <sc-for list="{{ log }}" as="l" hint-placeholder-count="4">
+        <div style="color: {{l.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.text}}</div>
+      </sc-for>
+    </div>
+    <label for="tmCmd" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Arahan</label>
+    <input id="tmCmd" class="tm-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Taip arahan…  (cth. get me in to server)" value="{{cmd}}" disabled="{{inputDisabled}}" onInput="{{ onCmd }}" onKeyDown="{{ onCmdKey }}" style="height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #0e1a2a; color: #e6f6ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; outline: none">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <button class="tm-btn" type="button" onClick="{{ send }}" style="min-height: 44px; border-radius: 10px; border: 0; background: {{accent}}; color: #021018; font-family: Inter, sans-serif; font-size: 13px; font-weight: 700">Hantar</button>
+      <button class="tm-btn" type="button" onClick="{{ preview }}" style="min-height: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #0e1a2a; color: #e6f6ff; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">Contoh</button>
+      <button class="tm-btn" type="button" onClick="{{ reset }}" style="min-height: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #0e1a2a; color: #e6f6ff; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">Reset</button>
+    </div>
+  </div>
+</div>
+</template>
+<script src="./dc-mini.js"></script>
+<script>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { phase: 'idle', pct: 0, cmd: '', wave: false, waveLoad: 0, waveLoading: false, level: 0, log: [{ t: '> RII terminal ready. Type "help".', c: '#9fc3d1' }] };
+    this.raf = 0; this.drag = false; this.lastZone = 'min'; this.welcomed = false; this.justWelcomed = false; this.waveT = null; this.waveTok = 0; this.lastStage = 0;
+  }
+  componentWillUnmount() { this.waveTok++; clearInterval(this.waveT); cancelAnimationFrame(this.raf); try { speechSynthesis.cancel(); } catch (e) {} }
+  welcome() {
+    this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
+    this.speak('Welcome, sir. This is the R I I Server Access Terminal, Model 2. To connect, type the command, get me in to server, and tap Send, or simply tap Example. Tap Server On to activate the server, and turn the level knob to choose your level. Type help at any time to hear all commands.', true);
+  }
+  speak(t, force) {
+    if (this.props.voice === false) return;
+    if (this.justWelcomed && !force) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+      const best = vs.find(v => /male|daniel|ryan|guy|george/i.test(v.name) && /natural|neural|google|online/i.test(v.name)) || vs.find(v => /natural|neural|google/i.test(v.name)) || vs[0];
+      if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
+      u.rate = 0.92; u.pitch = 0.9; speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  ping() {
+    try {
+      if (!this.ac) { const AC = window.AudioContext || window.webkitAudioContext; this.ac = new AC(); }
+      if (this.ac.state === 'suspended') this.ac.resume();
+      [660, 990].forEach((f, i) => {
+        const o = this.ac.createOscillator(), g = this.ac.createGain(), t = this.ac.currentTime + i * 0.15;
+        o.frequency.value = f; g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3);
+        o.connect(g).connect(this.ac.destination); o.start(t); o.stop(t + 0.32);
+      });
+    } catch (e) {}
+  }
+  addLog(t, c) { this.setState(s => ({ log: s.log.concat({ t, c: c || '#cfe9f3' }).slice(-4) })); }
+  connect() {
+    if (this.state.phase === 'loading') { this.speak('Connection already in progress. Please stand by.'); return; }
+    if (this.state.phase === 'granted') { this.speak('You are already connected to the main server.'); return; }
+    this.lastStage = 0;
+    this.setState({ phase: 'loading', pct: 0 });
+    this.addLog('> Connecting to RII Main Server…', '#67e8f9');
+    this.speak('Connecting to the main server. Please stand by.');
+    const start = performance.now(), total = (this.props.connectSeconds ?? 20) * 1000;
+    const tick = now => {
+      const p = Math.min(100, (now - start) / total * 100);
+      this.setState({ pct: p });
+      const st = p >= 75 ? 3 : p >= 50 ? 2 : p >= 25 ? 1 : 0;
+      if (st > this.lastStage && p < 100) {
+        this.lastStage = st;
+        const msg = ['', 'Twenty five percent. Verifying identity.', 'Fifty percent. Establishing a secure link.', 'Seventy five percent. Synchronising data.'][st];
+        this.addLog('> ' + msg, '#9fc3d1'); this.speak(msg);
+      }
+      if (p < 100) this.raf = requestAnimationFrame(tick);
+      else {
+        this.setState({ phase: 'granted' });
+        this.addLog('> ACCESS GRANTED. Connected.', '#34d399');
+        this.ping(); this.speak('Access granted. You are now connected to the main server.');
+      }
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  run(raw) {
+    const cmd = String(raw || '').trim().toLowerCase();
+    if (!cmd) { this.speak('Please type a command first, sir.'); return; }
+    this.addLog('$ ' + cmd, '#e6f6ff');
+    this.setState({ cmd: '' });
+    if (cmd === 'get me in to server' || cmd === 'get me into server' || cmd === 'masuk server') return this.connect();
+    if (cmd === 'help') { this.speak('Available commands are: get me in to server, status, logout, and help.'); return this.addLog('> get me in to server · status · logout · help', '#9fc3d1'); }
+    if (cmd === 'status') { const st = this.state.phase === 'granted' ? 'Connected' : this.state.phase === 'loading' ? 'Connecting ' + Math.round(this.state.pct) + '%' : 'Offline'; this.speak('Status: ' + st + '. Server ' + (this.state.wave ? 'on' : 'off') + '. Level ' + this.state.level + ' percent.'); return this.addLog('> ' + st + ' · level ' + this.state.level + '%', '#9fc3d1'); }
+    if (cmd === 'logout') { this.reset(); this.speak('Logged out. See you soon, sir.'); return; }
+    this.addLog('> Unknown command. Type "help".', '#f6a5a0');
+    this.speak('Unknown command. Type help to hear the available commands.');
+  }
+  reset() {
+    cancelAnimationFrame(this.raf);
+    this.setState({ phase: 'idle', pct: 0, cmd: '', log: [{ t: '> Session reset. Type "help".', c: '#9fc3d1' }] });
+  }
+  setLevel(lv) {
+    lv = Math.max(0, Math.min(100, Math.round(lv)));
+    this.setState({ level: lv });
+    const zone = lv <= 5 ? 'min' : lv >= 95 ? 'max' : lv >= 45 && lv <= 55 ? 'mid' : 'other';
+    if (zone !== this.lastZone && zone !== 'other') {
+      this.lastZone = zone;
+      this.speak({ min: 'Minimum level. Everything is calm and steady.', mid: 'Balanced mode. The system is stable.', max: 'Maximum level reached. You may lower it to a comfortable setting.' }[zone]);
+    } else if (zone === 'other') this.lastZone = 'other';
+  }
+  angleFrom(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    let a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90;
+    if (a > 180) a -= 360;
+    return Math.max(-135, Math.min(135, a));
+  }
+  renderVals() {
+    const s = this.state, accent = this.props.accent ?? '#22d3ee', ph = s.phase;
+    const pill = { idle: ['OFFLINE', '#9fc3d1'], loading: ['MENYAMBUNG', '#f6d68c'], granted: ['ONLINE', '#34d399'] }[ph];
+    const lv = s.level;
+    return {
+      accent, pillText: s.waveLoading ? 'MEMUATKAN' : pill[0], pillColor: s.waveLoading ? '#f6d68c' : pill[1],
+      pctText: Math.floor(s.pct) + '%',
+      statusShort: ph === 'granted' ? 'Granted' : ph === 'loading' ? 'Linking' : 'Standby',
+      statusText: ph === 'granted' ? 'Access Granted — Connected to Main Server' : ph === 'loading' ? 'Connecting to RII Main Server…' : 'Awaiting command…',
+      statusColor: ph === 'granted' ? '#34d399' : '#8ffaff',
+      scanBg: ph === 'granted' ? 'rgba(52,211,153,0.16)' : 'rgba(34,211,238,0.08)',
+      scanGlow: ph === 'granted' ? 'rgba(52,211,153,0.55)' : 'rgba(34,211,238,0.40)',
+      barColor: ph === 'granted' ? '#34d399' : accent,
+      waveOnStr: s.wave ? 'true' : 'false',
+      waveBorder: s.wave ? accent : 'rgba(255,255,255,0.12)', waveBg: s.wave ? 'rgba(34,211,238,0.10)' : 'rgba(255,255,255,0.03)',
+      waveShadow: s.wave ? '0 0 26px rgba(34,211,238,0.55)' : 'none',
+      waveState: s.waveLoading ? 'Loading ' + Math.round(s.waveLoad * 100) + '%' : s.wave ? 'Aktif' : 'Sentuh untuk hidupkan', waveColor: s.waveLoading ? '#f6d68c' : s.wave ? '#a7f3d0' : '#8fb3c1',
+      waves: [0, 1, 2, 3, 4].map(i => ({ cls: s.wave || s.waveLoading ? 'tm-wave' : 'tm-wave-off', delay: (i * 0.1) + 's' })),
+      level: lv, knobAngle: (-135 + lv * 2.7) + 'deg',
+      lightColor: lv < 40 ? 'rgba(34,211,238,0.6)' : lv < 80 ? 'rgba(52,211,153,0.85)' : 'rgba(246,214,140,0.95)',
+      log: s.log.map(l => ({ text: l.t, color: l.c })),
+      cmd: s.cmd, inputDisabled: ph === 'loading',
+      onCmd: e => this.setState({ cmd: e.target.value }),
+      onCmdKey: e => { if (e.key === 'Enter') this.run(e.target.value); },
+      send: () => this.run(this.state.cmd),
+      preview: () => { this.setState({ cmd: 'get me in to server' }); this.run('get me in to server'); },
+      reset: () => { this.reset(); this.speak('Terminal reset. Awaiting command.'); },
+      toggleWave: () => {
+        if (this.state.waveLoading) return this.speak('Please wait, the server is loading.');
+        if (this.state.wave) { this.setState({ wave: false }); this.addLog('> Server off.', '#9fc3d1'); return this.speak('Server off.'); }
+        const tok = ++this.waveTok, t0 = Date.now(), ms = (this.props.loadSeconds ?? 3) * 1000;
+        this.setState({ waveLoading: true, waveLoad: 0 }); this.speak('Starting server. Please stand by.');
+        clearInterval(this.waveT);
+        this.waveT = setInterval(() => {
+          if (tok !== this.waveTok) return clearInterval(this.waveT);
+          const p = Math.min(1, (Date.now() - t0) / ms); this.setState({ waveLoad: p });
+          if (p < 1) return;
+          clearInterval(this.waveT); this.setState({ waveLoading: false, wave: true }); this.ping();
+          this.addLog('> Server ON.', '#34d399'); this.speak('Server on. Please sit comfortably, and breathe calmly. Thank you.');
+        }, 50);
+      },
+      knobDown: e => { this.drag = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} this.setLevel((this.angleFrom(e) + 135) / 2.7); },
+      knobMove: e => { if (this.drag) this.setLevel((this.angleFrom(e) + 135) / 2.7); },
+      knobUp: () => { if (this.drag) { this.drag = false; if (this.lastZone === 'other') this.speak('Level ' + this.state.level + ' percent.'); } },
+      knobKeyUp: e => { if (/^Arrow/.test(e.key) && this.lastZone === 'other') this.speak('Level ' + this.state.level + ' percent.'); },
+      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      knobKey: e => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); this.setLevel(this.state.level + 5); }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); this.setLevel(this.state.level - 5); }
+      }
+    };
+  }
+}
+
+DCMini.mount(Component);
+</script>
+</body>
+</html>
