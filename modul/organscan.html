@@ -115,7 +115,9 @@ class Component extends DCLogic {
       { id: 'tulang', label: 'TULANG & SENDI', short: 'Tulang & Sendi', en: 'Bones and joints', icon: './organ/tulang.jpg', x: 50, y: 50, w: 160, h: 470, round: false, y0: 0, y1: 100 }
     ];
     this.W = 172; this.H = 484;
-    this.GLB = './organ/organ_scan_figure.glb';   // objek 3D dari gambar (Blender)
+    this.GLB = './organ/organ_scan_4sisi.glb';   // objek 3D dari 4 pandangan (Blender)
+    this.ATLAS = './organ/atlas4.jpg';  // tekstur Depan | Kiri | Kanan | Belakang
+    this.ATLAS_META = {"depan": [0, 203.0, 1312, 756.0], "kiri": [400, 175.0, 1318, 756.0], "kanan": [730, 142.0, 1318, 756.0], "belakang": [1052, 182.0, 1318, 756.0], "size": [1404, 1320]};
     this.state = { phase: 'idle', cur: null, load: 0, done: {}, readNo: 0, voiceOn: true };
     this.tok = 0; this.timer = null; this.welcomed = false; this.justWelcomed = false;
   }
@@ -144,13 +146,18 @@ class Component extends DCLogic {
     let gl = null;
     try { gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false }); } catch (e) {}
     if (!gl) return null;
-    const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 t;uniform mat4 M;uniform mat4 VP;varying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;' +
-      'void main(){vec4 w=M*vec4(p,1.0);vW=w.xyz;vN=mat3(M)*n;vT=t;vF=n.z;gl_Position=VP*w;}';
-    const FS = 'precision mediump float;varying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;uniform sampler2D tex;uniform vec4 hl;uniform float hlOn;' +
+    const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 t;uniform mat4 M;uniform mat4 VP;varying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;varying vec3 vMP;varying vec3 vMN;' +
+      'void main(){vec4 w=M*vec4(p,1.0);vW=w.xyz;vN=mat3(M)*n;vT=t;vF=n.z;vMP=p;vMN=n;gl_Position=VP*w;}';
+    const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;varying vec3 vMP;varying vec3 vMN;uniform sampler2D tex;uniform vec4 hl;uniform float hlOn;' +
+      'uniform vec2 atl;uniform vec4 vD;uniform vec4 vK;uniform vec4 vR;uniform vec4 vB;' +
+      'vec3 pj(vec4 q,float u){return texture2D(tex,vec2((q.x+q.y+u*q.w)/atl.x,(q.z-vMP.y*q.w)/atl.y)).rgb;}' +
       'uniform vec3 C;uniform float A;uniform float mode;uniform float glow;uniform float scanY;uniform float T;uniform vec3 eye;' +
       'void main(){vec3 N=normalize(vN);vec3 V=normalize(eye-vW);float d=abs(dot(N,V));float fr=pow(1.0-d,2.0);' +
       'float band=scanY>-1.0?exp(-pow((vW.y-scanY)*18.0,2.0))*(mode<0.5?0.35:0.5):0.0;vec3 col;float a;' +
-      'if(mode>1.5){vec3 tc=texture2D(tex,vT).rgb;float fb=smoothstep(-0.25,0.25,vF);' +
+      'if(mode>2.5){vec3 Nm=normalize(vMN);vec4 wt=vec4(pow(max(Nm.z,0.0),3.0),pow(max(-Nm.x,0.0),3.0),pow(max(Nm.x,0.0),3.0),pow(max(-Nm.z,0.0),3.0));wt/=(wt.x+wt.y+wt.z+wt.w+1e-4);' +
+      'col=pj(vD,vMP.x)*wt.x+pj(vK,vMP.z)*wt.y+pj(vR,-vMP.z)*wt.z+pj(vB,-vMP.x)*wt.w;col=col*1.05+vec3(0.25,0.65,1.0)*pow(fr,1.6)*0.55;a=1.0;' +
+      'if(hlOn>0.5){float dd=length((vMP.xy-hl.xy)/hl.zw);float pu=0.55+0.45*sin(T*8.0);col+=vec3(1.0,0.78,0.35)*(1.0-smoothstep(0.55,1.0,dd))*0.45*pu+vec3(1.0,0.85,0.45)*exp(-pow((dd-1.0)*9.0,2.0))*0.9*pu;}}' +
+      'else if(mode>1.5){vec3 tc=texture2D(tex,vT).rgb;float fb=smoothstep(-0.25,0.25,vF);' +
       'vec3 back=tc*0.35+vec3(0.12,0.45,0.85)*(0.25+0.9*fr);col=mix(back,tc*(0.92+0.25*fr)+vec3(0.3,0.7,1.0)*fr*0.35,fb);a=1.0;' +
       'if(hlOn>0.5){float dd=length((vT-hl.xy)/hl.zw);float pu=0.55+0.45*sin(T*8.0);col+=vec3(1.0,0.78,0.35)*(1.0-smoothstep(0.55,1.0,dd))*0.45*pu*fb+vec3(1.0,0.85,0.45)*exp(-pow((dd-1.0)*9.0,2.0))*0.9*pu*fb;}}' +
       'else if(mode<0.5){vec3 L=normalize(vec3(0.4,0.8,1.0));float df=abs(dot(N,L));' +
@@ -162,7 +169,7 @@ class Component extends DCLogic {
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
     gl.useProgram(pr);
-    const U = {}; ['M', 'VP', 'C', 'A', 'mode', 'glow', 'scanY', 'T', 'eye', 'tex', 'hl', 'hlOn'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+    const U = {}; ['M', 'VP', 'C', 'A', 'mode', 'glow', 'scanY', 'T', 'eye', 'tex', 'hl', 'hlOn', 'atl', 'vD', 'vK', 'vR', 'vB'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
     const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n'), aT = gl.getAttribLocation(pr, 't');
 
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -303,6 +310,24 @@ class Component extends DCLogic {
         }
         parts[nd.name] = list;
       }
+      if (parts.figure4 && parts.figure4.length) {
+        const img = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = this.ATLAS; });
+        if (!img) return;
+        const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        R.fig4 = { meshes: parts.figure4, tex: tx };
+        const So = 1.70 / 1490;   // kedudukan organ (dari peratus rajah lama) dalam meter
+        this.ORGANS.forEach(o => {
+          const cx = (o.x / 100 * 522 - 261) * So, cy = (1505 - (o.y / 100 * 1468 + 40)) * So;
+          const rx = o.w / 172 * 522 / 2 * So, ry = o.h / 484 * 1468 / 2 * So;
+          o.hl = [cx, cy, rx, ry]; o.wy0 = cy - ry; o.wy1 = cy + ry;
+        });
+        const tl = this.ORGANS.find(o => o.id === 'tulang'); tl.wy0 = 0; tl.wy1 = 1.71; tl.hl = null;
+        this.setState({ model: 'empat-sisi' });
+        return;
+      }
       if (parts.figure && parts.figure.length && parts.figure[0].tex) {
         // objek dari gambar: kedudukan organ diambil dari peratus papan (rajah 172x484, gambar dipotong dari y=40)
         R.figure = parts.figure;   // objek 3D dari gambar; kedudukan organ dari peratus rajah
@@ -338,7 +363,7 @@ class Component extends DCLogic {
     const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; };
     const tr = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
     const sc = k => [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1];
-    const a = (this.ang + (R.figure ? 180 : 0)) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+    const a = (this.ang + (R.figure && !R.fig4 ? 180 : 0)) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
     const rot = [c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, 0, 0, 0, 1];
     const asp = R.cv.width / R.cv.height, f = 1 / Math.tan(16 * Math.PI / 180), nr = 0.1, fr = 20;
     const P = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0];
@@ -358,6 +383,20 @@ class Component extends DCLogic {
       gl.bindBuffer(gl.ARRAY_BUFFER, m.nb); gl.enableVertexAttribArray(R.aN); gl.vertexAttribPointer(R.aN, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.drawElements(gl.TRIANGLES, m.count, m.type, 0);
     };
+    if (R.fig4) {
+      const o = scanning && s.cur !== null ? this.ORGANS[s.cur] : null;
+      gl.uniform1f(U.scanY, o ? o.wy0 + (o.wy1 - o.wy0) * (1 - s.load) : ((T * 0.22) % 1) * 1.95 - 0.08);
+      gl.uniform1f(U.hlOn, o && o.hl ? 1 : 0); if (o && o.hl) gl.uniform4fv(U.hl, o.hl);
+      const A4 = this.ATLAS_META;
+      gl.uniform2f(U.atl, A4.size[0], A4.size[1]);
+      gl.uniform4fv(U.vD, A4.depan); gl.uniform4fv(U.vK, A4.kiri); gl.uniform4fv(U.vR, A4.kanan); gl.uniform4fv(U.vB, A4.belakang);
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(U.mode, 3); gl.uniform1f(U.glow, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.fig4.tex); gl.uniform1i(U.tex, 0);
+      if (R.aT >= 0) { gl.disableVertexAttribArray(R.aT); gl.vertexAttrib2f(R.aT, 0, 0); }
+      for (const m of R.fig4.meshes) draw(m, rot);
+      gl.enable(gl.BLEND);
+      return;
+    }
     if (R.figure) {
       const o = scanning && s.cur !== null ? this.ORGANS[s.cur] : null;
       gl.uniform1f(U.scanY, o ? o.wy0 + (o.wy1 - o.wy0) * (1 - s.load) : ((T * 0.22) % 1) * 1.95 - 0.08);
