@@ -62,7 +62,7 @@ input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
       <sc-for list="{{ modules }}" as="m" hint-placeholder-count="6">
         <button class="bc-btn" type="button" aria-pressed="{{m.pressed}}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 1px solid {{m.border}}; background: {{m.bg}}; color: {{m.fg}}; font-family: Inter, sans-serif; text-align: left; box-shadow: {{m.shadow}}">
-          <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em">{{m.label}}</span>
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.15">{{m.label}}</span>
           <span style="font-size: 10.5px; opacity: 0.8">{{m.sub}}</span>
         </button>
       </sc-for>
@@ -150,12 +150,12 @@ class Component extends DCLogic {
       { title: 'zikil kulub', len: 88, url: './zikir/zikil_kulub.mp3' }
     ];
     this.MODS = [
-      { id: 'calm', label: 'TENANG', sub: '174 Hz', f: 174, d: 4, say: 'Calm mode activated. Breathe slowly, and let your shoulders relax.' },
-      { id: 'focus', label: 'FOKUS', sub: '220 Hz', f: 220, d: 10, say: 'Focus mode activated. One task at a time.' },
-      { id: 'sleep', label: 'TIDUR', sub: '110 Hz', f: 110, d: 3, say: 'Sleep mode activated. Close your eyes, and rest well tonight.' },
-      { id: 'energy', label: 'TENAGA', sub: '330 Hz', f: 330, d: 6, say: 'Energy mode activated. Stand up, stretch, and drink some water.' },
-      { id: 'grateful', label: 'SYUKUR', sub: '264 Hz', f: 264, d: 4, say: 'Gratitude mode. Think of three blessings you have today. Alhamdulillah.' },
-      { id: 'breath', label: 'NAFAS', sub: '6 nafas/min', f: 196, d: 2, lfo: 0.1, say: 'Breathing mode. Breathe in as the sound rises, and breathe out as it falls.' }
+      { id: 'calm', label: 'RELAXATION RESPONSE', short: 'RELAXATION', sub: '174 Hz', f: 174, d: 4, say: 'Relaxation response activated. Breathe slowly, and let your shoulders relax.' },
+      { id: 'focus', label: 'SUSTAINED ATTENTION', short: 'ATTENTION', sub: '220 Hz', f: 220, d: 10, say: 'Sustained attention activated. One task at a time.' },
+      { id: 'sleep', label: 'SLEEP ONSET', short: 'SLEEP ONSET', sub: '110 Hz', f: 110, d: 3, say: 'Sleep onset activated. Close your eyes, and rest well tonight.' },
+      { id: 'energy', label: 'AROUSAL', short: 'AROUSAL', sub: '330 Hz', f: 330, d: 6, say: 'Arousal activated. Stand up, stretch, and drink some water.' },
+      { id: 'grateful', label: 'POSITIVE AFFECT', short: 'POSITIVE AFFECT', sub: '264 Hz', f: 264, d: 4, say: 'Positive affect activated. Think of three blessings you have today. Alhamdulillah.' },
+      { id: 'breath', label: 'RESONANCE BREATHING', short: 'RESONANCE', sub: '6 nafas/min', f: 196, d: 2, lfo: 0.1, say: 'Resonance breathing activated. Breathe in as the sound rises, and breathe out as it falls.' }
     ];
     this.state = { sync: 0, s1: true, s2: false, active: null, level: 70, cur: null, playing: false, pos: 0, dur: 0, repeat: 'all', shuffle: false, loading: null, loadPct: 0 };
     this.ac = null; this.nodes = null; this.pulseT = null; this.syncT = null; this.au = null; this.history = [];
@@ -224,7 +224,7 @@ class Component extends DCLogic {
   }
   welcome() {
     this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Calm or Focus, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. Use the volume slider to adjust the sound. These are relaxation sounds, not medical treatment.', true);
+    this.say('Welcome, sir. This is R I I BioControl, Model 2. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. Use the volume slider to adjust the sound. These are relaxation sounds, not medical treatment.', true);
   }
   say(t, force) {
     return new Promise(res => {
@@ -309,7 +309,7 @@ class Component extends DCLogic {
   }
   pick(m) {
     if (this.state.loading) return this.speak('Please wait, loading in progress.');
-    if (this.state.active === m.id) { this.stopTone(); this.setState({ active: null }); this.speak(m.label.toLowerCase() + ' mode off.'); return; }
+    if (this.state.active === m.id) { this.stopTone(); this.setState({ active: null }); this.speak(m.label.toLowerCase() + ' off.'); return; }
     this.ctx(); this.speak('Command accepted. Loading ' + m.label.toLowerCase() + ' module. Please stand by.');
     this.load(m.id, this.props.loadSeconds ?? 3, () => { this.startTone(m); this.setState({ active: m.id }); this.speak(m.say); });
   }
@@ -330,7 +330,7 @@ class Component extends DCLogic {
     const dur = s.dur || (cur ? cur.len : 0);
     return {
       accent,
-      pillText: s.loading ? 'MEMUATKAN ' + lp : s.playing ? 'MEMAINKAN' : act ? 'MOD ' + act.label : ready ? 'SEDIA' : 'MENYAMBUNG',
+      pillText: s.loading ? 'MEMUATKAN ' + lp : s.playing ? 'MEMAINKAN' : act ? 'MOD ' + act.short : ready ? 'SEDIA' : 'MENYAMBUNG',
       pillColor: s.loading ? '#f6d68c' : s.playing || act ? '#34d399' : ready ? accent : '#f6d68c',
       syncText: ready ? 'Bersambung ke server utama' : 'Menyambung ke server utama…', syncColor: ready ? '#a7f3d0' : '#cfe9f3',
       syncPct: Math.round(s.sync) + '%', syncBar: ready ? '#34d399' : accent,
