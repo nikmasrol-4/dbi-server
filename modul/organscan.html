@@ -146,16 +146,16 @@ class Component extends DCLogic {
     let gl = null;
     try { gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false }); } catch (e) {}
     if (!gl) return null;
-    const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 t;uniform mat4 M;uniform mat4 VP;varying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;varying vec3 vMP;varying vec3 vMN;' +
-      'void main(){vec4 w=M*vec4(p,1.0);vW=w.xyz;vN=mat3(M)*n;vT=t;vF=n.z;vMP=p;vMN=n;gl_Position=VP*w;}';
-    const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;varying vec3 vMP;varying vec3 vMN;uniform sampler2D tex;uniform vec4 hl;uniform float hlOn;' +
+    const VS = 'attribute vec3 p;attribute vec3 n;attribute vec2 t;attribute vec4 vw;varying vec4 vV;uniform mat4 M;uniform mat4 VP;varying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;varying vec3 vMP;varying vec3 vMN;' +
+      'void main(){vec4 w=M*vec4(p,1.0);vW=w.xyz;vN=mat3(M)*n;vT=t;vF=n.z;vMP=p;vMN=n;vV=vw;gl_Position=VP*w;}';
+    const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vN;varying vec3 vW;varying vec2 vT;varying float vF;varying vec3 vMP;varying vec3 vMN;varying vec4 vV;uniform sampler2D tex;uniform vec4 hl;uniform float hlOn;' +
       'uniform vec2 atl;uniform vec4 vD;uniform vec4 vK;uniform vec4 vR;uniform vec4 vB;' +
       'vec3 pj(vec4 q,float u){return texture2D(tex,vec2((q.x+q.y+u*q.w)/atl.x,(q.z-vMP.y*q.w)/atl.y)).rgb;}' +
       'uniform vec3 C;uniform float A;uniform float mode;uniform float glow;uniform float scanY;uniform float T;uniform vec3 eye;' +
       'void main(){vec3 N=normalize(vN);vec3 V=normalize(eye-vW);float d=abs(dot(N,V));float fr=pow(1.0-d,2.0);' +
       'float band=scanY>-1.0?exp(-pow((vW.y-scanY)*18.0,2.0))*(mode<0.5?0.35:0.5):0.0;vec3 col;float a;' +
-      'if(mode>2.5){vec3 Nm=normalize(vMN);vec4 wt=vec4(pow(max(Nm.z,0.0),3.0),pow(max(-Nm.x,0.0),3.0),pow(max(Nm.x,0.0),3.0),pow(max(-Nm.z,0.0),3.0));wt/=(wt.x+wt.y+wt.z+wt.w+1e-4);' +
-      'col=pj(vD,vMP.x)*wt.x+pj(vK,vMP.z)*wt.y+pj(vR,-vMP.z)*wt.z+pj(vB,-vMP.x)*wt.w;col=col*1.05+vec3(0.25,0.65,1.0)*pow(fr,1.6)*0.55;a=1.0;' +
+      'if(mode>2.5){vec3 Nm=normalize(vMN);vec4 wt=vec4(pow(max(Nm.z,0.0),3.0),pow(max(-Nm.x,0.0),3.0),pow(max(Nm.x,0.0),3.0),pow(max(-Nm.z,0.0),3.0));wt/=(wt.x+wt.y+wt.z+wt.w+1e-4);float sm=vV.x+vV.y+vV.z+vV.w;if(sm>0.5){wt=vV/sm;}' +
+      'col=pj(vD,vMP.x)*wt.x+pj(vK,vMP.z)*wt.y+pj(vR,-vMP.z)*wt.z+pj(vB,-vMP.x)*wt.w;vec3 L2=normalize(vec3(0.3,0.6,1.0));col=mix(col,vec3(0.80,0.47,0.44)*(0.55+0.45*abs(dot(N,L2))),clamp(sm-1.0,0.0,1.0));col=col*1.04+vec3(0.25,0.65,1.0)*pow(fr,3.0)*0.18;a=1.0;' +
       'if(hlOn>0.5){float dd=length((vMP.xy-hl.xy)/hl.zw);float pu=0.55+0.45*sin(T*8.0);col+=vec3(1.0,0.78,0.35)*(1.0-smoothstep(0.55,1.0,dd))*0.45*pu+vec3(1.0,0.85,0.45)*exp(-pow((dd-1.0)*9.0,2.0))*0.9*pu;}}' +
       'else if(mode>1.5){vec3 tc=texture2D(tex,vT).rgb;float fb=smoothstep(-0.25,0.25,vF);' +
       'vec3 back=tc*0.35+vec3(0.12,0.45,0.85)*(0.25+0.9*fr);col=mix(back,tc*(0.92+0.25*fr)+vec3(0.3,0.7,1.0)*fr*0.35,fb);a=1.0;' +
@@ -163,14 +163,14 @@ class Component extends DCLogic {
       'else if(mode<0.5){vec3 L=normalize(vec3(0.4,0.8,1.0));float df=abs(dot(N,L));' +
       'col=C*(0.38+0.75*df)+vec3(1.0)*pow(fr,1.5)*0.35+C*glow*0.9+vec3(1.0,0.85,0.5)*glow*0.25;a=A;}' +
       'else{float ln=0.5+0.5*sin(vW.y*260.0-T*3.0);col=C*(0.16+1.9*fr)+C*0.12*ln+vec3(0.6,0.9,1.0)*glow*0.6;a=A*(0.16+1.0*fr);}' +
-      'col+=vec3(0.45,0.9,1.0)*band;a=min(1.0,a+band*0.4);gl_FragColor=vec4(col,a);}';
+      'col+=vec3(0.45,0.9,1.0)*band*(mode>2.5?0.45:1.0);a=min(1.0,a+band*0.4);gl_FragColor=vec4(col,a);}';
     const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
     gl.useProgram(pr);
     const U = {}; ['M', 'VP', 'C', 'A', 'mode', 'glow', 'scanY', 'T', 'eye', 'tex', 'hl', 'hlOn', 'atl', 'vD', 'vK', 'vR', 'vB'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
-    const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n'), aT = gl.getAttribLocation(pr, 't');
+    const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n'), aT = gl.getAttribLocation(pr, 't'), aW = gl.getAttribLocation(pr, 'vw');
 
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -254,7 +254,7 @@ class Component extends DCLogic {
     for (const k in G) { const g = G[k]; g.y0 = Math.min(...g.meshes.map(m => m.y0)); g.y1 = Math.max(...g.meshes.map(m => m.y1)); }
     G.tulang.y0 = 0; G.tulang.y1 = 1.75;
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
-    return { gl, U, aP, aN, aT, G, shell, cv, mk };
+    return { gl, U, aP, aN, aT, aW, G, shell, cv, mk };
   }
   // Muat model 3D yang dieksport dari Blender (GLB)
   async loadGLB(url) {
@@ -298,6 +298,7 @@ class Component extends DCLogic {
             const w = rot(N[k], N[k + 1], N[k + 2]); N[k] = w[0]; N[k + 1] = w[1]; N[k + 2] = w[2];
           }
           const mm = R.mk(P, N, I); mm.Pc = P; mm.Nc = N;
+          if (pr.attributes._VIS != null) { const Wv = acc(pr.attributes._VIS); mm.wb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, mm.wb); gl.bufferData(gl.ARRAY_BUFFER, Wv, gl.STATIC_DRAW); }
           if (UV && texImg) {
             mm.tb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, mm.tb); gl.bufferData(gl.ARRAY_BUFFER, UV, gl.STATIC_DRAW);
             mm.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mm.tex);
@@ -379,6 +380,8 @@ class Component extends DCLogic {
       if (m.tb) { gl.bindBuffer(gl.ARRAY_BUFFER, m.tb); gl.enableVertexAttribArray(R.aT); gl.vertexAttribPointer(R.aT, 2, gl.FLOAT, false, 0, 0);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(U.tex, 0); }
       else if (R.aT >= 0) { gl.disableVertexAttribArray(R.aT); gl.vertexAttrib2f(R.aT, 0, 0); }
+      if (R.aW >= 0) { if (m.wb) { gl.bindBuffer(gl.ARRAY_BUFFER, m.wb); gl.enableVertexAttribArray(R.aW); gl.vertexAttribPointer(R.aW, 4, gl.FLOAT, false, 0, 0); }
+        else { gl.disableVertexAttribArray(R.aW); gl.vertexAttrib4f(R.aW, 0, 0, 0, 0); } }
       gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.enableVertexAttribArray(R.aP); gl.vertexAttribPointer(R.aP, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, m.nb); gl.enableVertexAttribArray(R.aN); gl.vertexAttribPointer(R.aN, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.drawElements(gl.TRIANGLES, m.count, m.type, 0);
