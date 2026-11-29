@@ -74,7 +74,7 @@ a{color:#7fe3f5}a:hover{color:#bff3fb}
 
    <div style="position: absolute; left: 18px; right: 18px; top: 30px; height: 604px; border-radius: 22px; background: #000; overflow: hidden; padding: 7px; box-sizing: border-box; box-shadow: 0 0 0 2px #1b1d20, 0 0 0 3px rgba(34,211,238,0.25)">
     <div class="scr {{scrCls}}" style="position: relative; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; background: radial-gradient(360px 300px at 50% 20%, #0d2636 0%, #07132a 60%, #03070d 100%); display: flex; flex-direction: column; box-sizing: border-box">
-     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em">RII</div></sc-if>
+     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em"><span>RII</span><span style="font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.02em; color: #6b7d86">Tekan butang ⏻ di bawah untuk hidupkan</span></div></sc-if>
      <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 14px 2px; font-size: 11px; font-weight: 700"><span>{{clock}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: #7fd4ff">RII · BIOSCAN</span></div>
      <div class="scr-scroll" style="flex: 1 1 auto; min-height: 0; overflow-y: auto">
       <div style="width: 100%; min-height: 1080px; box-sizing: border-box; padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 12px;  position: relative; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 420px at 50% 28%, #0d2636 0%, #071320 55%, #03070d 100%)">
@@ -233,7 +233,7 @@ class Component extends DCLogic {
   power() {
     if (this.state.off) {   // hidup: tombol keluar, skrin menyala
       this.setState({ off: false });
-      this.speak('BioScan on. Welcome back, sir.');
+      if (!this.welcomed) setTimeout(() => this.welcome(), 0); else this.speak('BioScan on. Welcome back, sir.');
     } else {                // mati: hentikan imbasan, skrin padam, tombol masuk ke dalam
       this.anTok++; clearInterval(this.anT);
       try { speechSynthesis.cancel(); } catch (e) {}
@@ -242,7 +242,7 @@ class Component extends DCLogic {
   }
   constructor(props) {
     super(props);
-    this.state = { phase: 'idle', pct: 0, results: [], overall: 0, used: false, mode: props.startMode === 'wellness' ? 'wellness' : 'bio', vol: 80, off: false, scr: '' };
+    this.state = { phase: 'idle', pct: 0, results: [], overall: 0, used: false, mode: props.startMode === 'wellness' ? 'wellness' : 'bio', vol: 80, off: true, scr: '' };
     this.STAGES_W = ['Mengesan ibu jari', 'Memetakan corak garisan', 'Membaca resonans', 'Menganalisis keseimbangan', 'Menyusun laporan'];
     this.STAGES_B = ['Initializing', 'Mapping spectra', 'Analyzing biomarkers', 'Evaluating patterns', 'Synthesizing report'];
     this.STAGES = props.startMode === 'wellness' ? this.STAGES_W : this.STAGES_B;
@@ -443,7 +443,7 @@ class Component extends DCLogic {
       knobCls: '', knobTab: offd ? '-1' : '0',
       socketShadow: offd ? '0 0 0 2px #1b1d20, 0 6px 14px rgba(0,0,0,0.95) inset' : '0 0 0 2px #1b1d20, 0 0 18px ' + accent + '44',
       scrCls: '',
-      powerOff: offd, powerLabel: offd ? 'Hidupkan' : 'Matikan', powerColor: offd ? '#5b6670' : accent, powerGlow: offd ? 'rgba(0,0,0,0)' : accent + '88',
+      powerOff: offd, powerLabel: offd ? 'Hidupkan' : 'Matikan', powerColor: offd ? '#f6d68c' : accent, powerGlow: offd ? 'rgba(246,214,140,0.7)' : accent + '88',
       hwPower: () => this.power(),
       hwReset: () => { if (offd) return; this.anTok++; clearInterval(this.anT); this.setState({ phase: 'idle', pct: 0, results: [], overall: 0 }); this.speak('Ready. Place your thumb on the scanner.'); },
       hwMode: () => { if (offd) return; const m = s.mode === 'bio' ? 'wellness' : 'bio'; this.setMode(m); this.speak(m === 'bio' ? 'Bio model.' : 'Wellness mode.'); },
@@ -479,7 +479,7 @@ class Component extends DCLogic {
       overallNote: ph === 'analyze' ? 'Menganalisis ' + Math.min(s.aIdx + 1, s.results.length) + '/' + s.results.length + '…' : bio ? 'Purata 8 bacaan' : s.overall >= 92 ? 'Sangat seimbang hari ini' : s.overall >= 85 ? 'Seimbang dan stabil' : 'Perlukan sedikit rehat',
       restartLabel: ph === 'analyze' ? 'Hentikan & imbas semula' : locked ? 'Selesai untuk sesi ini' : 'Imbas semula',
       onDown: e => this.down(e), onUp: () => this.up(), noMenu: e => e.preventDefault(),
-      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      firstTouch: () => { if (!this.welcomed && !this.state.off) this.welcome(); },
       sayOverall: () => { if (this.state.phase === 'done') this.talk('Overall reading. ' + this.state.overall + ' percent. ' + (bio ? 'Average of ' + this.state.results.length + ' simulated readings.' : '')); },
       restart: () => { if (locked) { this.talk('This session is complete.'); return; } this.anTok++; clearInterval(this.anT); this.setState({ phase: 'idle', pct: 0, results: [], overall: 0 }); this.speak('Ready. Place your thumb on the scanner.'); }
     };

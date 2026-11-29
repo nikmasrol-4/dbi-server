@@ -36,7 +36,17 @@ body{margin:0;background:#03070d}
 <body>
 <div id="wrap"><div id="app"></div></div>
 <template id="tpl" data-props='{"accent":{"editor":"color","default":"#4fc3ff","options":["#4fc3ff","#22d3ee","#34d399","#a78bfa"]},"itemSeconds":{"editor":"range","default":3,"min":1,"max":8,"step":1,"unit":"s"},"voice":{"editor":"boolean","default":true},"$preview":{"width":390,"height":860}}'>
-<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 860px; box-sizing: border-box; padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 520px at 30% 30%, #0b2440 0%, #061326 55%, #030812 100%)">
+<div onPointerDownCapture="{{ firstTouch }}" style="position: relative; width: 390px; height: 860px; box-sizing: border-box; padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 520px at 30% 30%, #0b2440 0%, #061326 55%, #030812 100%)">
+  <sc-if value="{{ powerOff }}">
+    <div style="position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(300px 300px at 50% 45%, #070b10 0%, #000 70%)">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: 0.3em; color: #1d2a30; font-size: 24px">RII</div>
+      <button type="button" aria-label="Hidupkan Organ Scan" onClick="{{ hwPower }}" style="width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #000; background: linear-gradient(180deg, #2a2d31, #0d0e10); color: #4fc3ff; box-shadow: 0 4px 0 #000, 0 0 22px #4fc3ff66, 0 1px 1px rgba(255,255,255,0.18) inset">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg>
+      </button>
+      <div style="font-size: 12px; color: #4f6b76">Tekan ⏻ untuk hidupkan Organ Scan</div>
+    </div>
+  </sc-if>
+
 
   <div style="display: flex; align-items: center; gap: 12px">
     <div style="width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #021018; background: {{accent}}">R</div>
@@ -118,7 +128,7 @@ class Component extends DCLogic {
     this.GLB = './organ/organ_scan_4sisi.glb';   // objek 3D dari 4 pandangan (Blender)
     this.ATLAS = './organ/atlas4.jpg';  // tekstur Depan | Kiri | Kanan | Belakang
     this.ATLAS_META = {"depan": [0, 203.0, 1312, 756.0], "kiri": [400, 175.0, 1318, 756.0], "kanan": [730, 142.0, 1318, 756.0], "belakang": [1052, 182.0, 1318, 756.0], "size": [1404, 1320]};
-    this.state = { phase: 'idle', cur: null, load: 0, done: {}, readNo: 0, voiceOn: true };
+    this.state = { phase: 'idle', cur: null, load: 0, done: {}, readNo: 0, voiceOn: true, off: true };
     this.tok = 0; this.timer = null; this.welcomed = false; this.justWelcomed = false;
   }
   componentDidMount() {
@@ -542,7 +552,9 @@ class Component extends DCLogic {
       voiceColor: s.voiceOn ? accent : '#8fb3c1',
       voiceBorder: s.voiceOn ? accent : 'rgba(255,255,255,0.15)',
       toggleVoice: () => { const v = !s.voiceOn; this.setState({ voiceOn: v }); if (v) setTimeout(() => this.say('Voice on.'), 0); else try { speechSynthesis.cancel(); } catch (e) {} },
-      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      powerOff: !!s.off,
+      hwPower: () => { this.setState({ off: false }); if (!this.welcomed) setTimeout(() => this.welcome(), 0); },
+      firstTouch: () => { if (!this.welcomed && !this.state.off) this.welcome(); },
       glRef: el => { this.cv = el; },
       noGL: !!s.noGL,
       viewText: s.view || 'Depan',

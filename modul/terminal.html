@@ -59,7 +59,7 @@ a{color:#7fe3f5}a:hover{color:#bff3fb}
 
    <div style="position: absolute; left: 18px; right: 18px; top: 30px; height: 604px; border-radius: 22px; background: #000; padding: 7px; box-sizing: border-box; box-shadow: 0 0 0 2px #1b1d20, 0 0 0 3px rgba(34,211,238,0.25)">
     <div class="scr" style="position: relative; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; background: radial-gradient(360px 300px at 50% 20%, #0d2636 0%, #07132a 60%, #03070d 100%); display: flex; flex-direction: column; gap: 9px; padding: 8px 12px 12px; box-sizing: border-box">
-     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em">RII</div></sc-if>
+     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em"><span>RII</span><span style="font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.02em; color: #6b7d86">Tekan butang ⏻ di bawah untuk hidupkan</span></div></sc-if>
      <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700"><span>{{clock}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: #7fd4ff">RII · MAIN SERVER</span></div>
 
 
@@ -183,7 +183,7 @@ class Component extends DCLogic {
   }
   constructor(props) {
     super(props);
-    this.state = { phase: 'idle', pct: 0, cmd: '', wave: false, waveLoad: 0, waveLoading: false, level: 0, log: [{ t: '> RII terminal ready. Type "help".', c: '#9fc3d1' }], vol: 80, off: false };
+    this.state = { phase: 'idle', pct: 0, cmd: '', wave: false, waveLoad: 0, waveLoading: false, level: 0, log: [{ t: '> RII terminal ready. Type "help".', c: '#9fc3d1' }], vol: 80, off: true };
     this.raf = 0; this.drag = false; this.lastZone = 'min'; this.welcomed = false; this.justWelcomed = false; this.waveT = null; this.waveTok = 0; this.lastStage = 0;
   }
   componentDidMount() { this.clockT = setInterval(() => this.forceUpdate(), 20000); }
@@ -311,8 +311,8 @@ class Component extends DCLogic {
       lvUp: () => { this.setLevel(this.state.level + 10); this.speak('Level ' + this.state.level + ' percent.'); },
       lvDown: () => { this.setLevel(this.state.level - 10); this.speak('Level ' + this.state.level + ' percent.'); },
       hwHelp: () => this.run('help'),
-      powerOff: !!s.off, powerLabel: s.off ? 'Hidupkan' : 'Matikan', powerColor: s.off ? '#5b6670' : accent, powerGlow: s.off ? 'rgba(0,0,0,0)' : accent + '88',
-      hwPower: () => { if (s.off) { this.setState({ off: false }); this.speak('Terminal on.'); } else { this.speak('Terminal off.'); this.setState({ off: true, wave: false }); } },
+      powerOff: !!s.off, powerLabel: s.off ? 'Hidupkan' : 'Matikan', powerColor: s.off ? '#f6d68c' : accent, powerGlow: s.off ? 'rgba(246,214,140,0.7)' : accent + '88',
+      hwPower: () => { if (s.off) { this.setState({ off: false }); if (!this.welcomed) setTimeout(() => this.welcome(), 0); else this.speak('Terminal on.'); } else { this.speak('Terminal off.'); this.setState({ off: true, wave: false }); } },
       reset: () => { this.reset(); this.speak('Terminal reset. Awaiting command.'); },
       toggleWave: () => {
         if (this.state.waveLoading) return this.speak('Please wait, the server is loading.');
@@ -332,7 +332,7 @@ class Component extends DCLogic {
       knobMove: e => { if (this.drag) this.setLevel((this.angleFrom(e) + 135) / 2.7); },
       knobUp: () => { if (this.drag) { this.drag = false; if (this.lastZone === 'other') this.speak('Level ' + this.state.level + ' percent.'); } },
       knobKeyUp: e => { if (/^Arrow/.test(e.key) && this.lastZone === 'other') this.speak('Level ' + this.state.level + ' percent.'); },
-      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      firstTouch: () => { if (!this.welcomed && !this.state.off) this.welcome(); },
       knobKey: e => {
         if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); this.setLevel(this.state.level + 5); }
         if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); this.setLevel(this.state.level - 5); }

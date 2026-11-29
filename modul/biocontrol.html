@@ -47,7 +47,7 @@ input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
 
    <div style="position: absolute; left: 14px; right: 14px; top: 28px; height: 668px; border-radius: 24px; background: #000; padding: 7px; box-sizing: border-box; box-shadow: 0 0 0 2px #1b1d20, 0 2px 0 rgba(255,255,255,0.08)">
     <div class="scr" style="position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: radial-gradient(360px 300px at 50% 12%, #0d2636 0%, #071320 60%, #03070d 100%); display: flex; flex-direction: column; gap: 7px; padding: 8px 12px 10px; box-sizing: border-box">
-     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em">RII</div></sc-if>
+     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em"><span>RII</span><span style="font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.02em; color: #6b7d86">Tekan butang ⏻ di bawah untuk hidupkan</span></div></sc-if>
      <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700"><span>{{clock}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: #7fd4ff">RII · MODEL 2</span></div>
      <div style="display: flex; align-items: center; gap: 9px">
       <div style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #021018; background: {{accent}}">R</div>
@@ -184,7 +184,7 @@ class Component extends DCLogic {
       { id: 'grateful', label: 'POSITIVE AFFECT', short: 'POSITIVE AFFECT', sub: '264 Hz', f: 264, d: 4, say: 'Positive affect activated. Think of three blessings you have today. Alhamdulillah.' },
       { id: 'breath', label: 'RESONANCE BREATHING', short: 'RESONANCE', sub: '6 nafas/min', f: 196, d: 2, lfo: 0.1, say: 'Resonance breathing activated. Breathe in as the sound rises, and breathe out as it falls.' }
     ];
-    this.state = { sync: 0, s1: true, s2: false, active: null, level: 70, cur: null, playing: false, pos: 0, dur: 0, repeat: 'all', shuffle: false, loading: null, loadPct: 0, waveVol: 70, beepVol: 70 };
+    this.state = { sync: 0, s1: true, s2: false, active: null, level: 70, cur: null, playing: false, pos: 0, dur: 0, repeat: 'all', shuffle: false, loading: null, loadPct: 0, waveVol: 70, beepVol: 70, off: true };
     this.ac = null; this.nodes = null; this.pulseT = null; this.syncT = null; this.au = null; this.history = [];
     this.welcomed = false; this.justWelcomed = false; this.loadT = null; this.loadTok = 0;
   }
@@ -423,15 +423,15 @@ class Component extends DCLogic {
       vkMove: e => { if (this.vkDrag) this.vkFrom(e); },
       vkUp: () => { if (this.vkDrag) { this.vkDrag = false; this.speak('Volume ' + this.state.level + ' percent.'); } },
       vkKey: e => { const k = e.key; if (k === 'ArrowUp' || k === 'ArrowRight') { e.preventDefault(); this.applyLevel(this.state.level + 5); } else if (k === 'ArrowDown' || k === 'ArrowLeft') { e.preventDefault(); this.applyLevel(this.state.level - 5); } },
-      powerOff: !!s.off, powerLabel: s.off ? 'Hidupkan' : 'Matikan', powerColor: s.off ? '#5b6670' : accent, powerGlow: s.off ? 'rgba(0,0,0,0)' : accent + '88',
-      hwPower: () => { if (s.off) { this.setState({ off: false }); this.speak('Device on.'); } else { this.stopTone(); if (this.au) this.au.pause(); this.setState({ off: true, active: null }); this.speak('Device off.'); } },
+      powerOff: !!s.off, powerLabel: s.off ? 'Hidupkan' : 'Matikan', powerColor: s.off ? '#f6d68c' : accent, powerGlow: s.off ? 'rgba(246,214,140,0.7)' : accent + '88',
+      hwPower: () => { if (s.off) { this.setState({ off: false }); if (!this.welcomed) setTimeout(() => this.welcome(), 0); else this.speak('Device on.'); } else { this.stopTone(); if (this.au) this.au.pause(); this.setState({ off: true, active: null }); this.speak('Device off.'); } },
       volUp: () => { this.applyLevel(this.state.level + 10); this.speak('Volume ' + this.state.level + ' percent.'); },
       volDown: () => { this.applyLevel(this.state.level - 10); this.speak('Volume ' + this.state.level + ' percent.'); },
       hwHome: () => { this.stopTone(); if (this.au) this.au.pause(); this.setState({ active: null }); this.speak('Home. All sound stopped.'); },
       hintText: s.playing || cur ? (act ? 'Nada ' + act.short + ' kekal bersama lagu. ' : '') + 'Nak perlahankan lagu? Ubah kuat perlahan di sini.' : 'Nada modul kekal walaupun lagu dimainkan. Kuat perlahan diubah di sini.',
       hintColor: s.playing ? accent : '#8fb3c1',
       toggleS1: () => this.toggleS1(),
-      firstTouch: () => { if (!this.welcomed) this.welcome(); },
+      firstTouch: () => { if (!this.welcomed && !this.state.off) this.welcome(); },
       sayLevel: () => this.speak('Volume ' + this.state.level + ' percent.'),
       saySeek: () => { if (cur) this.speak('Position ' + this.fmt(this.state.pos).replace(':', ' minutes ') + ' seconds.'); },
       toggleS2: () => this.toggleS2(),
