@@ -24,7 +24,7 @@ a{color:#7fe3f5}a:hover{color:#bff3fb}
 @keyframes dvFloat{0%,100%{transform:rotateX(3deg) rotateY(-4deg) translateY(0)}50%{transform:rotateX(1deg) rotateY(4deg) translateY(-3px)}}
 .dv{transform-style:preserve-3d;animation:dvFloat 7s ease-in-out infinite}
 .dv-key{transition:transform .08s,box-shadow .08s}
-.dv-key:active{transform:translateY(2px);box-shadow:0 1px 0 #000,0 2px 6px rgba(0,0,0,.8),0 1px 1px rgba(255,255,255,.12) inset!important}
+.dv-key:active{filter:brightness(.75);box-shadow:0 1px 0 #000,0 2px 6px rgba(0,0,0,.8),0 1px 1px rgba(255,255,255,.12) inset!important}
 @keyframes vkRing{to{transform:rotate(360deg)}}
 .vk-ring{animation:vkRing 16s linear infinite;transform-origin:50% 50%}
 .vk{touch-action:none;cursor:grab}.vk:active{cursor:grabbing}
