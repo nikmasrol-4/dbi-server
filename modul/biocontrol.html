@@ -297,26 +297,35 @@ class Component extends DCLogic {
     } catch (e) {}
   }
   vol() { return (this.state.level / 100) * 0.1; }
-  waveGain() { return ((this.state.waveVol ?? 70) / 100) * 0.45; }   // nada modul: lebih kuat daripada dulu
+  waveGain() { return ((this.state.waveVol ?? 70) / 100) * 1.35; }   // nada modul: 3x ganda (dihadkan oleh limiter)
   beepGain() { return ((this.state.beepVol ?? 70) / 100) * 0.6; }
   startTone(m) {
     const ac = this.ctx(); if (!ac) return;
     this.stopTone();
     const g = ac.createGain(); g.gain.value = 0;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
     const o1 = ac.createOscillator(), o2 = ac.createOscillator();
     o1.type = 'sine'; o2.type = 'sine'; o1.frequency.value = m.f; o2.frequency.value = m.f + m.d;
-    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(ac.destination);
+    // harmonik 2x & 3x supaya jelas di pembesar suara telefon
+    const h2 = ac.createOscillator(), h3 = ac.createOscillator(), hg2 = ac.createGain(), hg3 = ac.createGain();
+    h2.type = 'sine'; h3.type = 'sine'; h2.frequency.value = m.f * 2; h3.frequency.value = m.f * 3; hg2.gain.value = 0.35; hg3.gain.value = 0.18;
+    h2.connect(hg2).connect(lp); h3.connect(hg3).connect(lp);
+    const mix = ac.createGain(); mix.gain.value = 0.5;
+    o1.connect(mix); o2.connect(mix); mix.connect(lp); lp.connect(g);
+    // penghad: bunyi kuat tanpa pecah
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2;
+    g.connect(lim); lim.connect(ac.destination);
+    h2.start(); h3.start();
     let lfo = null;
     if (m.lfo) { lfo = ac.createOscillator(); const lg = ac.createGain(); lfo.frequency.value = m.lfo; lg.gain.value = 0.4; lfo.connect(lg); lg.connect(g.gain); lfo.start(); }
     o1.start(); o2.start();
     g.gain.linearRampToValueAtTime(this.waveGain(), ac.currentTime + 1.5);
-    this.nodes = { o1, o2, g, lfo };
+    this.nodes = { o1, o2, g, lfo, h2, h3 };
   }
   stopTone() {
     const n = this.nodes, ac = this.ac; if (!n || !ac) return;
     try { n.g.gain.cancelScheduledValues(ac.currentTime); n.g.gain.setValueAtTime(n.g.gain.value, ac.currentTime); n.g.gain.linearRampToValueAtTime(0, ac.currentTime + 0.8); } catch (e) {}
-    setTimeout(() => { try { n.o1.stop(); n.o2.stop(); n.lfo && n.lfo.stop(); } catch (e) {} }, 900);
+    setTimeout(() => { try { n.o1.stop(); n.o2.stop(); n.lfo && n.lfo.stop(); n.h2 && n.h2.stop(); n.h3 && n.h3.stop(); } catch (e) {} }, 900);
     this.nodes = null;
   }
   tick() {
