@@ -89,8 +89,18 @@ input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
        <button class="bc-btn" type="button" aria-label="{{repeatAria}}" onClick="{{ cycleRepeat }}" style="position: relative; width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid {{repeatBorder}}; background: {{repeatBg}}; color: {{repeatFg}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg><span style="position: absolute; right: 3px; bottom: 0; font-size: 8px; font-weight: 700">{{repeatBadge}}</span></button>
       </div>
       <div style="font-size: 9px; color: #9fc3d1">{{modeText}}</div>
-      <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700"><span>Kuat perlahan</span><span style="font-family: 'JetBrains Mono', monospace">{{levelText}}</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700"><span>Lagu (zikir) · tombol bawah</span><span style="font-family: 'JetBrains Mono', monospace">{{levelText}}</span></div>
       <div style="height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden"><div style="height: 100%; width: {{levelText}}; background: {{accent}}"></div></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px">
+       <label style="display: flex; flex-direction: column; gap: 3px">
+        <span style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #a7f3d0"><span>Wave (nada)</span><span style="font-family: 'JetBrains Mono', monospace">{{waveText}}</span></span>
+        <input class="bc-range" type="range" min="0" max="100" step="1" value="{{waveVol}}" onInput="{{ setWave }}" onPointerUp="{{ sayWave }}" onKeyUp="{{ sayWave }}" aria-label="Kuat perlahan bunyi wave">
+       </label>
+       <label style="display: flex; flex-direction: column; gap: 3px">
+        <span style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #f6d68c"><span>Beep (nadi)</span><span style="font-family: 'JetBrains Mono', monospace">{{beepText}}</span></span>
+        <input class="bc-range" type="range" min="0" max="100" step="1" value="{{beepVol}}" onInput="{{ setBeep }}" onPointerUp="{{ sayBeep }}" onKeyUp="{{ sayBeep }}" aria-label="Kuat perlahan bunyi beep">
+       </label>
+      </div>
       <div role="note" style="font-size: 9px; line-height: 1.35; color: {{hintColor}}; border-left: 2px solid {{hintColor}}; padding-left: 6px">{{hintText}}</div>
      </div>
      <div class="bc-list" role="list" aria-label="Senarai main" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px">
@@ -174,7 +184,7 @@ class Component extends DCLogic {
       { id: 'grateful', label: 'POSITIVE AFFECT', short: 'POSITIVE AFFECT', sub: '264 Hz', f: 264, d: 4, say: 'Positive affect activated. Think of three blessings you have today. Alhamdulillah.' },
       { id: 'breath', label: 'RESONANCE BREATHING', short: 'RESONANCE', sub: '6 nafas/min', f: 196, d: 2, lfo: 0.1, say: 'Resonance breathing activated. Breathe in as the sound rises, and breathe out as it falls.' }
     ];
-    this.state = { sync: 0, s1: true, s2: false, active: null, level: 70, cur: null, playing: false, pos: 0, dur: 0, repeat: 'all', shuffle: false, loading: null, loadPct: 0 };
+    this.state = { sync: 0, s1: true, s2: false, active: null, level: 70, cur: null, playing: false, pos: 0, dur: 0, repeat: 'all', shuffle: false, loading: null, loadPct: 0, waveVol: 70, beepVol: 70 };
     this.ac = null; this.nodes = null; this.pulseT = null; this.syncT = null; this.au = null; this.history = [];
     this.welcomed = false; this.justWelcomed = false; this.loadT = null; this.loadTok = 0;
   }
@@ -247,7 +257,7 @@ class Component extends DCLogic {
   }
   welcome() {
     this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    this.say('Welcome, sir. This is the R I I BioControl device, version 2. At the bottom, turn the big volume knob, and use the buttons for home, pulse, voice settings and playback. The round button on the left turns the device on or off. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, adjust the volume slider below the play button.', true);
+    this.say('Welcome, sir. This is the R I I BioControl device, version 2. At the bottom, turn the big volume knob, and use the buttons for home, pulse, voice settings and playback. The round button on the left turns the device on or off. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, turn the big round knob at the bottom. The big knob controls the track volume. Use the Wave slider for the tone sound, and the Beep slider for the pulse beep.', true);
   }
   say(t, force) {
     return new Promise(res => {
@@ -287,6 +297,8 @@ class Component extends DCLogic {
     } catch (e) {}
   }
   vol() { return (this.state.level / 100) * 0.1; }
+  waveGain() { return ((this.state.waveVol ?? 70) / 100) * 0.45; }   // nada modul: lebih kuat daripada dulu
+  beepGain() { return ((this.state.beepVol ?? 70) / 100) * 0.6; }
   startTone(m) {
     const ac = this.ctx(); if (!ac) return;
     this.stopTone();
@@ -298,7 +310,7 @@ class Component extends DCLogic {
     let lfo = null;
     if (m.lfo) { lfo = ac.createOscillator(); const lg = ac.createGain(); lfo.frequency.value = m.lfo; lg.gain.value = 0.4; lfo.connect(lg); lg.connect(g.gain); lfo.start(); }
     o1.start(); o2.start();
-    g.gain.linearRampToValueAtTime(this.vol(), ac.currentTime + 1.5);
+    g.gain.linearRampToValueAtTime(this.waveGain(), ac.currentTime + 1.5);
     this.nodes = { o1, o2, g, lfo };
   }
   stopTone() {
@@ -311,7 +323,7 @@ class Component extends DCLogic {
     const ac = this.ctx(); if (!ac) return;
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = 'sine'; o.frequency.value = 880;
-    g.gain.setValueAtTime(Math.max(0.01, this.vol() * 0.7), ac.currentTime);
+    g.gain.setValueAtTime(Math.max(0.001, this.beepGain()), ac.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0005, ac.currentTime + 0.12);
     o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.13);
   }
@@ -389,6 +401,11 @@ class Component extends DCLogic {
           fg: '#e6f6ff', numColor: sel ? accent : '#6f8f9c', play: () => this.announce(i) };
       }),
       level: s.level, levelText: s.level + '%',
+      waveVol: s.waveVol ?? 70, waveText: (s.waveVol ?? 70) + '%', beepVol: s.beepVol ?? 70, beepText: (s.beepVol ?? 70) + '%',
+      setWave: e => { const v = Number(e.target.value); this.state.waveVol = v; this.setState({ waveVol: v }); const n = this.nodes; if (n && this.ac) { try { n.g.gain.cancelScheduledValues(this.ac.currentTime); n.g.gain.setTargetAtTime(this.waveGain(), this.ac.currentTime, 0.08); } catch (x) {} } },
+      sayWave: () => this.speak('Wave volume ' + (this.state.waveVol ?? 70) + ' percent.'),
+      setBeep: e => { const v = Number(e.target.value); this.state.beepVol = v; this.setState({ beepVol: v }); },
+      sayBeep: () => { this.tick(); setTimeout(() => this.speak('Beep volume ' + (this.state.beepVol ?? 70) + ' percent.'), 200); },
       clock: new Date().toTimeString().slice(0, 5),
       ledColor: s.playing || act ? '#34d399' : ready ? accent : '#f6d68c',
       knobDeg: -135 + s.level * 2.7,
@@ -415,7 +432,6 @@ class Component extends DCLogic {
   applyLevel(v) {
     v = Math.max(0, Math.min(100, Math.round(v))); this.state.level = v; this.setState({ level: v });
     if (this.au) this.au.volume = v / 100;
-    const n = this.nodes; if (n && this.ac) { try { n.g.gain.setTargetAtTime((v / 100) * 0.1, this.ac.currentTime, 0.1); } catch (x) {} }
   }
   vkFrom(e) {   // sudut jari dari pusat tombol -> 0..100 (julat -135° hingga +135°)
     const r = e.currentTarget.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
