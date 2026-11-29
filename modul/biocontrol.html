@@ -47,7 +47,7 @@ input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
 
    <div style="position: absolute; left: 14px; right: 14px; top: 28px; height: 668px; border-radius: 24px; background: #000; padding: 7px; box-sizing: border-box; box-shadow: 0 0 0 2px #1b1d20, 0 2px 0 rgba(255,255,255,0.08)">
     <div class="scr" style="position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: radial-gradient(360px 300px at 50% 12%, #0d2636 0%, #071320 60%, #03070d 100%); display: flex; flex-direction: column; gap: 7px; padding: 8px 12px 10px; box-sizing: border-box">
-     <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em"><span>RII</span><span style="font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.02em; color: #6b7d86">Tekan butang ⏻ di bawah untuk hidupkan</span></div></sc-if>
+     
      <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700"><span>{{clock}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: #7fd4ff">RII · MODEL 2</span></div>
      <div style="display: flex; align-items: center; gap: 9px">
       <div style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #021018; background: {{accent}}">R</div>
@@ -112,6 +112,7 @@ input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
        </button>
       </sc-for>
      </div>
+    <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em"><span>RII</span><span style="font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.02em; color: #6b7d86">Tekan butang ⏻ di bawah untuk hidupkan</span></div></sc-if>
     </div>
    </div>
 

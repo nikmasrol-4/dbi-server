@@ -37,15 +37,6 @@ body{margin:0;background:#03070d}
 <div id="wrap"><div id="app"></div></div>
 <template id="tpl" data-props='{"accent":{"editor":"color","default":"#4fc3ff","options":["#4fc3ff","#22d3ee","#34d399","#a78bfa"]},"itemSeconds":{"editor":"range","default":3,"min":1,"max":8,"step":1,"unit":"s"},"voice":{"editor":"boolean","default":true},"$preview":{"width":390,"height":860}}'>
 <div onPointerDownCapture="{{ firstTouch }}" style="position: relative; width: 390px; height: 860px; box-sizing: border-box; padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(520px 520px at 30% 30%, #0b2440 0%, #061326 55%, #030812 100%)">
-  <sc-if value="{{ powerOff }}">
-    <div style="position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(300px 300px at 50% 45%, #070b10 0%, #000 70%)">
-      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: 0.3em; color: #1d2a30; font-size: 24px">RII</div>
-      <button type="button" aria-label="Hidupkan Organ Scan" onClick="{{ hwPower }}" style="width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #000; background: linear-gradient(180deg, #2a2d31, #0d0e10); color: #4fc3ff; box-shadow: 0 4px 0 #000, 0 0 22px #4fc3ff66, 0 1px 1px rgba(255,255,255,0.18) inset">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg>
-      </button>
-      <div style="font-size: 12px; color: #4f6b76">Tekan ⏻ untuk hidupkan Organ Scan</div>
-    </div>
-  </sc-if>
 
 
   <div style="display: flex; align-items: center; gap: 12px">
@@ -58,7 +49,7 @@ body{margin:0;background:#03070d}
   </div>
 
   <div style="display: flex; gap: 10px">
-    <div role="slider" tabindex="0" aria-label="Rajah tubuh 3D — seret untuk pusing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="{{angleNow}}" onPointerDown="{{ spinDown }}" onPointerMove="{{ spinMove }}" onPointerUp="{{ spinUp }}" onPointerCancel="{{ spinUp }}" onKeyDown="{{ spinKey }}" style="position: relative; width: 172px; height: 484px; flex-shrink: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(79,195,255,0.45); box-shadow: 0 0 18px rgba(79,195,255,0.18) inset; background: radial-gradient(160px 300px at 50% 45%, #0a2a48 0%, #020a16 75%); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none">
+    <div role="slider" tabindex="0" aria-label="Rajah tubuh 3D — seret untuk pusing" aria-valuemin="0" aria-valuemax="359" aria-valuenow="{{angleNow}}" onPointerDown="{{ spinDown }}" onPointerMove="{{ spinMove }}" onPointerUp="{{ spinUp }}" onPointerCancel="{{ spinUp }}" onKeyDown="{{ spinKey }}" style="position: relative; width: 172px; height: 484px; flex-shrink: 0; border-radius: 14px; border: 1px solid rgba(79,195,255,0.45); box-shadow: 0 0 18px rgba(79,195,255,0.18) inset; background: radial-gradient(160px 300px at 50% 45%, #0a2a48 0%, #020a16 75%); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none">
       <div class="os-grid" style="position: absolute; inset: 0; pointer-events: none"></div>
       <div style="position: absolute; left: 6px; right: 6px; bottom: 6px; height: 60px; transform: perspective(500px) rotateX(78deg); transform-origin: 50% 100%; pointer-events: none">
         <div class="os-spin2" style="position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgba(79,195,255,0.55); box-shadow: 0 0 18px rgba(79,195,255,0.5), 0 0 26px rgba(79,195,255,0.35) inset; border-top-color: rgba(191,243,255,0.95)"></div>
@@ -105,6 +96,15 @@ body{margin:0;background:#03070d}
     <button class="os-btn" type="button" aria-pressed="{{voiceStr}}" onClick="{{ toggleVoice }}" style="min-width: 86px; min-height: 50px; border-radius: 14px; border: 1px solid {{voiceBorder}}; background: transparent; color: {{voiceColor}}; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.06em">{{voiceLabel}}</button>
   </div>
   <div style="text-align: center; font-size: 10px; color: #4f6b76">Simulasi — bukan ujian perubatan.</div>
+  <sc-if value="{{ powerOff }}">
+    <div style="position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(300px 300px at 50% 45%, #070b10 0%, #000 70%)">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: 0.3em; color: #1d2a30; font-size: 24px">RII</div>
+      <button type="button" aria-label="Hidupkan Organ Scan" onClick="{{ hwPower }}" style="width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #000; background: linear-gradient(180deg, #2a2d31, #0d0e10); color: #4fc3ff; box-shadow: 0 4px 0 #000, 0 0 22px #4fc3ff66, 0 1px 1px rgba(255,255,255,0.18) inset">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg>
+      </button>
+      <div style="font-size: 12px; color: #4f6b76">Tekan ⏻ untuk hidupkan Organ Scan</div>
+    </div>
+  </sc-if>
 </div>
 </template>
 <script src="./dc-mini.js"></script>
@@ -142,7 +142,8 @@ class Component extends DCLogic {
         if (Math.abs(this.vel) > 0.004) { this.ang += this.vel * dt; this.vel *= Math.pow(0.04, dt / 1000); }
         else if (this.idle > 2500) this.ang += 0.02 * dt;   // pusing sendiri bila tidak disentuh
       }
-      if (this.gl3d) { try { this.drawGL(t); } catch (e) {} }
+      if (this.gl3d && this.cv && this.gl3d.cv !== this.cv) { try { this.gl3d = this.initGL(this.cv); this.glChecked = false; if (this.gl3d) this.loadGLB(this.GLB); } catch (e) { this.gl3d = null; } }
+      if (this.gl3d) { try { this.drawGL(t); if (!this.glChecked) { this.glChecked = true; const er = this.gl3d.gl.getError(); if (er) { this.glDiag = 'GL err ' + er; this.forceUpdate(); } } } catch (e) { if (!this.glDiag) { this.glDiag = 'JS: ' + String(e.message || e).slice(0, 50); this.forceUpdate(); } } }
       const v = this.viewOf(this.ang); if (v !== this.lastView) { this.lastView = v; this.setState({ view: v }); }
       this.raf = requestAnimationFrame(loop);
     };
@@ -176,8 +177,9 @@ class Component extends DCLogic {
       'col+=vec3(0.45,0.9,1.0)*band*(mode>2.5?0.45:1.0);a=min(1.0,a+band*0.4);gl_FragColor=vec4(col,a);}';
     const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const pr = gl.createProgram();
-    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    const vsh = sh(gl.VERTEX_SHADER, VS), fsh = sh(gl.FRAGMENT_SHADER, FS);
+    gl.attachShader(pr, vsh); gl.attachShader(pr, fsh); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { this.glDiag = 'GL: ' + ((gl.getShaderInfoLog(fsh) || gl.getShaderInfoLog(vsh) || gl.getProgramInfoLog(pr) || 'link').slice(0, 60)); return null; }
     gl.useProgram(pr);
     const U = {}; ['M', 'VP', 'C', 'A', 'mode', 'glow', 'scanY', 'T', 'eye', 'tex', 'hl', 'hlOn', 'atl', 'vD', 'vK', 'vR', 'vB'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
     const aP = gl.getAttribLocation(pr, 'p'), aN = gl.getAttribLocation(pr, 'n'), aT = gl.getAttribLocation(pr, 't'), aW = gl.getAttribLocation(pr, 'vw');
@@ -367,7 +369,7 @@ class Component extends DCLogic {
       }
       R.G.tulang.y0 = 0; R.G.tulang.y1 = 1.75;
       this.setState({ model: 'blender' });
-    } catch (e) {}
+    } catch (e) { this.glDiag = 'Model: ' + String(e.message || e).slice(0, 50); this.forceUpdate(); }
   }
   drawGL(t) {
     const R = this.gl3d, gl = R.gl, U = R.U, s = this.state, T = (t - this.t0) / 1000;
@@ -520,7 +522,7 @@ class Component extends DCLogic {
       ringR: ring && ring.round ? '999px' : '14px',
       ringColor: '#ffd27a',
       lineT: cur ? Math.round((cur.y0 + (cur.y1 - cur.y0) * s.load) / 100 * this.H) : 0,
-      figureTag: scanning && cur ? cur.short + ' · ' + lp + '%' : allDone ? 'Seluruh tubuh · Terscan' : n ? n + '/' + total + ' terscan' : 'Sedia',
+      figureTag: this.glDiag ? this.glDiag : scanning && cur ? cur.short + ' · ' + lp + '%' : allDone ? 'Seluruh tubuh · Terscan' : n ? n + '/' + total + ' terscan' : 'Sedia',
       pillText: scanning ? 'MENGIMBAS' : allDone ? 'SELESAI' : 'SEDIA',
       pillColor: scanning ? '#ffd27a' : allDone ? '#4ade80' : '#7fd4ff',
       countText: (s.readNo ? 'Bacaan #' + s.readNo + ' · ' : '') + n + '/' + total,
