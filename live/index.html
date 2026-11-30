@@ -490,7 +490,8 @@ async function toggleMic() {
   } catch (e) { alertLine('Mikrofon tidak dapat dibuka: ' + e.name); }
 }
 function alertLine(t) { addComment($('#hComments'), '', t, 'sys'); }
-function shareLink() { return location.origin + location.pathname + '#' + H.code; }
+const ONLINE_URL = 'https://nikmasrol-4.github.io/dbi-server/live/';
+function shareLink() { return (location.protocol === 'https:' ? location.origin + location.pathname : ONLINE_URL) + '#' + H.code; }
 async function hostStart() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
     alert('Pelayar ini tidak boleh kongsi skrin. Buka di PC dengan Chrome atau Edge.'); return;
