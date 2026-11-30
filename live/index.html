@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>RII Live</title>
+<style>
+:root{--red:#fe2c55;--cyan:#25f4ee;--bg:#000;--panel:#121212;--line:#2a2a2a;--txt:#fff;--mut:#9a9a9a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;color:#fff;background:#2b2b2b;padding:10px 14px}
+button:disabled{opacity:.45;cursor:default}
+input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#1b1b1b;color:#fff;outline:none}
+input:focus{border-color:#555}
+.btn-red{background:var(--red);font-weight:600}
+.btn-on{background:var(--red)}
+/* HOME */
+#home{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px;gap:18px}
+.logo{font-size:30px;font-weight:800;letter-spacing:.5px}
+.logo span{color:var(--red)}
+.cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%;max-width:760px}
+.card{flex:1 1 300px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0 0 4px;font-size:18px}
+.card p{margin:0;color:var(--mut);font-size:13px}
+.note{color:var(--mut);font-size:12px;text-align:center;max-width:620px}
+/* STAGE (shared) */
+.stage{position:relative;background:#000;overflow:hidden}
+.stage video.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.camb{position:absolute;top:64px;right:12px;width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#111;z-index:3}
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px;z-index:4;background:linear-gradient(#000a,#0000)}
+.hostpill{display:flex;align-items:center;gap:8px;background:#0007;border-radius:999px;padding:4px 12px 4px 4px;min-width:0}
+.av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--cyan));display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.hn{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+.livetag{background:var(--red);font-size:11px;font-weight:800;padding:3px 8px;border-radius:4px;letter-spacing:.5px}
+.eye{background:#0007;border-radius:999px;padding:5px 10px;font-size:13px}
+.sp{flex:1}
+.xbtn{background:#0007;border-radius:50%;width:34px;height:34px;padding:0;font-size:18px}
+.comments{position:absolute;left:0;bottom:64px;width:min(78%,420px);max-height:40%;overflow-y:auto;padding:8px 12px;z-index:3;display:flex;flex-direction:column;gap:6px;
+ -webkit-mask-image:linear-gradient(transparent,#000 25%);mask-image:linear-gradient(transparent,#000 25%);scrollbar-width:none}
+.comments::-webkit-scrollbar{display:none}
+.cm{background:#0008;border-radius:12px;padding:6px 10px;font-size:14px;align-self:flex-start;max-width:100%;word-wrap:break-word;animation:pop .25s ease-out}
+.cm b{color:#bbb;font-weight:600;margin-right:6px}
+.cm.host b{color:var(--cyan)}
+.cm.sys{background:transparent;color:#aaa;font-size:12px;padding:0 4px}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.hearts{position:absolute;right:8px;bottom:64px;width:80px;height:60%;pointer-events:none;z-index:3}
+.ht{position:absolute;bottom:0;left:40%;font-size:28px;animation:fly 2.6s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.6);opacity:1}100%{transform:translate(var(--dx),-340px) scale(1.2);opacity:0}}
+.bottombar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:4;background:linear-gradient(#0000,#000b)}
+.bottombar input{border-radius:999px;background:#ffffff1f;border:0}
+.round{border-radius:50%;width:44px;height:44px;padding:0;font-size:20px;flex:none;background:#ffffff1f}
+.heartbtn{background:var(--red)}
+.status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#000c;border:1px solid var(--line);padding:14px 18px;border-radius:12px;text-align:center;max-width:86%}
+.unmute{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:6;background:var(--red);font-weight:700;border-radius:999px;padding:10px 18px}
+/* VIEWER */
+#viewView{position:fixed;inset:0}
+#viewView .stage{position:absolute;inset:0}
+/* HOST */
+#hostView{min-height:100%;display:flex;gap:14px;padding:14px;flex-wrap:wrap}
+#hostView .stage{flex:1 1 640px;min-height:60vh;border-radius:14px;border:1px solid var(--line)}
+.side{flex:0 1 390px;display:flex;flex-direction:column;gap:12px;min-width:300px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.box h3{margin:0;font-size:14px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 auto}
+.code{font-size:30px;font-weight:800;letter-spacing:6px;text-align:center;color:var(--cyan)}
+.link{font-size:12px;color:var(--mut);word-break:break-all;text-align:center}
+.vl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}
+.vl li{display:flex;align-items:center;gap:8px;background:#1b1b1b;border-radius:10px;padding:6px 8px}
+.vl li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vl li button{padding:4px 10px;font-size:12px;background:#3a1a20}
+.hint{font-size:12px;color:var(--mut);margin:0}
+.hstat{font-size:13px;color:var(--mut)}
+.srcs{display:flex;flex-direction:column;gap:8px}
+.src{display:flex;align-items:center;gap:8px;background:#1b1b1b;border:2px solid transparent;border-radius:12px;padding:6px}
+.src.air{border-color:var(--red);background:#2a1218}
+.src video{width:80px;height:45px;object-fit:cover;border-radius:8px;background:#000;flex:none}
+.src .lbl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.src .lbl input{padding:4px 6px;font-size:13px;font-weight:600;background:transparent;border:1px solid transparent;border-radius:6px}
+.src .lbl input:focus{border-color:#555;background:#111}
+.src .lbl small{color:var(--mut);font-size:11px;padding-left:6px}
+.src button{padding:6px 9px;font-size:12px;flex:none}
+.src .go{background:var(--red);font-weight:700}
+.src.air .go{background:transparent;color:var(--red)}
+.hstat.ok{color:#5be37d}
+</style>
+</head>
+<body>
+
+<!-- ===== HOME ===== -->
+<div id="home">
+  <div class="logo">RII <span>LIVE</span></div>
+  <div class="cards">
+    <div class="card" id="cardView">
+      <h2>Masuk sebagai penonton</h2>
+      <p>Masukkan nama dan kod bilik yang host beri.</p>
+      <input id="vName" maxlength="20" placeholder="Nama anda" autocomplete="nickname">
+      <input id="vCode" maxlength="6" placeholder="Kod bilik (6 huruf)" style="text-transform:uppercase;letter-spacing:4px" autocomplete="off">
+      <button class="btn-red" id="vJoin">Masuk Live</button>
+    </div>
+    <div class="card" id="cardHost">
+      <h2>Saya host</h2>
+      <p>Buka di PC (Chrome / Edge). Kongsi skrin TradingView dan papan kepada sehingga 10 penonton.</p>
+      <input id="hName" maxlength="20" placeholder="Nama host" autocomplete="nickname">
+      <button class="btn-red" id="hGo">Mula Live sebagai Host</button>
+    </div>
+  </div>
+  <div class="note">Siaran terus dari pelayar ke pelayar. Video tidak disimpan di mana-mana pelayan.</div>
+</div>
+
+<!-- ===== HOST ===== -->
+<div id="hostView" hidden>
+  <div class="stage" id="hStage">
+    <video class="main" id="hMain" autoplay playsinline muted></video>
+    <video class="camb" id="hCam" autoplay playsinline muted hidden></video>
+    <div class="topbar">
+      <div class="hostpill"><div class="av" id="hAv">H</div><div class="hn" id="hTitle">Host</div></div>
+      <div class="livetag">LIVE</div>
+      <div class="eye">👁 <span id="hCount">0</span>/10</div>
+      <div class="sp"></div>
+    </div>
+    <div class="comments" id="hComments"></div>
+    <div class="hearts" id="hHearts"></div>
+    <form class="bottombar" id="hForm">
+      <input id="hMsg" maxlength="200" placeholder="Tulis komen sebagai host…" autocomplete="off">
+      <button class="round" title="Hantar">➤</button>
+    </form>
+  </div>
+  <div class="side">
+    <div class="box">
+      <h3>Siaran</h3>
+      <div class="hstat" id="hStatus">Menyambung…</div>
+      <div class="row">
+        <button id="bScreen" class="btn-red">➕ Skrin / tetingkap</button>
+        <button id="bVid">🎬 Video dari PC</button>
+        <input type="file" id="fVid" accept="video/*" hidden>
+      </div>
+      <div class="srcs" id="srcList"><div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div></div>
+      <div class="row">
+        <button id="bCam">📷 Kamera: OFF</button>
+        <button id="bMic">🎤 Mik: OFF</button>
+      </div>
+      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Kemudian tekan <b>SIARKAN</b> pada sumber yang mahu penonton lihat — tukar bila-bila masa. Klik nama sumber untuk menamakannya. Tanda <b>Kongsi audio</b> jika mahu bunyi ikut sama.</p>
+    </div>
+    <div class="box">
+      <h3>Kod bilik</h3>
+      <div class="code" id="hCode">------</div>
+      <div class="link" id="hLink"></div>
+      <div class="row">
+        <button id="bCopy">Salin pautan</button>
+        <button id="bWa">WhatsApp</button>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Penonton (<span id="hCount2">0</span>/10)</h3>
+      <ul class="vl" id="hList"><li><span style="color:var(--mut)">Belum ada penonton</span></li></ul>
+    </div>
+    <button id="bEnd" style="background:#3a1a20">⏹ Tamatkan Live</button>
+  </div>
+</div>
+
+<!-- ===== VIEWER ===== -->
+<div id="viewView" hidden>
+  <div class="stage">
+    <video class="main" id="vMain" autoplay playsinline></video>
+    <video class="camb" id="vCam" autoplay playsinline muted hidden></video>
+    <div class="topbar">
+      <div class="hostpill"><div class="av" id="vAv">H</div><div class="hn" id="vTitle">Host</div></div>
+      <div class="livetag">LIVE</div>
+      <div class="eye">👁 <span id="vCount">0</span></div>
+      <div class="sp"></div>
+      <button class="xbtn" id="vFull" title="Skrin penuh">⤢</button>
+      <button class="xbtn" id="vLeave" title="Keluar">✕</button>
+    </div>
+    <button class="unmute" id="vUnmute" hidden>🔊 Ketik untuk dengar bunyi</button>
+    <div class="status" id="vStatus">Menyambung…</div>
+    <div class="comments" id="vComments"></div>
+    <div class="hearts" id="vHearts"></div>
+    <form class="bottombar" id="vForm">
+      <input id="vMsg" maxlength="200" placeholder="Tulis komen…" autocomplete="off">
+      <button class="round" title="Hantar">➤</button>
+      <button type="button" class="round heartbtn" id="vHeart" title="Love">❤</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+if (typeof Peer === 'undefined') document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+</script>
+<script>
+'use strict';
+const MAXV = 10, PFX = 'riilive-v1-';
+const ICE = { config: { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }
+] } };
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+function show(id) { ['home', 'hostView', 'viewView'].forEach(x => { $('#' + x).hidden = x !== id; }); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function genCode() {
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
+  for (const b of crypto.getRandomValues(new Uint8Array(6))) s += a[b % a.length];
+  return s;
+}
+function cleanCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+function addComment(box, name, text, kind) {
+  const d = document.createElement('div');
+  d.className = 'cm' + (kind ? ' ' + kind : '');
+  d.innerHTML = kind === 'sys' ? esc(text) : '<b>' + esc(name) + '</b>' + esc(text);
+  box.appendChild(d);
+  while (box.children.length > 60) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+const HEARTS = ['❤️', '💖', '💗', '💓', '🧡', '💛'];
+function floatHeart(box) {
+  const h = document.createElement('div');
+  h.className = 'ht';
+  h.textContent = HEARTS[Math.floor(Math.random() * HEARTS.length)];
+  h.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+  h.style.left = (20 + Math.random() * 40) + '%';
+  box.appendChild(h);
+  setTimeout(() => h.remove(), 2700);
+}
+let wakeLock = null;
+async function keepAwake() { try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wakeLock) keepAwake(); });
+
+/* ================= HOST ================= */
+const H = { peer: null, code: '', name: 'Host', viewers: new Map(), ended: false,
+  sources: [], onAir: null, screenTrack: null, camStream: null, camTrack: null,
+  phScreen: null, phCam: null, actx: null, dest: null, micStream: null, micSrc: null, lastHeart: 0 };
+
+function placeholderTrack(text, w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const draw = () => {
+    g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, w, h);
+    if (text) {
+      g.fillStyle = '#8a8a8a'; g.font = Math.round(h / 16) + 'px system-ui,sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2);
+    }
+  };
+  draw(); setInterval(draw, 1000);
+  return c.captureStream(2).getVideoTracks()[0];
+}
+function setHostStatus(t, ok) { const e = $('#hStatus'); e.textContent = t; e.className = 'hstat' + (ok ? ' ok' : ''); }
+function hostState() { return { t: 'state', screen: !!H.screenTrack, cam: !!H.camTrack, mic: !!H.micSrc }; }
+function broadcast(m, exceptId) {
+  for (const [id, v] of H.viewers) { if (id === exceptId) continue; try { if (v.conn.open) v.conn.send(m); } catch (e) {} }
+}
+function curTracks() { return [H.screenTrack || H.phScreen, H.camTrack || H.phCam, H.dest.stream.getAudioTracks()[0]]; }
+function videoSenders(pc) {
+  return pc.getTransceivers().filter(t => t.sender && t.sender.track && t.sender.track.kind === 'video').map(t => t.sender);
+}
+function swapVideo(slot, track) {
+  for (const v of H.viewers.values()) {
+    const pc = v.call && v.call.peerConnection; if (!pc) continue;
+    const s = videoSenders(pc)[slot]; if (s) s.replaceTrack(track).catch(() => {});
+  }
+}
+function tuneCall(call) {
+  const pc = call.peerConnection; if (!pc) return;
+  const caps = [1500000, 250000];
+  videoSenders(pc).forEach((s, i) => {
+    try {
+      const p = s.getParameters();
+      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = caps[i] || 300000;
+      if (i === 0) p.degradationPreference = 'maintain-resolution';
+      s.setParameters(p).catch(() => {});
+    } catch (e) {}
+  });
+}
+function renderViewers() {
+  const n = H.viewers.size;
+  $('#hCount').textContent = n; $('#hCount2').textContent = n;
+  const ul = $('#hList'); ul.innerHTML = '';
+  if (!n) { ul.innerHTML = '<li><span style="color:var(--mut)">Belum ada penonton</span></li>'; return; }
+  for (const [id, v] of H.viewers) {
+    const li = document.createElement('li');
+    li.innerHTML = '<div class="av" style="width:26px;height:26px;font-size:12px">' + esc(v.name[0] || '?').toUpperCase() + '</div><span>' + esc(v.name) + '</span>';
+    const b = document.createElement('button'); b.textContent = 'Keluarkan';
+    b.onclick = () => { try { v.conn.send({ t: 'kick' }); } catch (e) {} setTimeout(() => dropViewer(id, true), 300); };
+    li.appendChild(b); ul.appendChild(li);
+  }
+}
+function dropViewer(id, kicked) {
+  const v = H.viewers.get(id); if (!v) return;
+  H.viewers.delete(id);
+  try { v.call && v.call.close(); } catch (e) {}
+  try { v.conn.close(); } catch (e) {}
+  const msg = v.name + (kicked ? ' dikeluarkan' : ' keluar');
+  addComment($('#hComments'), '', msg, 'sys');
+  broadcast({ t: 'sys', text: msg });
+  broadcast({ t: 'count', n: H.viewers.size });
+  renderViewers();
+}
+function onHostData(conn, d) {
+  const v = H.viewers.get(conn.peer); if (!v || !d || typeof d !== 'object') return;
+  const now = Date.now();
+  if (d.t === 'chat') {
+    const text = String(d.text || '').trim().slice(0, 200); if (!text) return;
+    if (now - (v.lastChat || 0) < 700) return; v.lastChat = now;
+    addComment($('#hComments'), v.name, text);
+    broadcast({ t: 'chat', name: v.name, text });
+  } else if (d.t === 'heart') {
+    if (now - (v.lastHeart || 0) < 150) return; v.lastHeart = now;
+    floatHeart($('#hHearts'));
+    broadcast({ t: 'heart' }, conn.peer);
+  }
+}
+function openHostPeer() {
+  setHostStatus('Menyambung ke rangkaian…');
+  const peer = new Peer(PFX + H.code, ICE);
+  H.peer = peer;
+  peer.on('open', () => setHostStatus('● LIVE — penonton boleh masuk sekarang', true));
+  peer.on('disconnected', () => { if (!H.ended && !peer.destroyed) { setHostStatus('Talian terputus, menyambung semula…'); setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); } });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      setHostStatus('Bilik lama masih aktif. Cuba semula dalam 5 saat…');
+      try { peer.destroy(); } catch (x) {}
+      if (!H.ended) setTimeout(openHostPeer, 5000);
+    } else if (e.type === 'peer-unavailable') {
+      /* penonton sudah tutup — abaikan */
+    } else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' || e.type === 'socket-closed') {
+      setHostStatus('Masalah rangkaian (' + e.type + '). Menyambung semula…');
+    } else {
+      setHostStatus('Ralat: ' + e.type);
+    }
+  });
+  peer.on('connection', conn => {
+    conn.on('open', () => {
+      if (H.ended) { conn.close(); return; }
+      if (H.viewers.size >= MAXV) { try { conn.send({ t: 'full' }); } catch (e) {} setTimeout(() => conn.close(), 800); return; }
+      const name = (String((conn.metadata && conn.metadata.name) || 'Tetamu').trim().slice(0, 20)) || 'Tetamu';
+      const v = { conn, name, call: null };
+      H.viewers.set(conn.peer, v);
+      conn.send({ t: 'hello', host: H.name, n: H.viewers.size });
+      conn.send(hostState());
+      const call = peer.call(conn.peer, new MediaStream(curTracks()));
+      v.call = call;
+      const pc = call.peerConnection;
+      if (pc) pc.addEventListener('connectionstatechange', () => {
+        if (pc.connectionState === 'connected') tuneCall(call);
+        if (pc.connectionState === 'failed') addComment($('#hComments'), '', 'Video ke ' + name + ' gagal (rangkaian).', 'sys');
+      });
+      const msg = name + ' masuk';
+      addComment($('#hComments'), '', msg, 'sys');
+      broadcast({ t: 'sys', text: msg });
+      broadcast({ t: 'count', n: H.viewers.size });
+      renderViewers();
+    });
+    conn.on('data', d => onHostData(conn, d));
+    conn.on('close', () => dropViewer(conn.peer));
+    conn.on('error', () => dropViewer(conn.peer));
+  });
+}
+function pushState() {
+  broadcast(hostState());
+  $('#bCam').textContent = '📷 Kamera: ' + (H.camTrack ? 'ON' : 'OFF'); $('#bCam').classList.toggle('btn-on', !!H.camTrack);
+  $('#bMic').textContent = '🎤 Mik: ' + (H.micSrc ? 'ON' : 'OFF'); $('#bMic').classList.toggle('btn-on', !!H.micSrc);
+  $('#hCam').hidden = !H.camTrack;
+}
+let srcSeq = 0;
+const KIND_TXT = { monitor: 'Seluruh skrin', window: 'Tetingkap', browser: 'Tab Chrome', file: 'Fail video' };
+function onAirSrc() { return H.sources.find(x => x.id === H.onAir) || null; }
+function setOnAir(id) {
+  const prev = onAirSrc();
+  if (prev && prev.audioNode) { try { prev.audioNode.disconnect(H.dest); } catch (e) {} }
+  H.onAir = id;
+  const src = onAirSrc();
+  const tr = src ? src.track : H.phScreen;
+  if (src && src.audioNode) src.audioNode.connect(H.dest);
+  if (src && src.kind === 'file' && src.el.paused) src.el.play().catch(() => {});
+  H.screenTrack = src ? src.track : null;
+  swapVideo(0, tr);
+  $('#hMain').srcObject = new MediaStream([tr]);
+  pushState(); renderSources();
+}
+function removeSource(id) {
+  const i = H.sources.findIndex(x => x.id === id); if (i < 0) return;
+  const src = H.sources[i];
+  H.sources.splice(i, 1);
+  if (src.audioNode) { try { src.audioNode.disconnect(); } catch (e) {} }
+  if (src.stream) src.stream.getTracks().forEach(t => t.stop());
+  if (src.kind === 'file') { try { src.el.pause(); src.el.removeAttribute('src'); src.el.load(); } catch (e) {} if (src.url) URL.revokeObjectURL(src.url); }
+  if (H.onAir === id) setOnAir(H.sources.length ? H.sources[0].id : null);
+  else renderSources();
+}
+function renderSources() {
+  const box = $('#srcList'); box.innerHTML = '';
+  if (!H.sources.length) { box.innerHTML = '<div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div>'; return; }
+  for (const src of H.sources) {
+    const air = src.id === H.onAir;
+    const d = document.createElement('div'); d.className = 'src' + (air ? ' air' : '');
+    d.appendChild(src.el);
+    const l = document.createElement('div'); l.className = 'lbl';
+    const inp = document.createElement('input'); inp.value = src.label; inp.maxLength = 24; inp.title = 'Klik untuk tukar nama';
+    inp.oninput = () => { src.label = inp.value; };
+    const sm = document.createElement('small'); sm.textContent = (air ? '● ON AIR · ' : '') + (KIND_TXT[src.surface] || 'Skrin');
+    l.appendChild(inp); l.appendChild(sm); d.appendChild(l);
+    const go = document.createElement('button'); go.className = 'go'; go.textContent = air ? 'ON AIR' : 'SIARKAN'; go.disabled = air;
+    go.onclick = () => setOnAir(src.id); d.appendChild(go);
+    if (src.kind === 'file') {
+      const pp = document.createElement('button'); pp.textContent = src.el.paused ? '▶' : '⏸'; pp.title = 'Main / jeda video';
+      pp.onclick = () => { if (src.el.paused) src.el.play().catch(() => {}); else src.el.pause(); pp.textContent = src.el.paused ? '▶' : '⏸'; };
+      d.appendChild(pp);
+    }
+    const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Buang sumber'; x.style.background = '#3a1a20';
+    x.onclick = () => removeSource(src.id); d.appendChild(x);
+    box.appendChild(d);
+    if (src.el.paused && src.kind !== 'file') src.el.play().catch(() => {});
+  }
+}
+function previewEl(stream) {
+  const v = document.createElement('video'); v.muted = true; v.autoplay = true; v.playsInline = true; v.srcObject = stream;
+  return v;
+}
+async function addScreen() {
+  if (H.sources.length >= 6) { alertLine('Maksimum 6 sumber. Buang satu dulu.'); return; }
+  let s;
+  try {
+    s = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 15, max: 20 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include'
+    });
+  } catch (e) { return; }
+  const vt = s.getVideoTracks()[0];
+  try { vt.contentHint = 'detail'; } catch (e) {}
+  const at = s.getAudioTracks()[0];
+  const surface = (vt.getSettings && vt.getSettings().displaySurface) || 'monitor';
+  const id = ++srcSeq;
+  const src = { id, kind: 'screen', surface, stream: s, track: vt, label: (KIND_TXT[surface] || 'Skrin') + ' ' + id,
+    audioNode: at ? H.actx.createMediaStreamSource(new MediaStream([at])) : null, el: previewEl(new MediaStream([vt])) };
+  vt.addEventListener('ended', () => removeSource(id));
+  H.sources.push(src);
+  setOnAir(id);
+}
+function addVideoFile(file) {
+  if (!file) return;
+  if (H.sources.length >= 6) { alertLine('Maksimum 6 sumber. Buang satu dulu.'); return; }
+  const el = document.createElement('video');
+  const url = URL.createObjectURL(file);
+  el.src = url; el.loop = true; el.playsInline = true;
+  const id = ++srcSeq;
+  const src = { id, kind: 'file', surface: 'file', stream: null, track: null, url, el,
+    label: file.name.replace(/\.[^.]+$/, '').slice(0, 24) || ('Video ' + id), audioNode: null };
+  const cap = el.captureStream ? el.captureStream() : (el.mozCaptureStream ? el.mozCaptureStream() : null);
+  if (!cap) { alertLine('Pelayar ini tidak boleh siarkan fail video. Guna Chrome / Edge.'); URL.revokeObjectURL(url); return; }
+  try { src.audioNode = H.actx.createMediaElementSource(el); } catch (e) {}
+  let added = false;
+  const ready = () => {
+    const vt = cap.getVideoTracks()[0];
+    if (!vt || added) return;
+    added = true; src.track = vt;
+    H.sources.push(src);
+    setOnAir(id);
+  };
+  cap.addEventListener('addtrack', ready);
+  el.addEventListener('playing', () => setTimeout(ready, 50));
+  el.addEventListener('error', () => alertLine('Fail video tidak dapat dibaca: ' + file.name));
+  el.play().catch(() => alertLine('Video tidak dapat dimainkan: ' + file.name));
+}
+async function toggleCam() {
+  if (H.camTrack) {
+    H.camStream.getTracks().forEach(t => t.stop()); H.camStream = null; H.camTrack = null;
+    swapVideo(1, H.phCam); pushState(); return;
+  }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 15 }, facingMode: 'user' } });
+    H.camStream = s; H.camTrack = s.getVideoTracks()[0];
+    try { H.camTrack.contentHint = 'motion'; } catch (e) {}
+    $('#hCam').srcObject = s; swapVideo(1, H.camTrack); pushState();
+  } catch (e) { alertLine('Kamera tidak dapat dibuka: ' + e.name); }
+}
+async function toggleMic() {
+  if (H.micSrc) {
+    try { H.micSrc.disconnect(); } catch (e) {}
+    H.micStream.getTracks().forEach(t => t.stop()); H.micSrc = null; H.micStream = null; pushState(); return;
+  }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    H.micStream = s; H.micSrc = H.actx.createMediaStreamSource(s); H.micSrc.connect(H.dest); pushState();
+  } catch (e) { alertLine('Mikrofon tidak dapat dibuka: ' + e.name); }
+}
+function alertLine(t) { addComment($('#hComments'), '', t, 'sys'); }
+function shareLink() { return location.origin + location.pathname + '#' + H.code; }
+async function hostStart() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    alert('Pelayar ini tidak boleh kongsi skrin. Buka di PC dengan Chrome atau Edge.'); return;
+  }
+  if (typeof Peer === 'undefined') { alert('Gagal memuat modul live. Semak internet dan muat semula.'); return; }
+  H.name = $('#hName').value.trim().slice(0, 20) || 'Host';
+  LS.set('rii_live_hname', H.name);
+  H.code = LS.get('rii_live_hcode') || genCode();
+  LS.set('rii_live_hcode', H.code);
+  H.actx = new (window.AudioContext || window.webkitAudioContext)();
+  try { await H.actx.resume(); } catch (e) {}
+  H.dest = H.actx.createMediaStreamDestination();
+  H.phScreen = placeholderTrack('Host akan mula sebentar lagi…', 1280, 720);
+  H.phCam = placeholderTrack('', 160, 160);
+  $('#hMain').srcObject = new MediaStream([H.phScreen]);
+  $('#hTitle').textContent = H.name; $('#hAv').textContent = H.name[0].toUpperCase();
+  $('#hCode').textContent = H.code; $('#hLink').textContent = shareLink();
+  show('hostView'); keepAwake(); pushState();
+  openHostPeer();
+}
+function hostEnd() {
+  if (!confirmEnd()) return;
+  H.ended = true;
+  broadcast({ t: 'end' });
+  setTimeout(() => {
+    for (const id of [...H.viewers.keys()]) { const v = H.viewers.get(id); try { v.call && v.call.close(); v.conn.close(); } catch (e) {} }
+    H.viewers.clear();
+    try { H.peer.destroy(); } catch (e) {}
+    [...H.sources].forEach(x => removeSource(x.id));
+    if (H.camStream) H.camStream.getTracks().forEach(t => t.stop());
+    if (H.micStream) H.micStream.getTracks().forEach(t => t.stop());
+    location.hash = ''; location.reload();
+  }, 600);
+}
+let endArmed = 0;
+function confirmEnd() {
+  const now = Date.now();
+  if (now - endArmed < 3000) return true;
+  endArmed = now; $('#bEnd').textContent = 'Tekan sekali lagi untuk tamatkan';
+  setTimeout(() => { $('#bEnd').textContent = '⏹ Tamatkan Live'; }, 3000);
+  return false;
+}
+
+/* ================= VIEWER ================= */
+const V = { peer: null, conn: null, call: null, name: '', code: '', ended: false, rt: 0, lastHeart: 0 };
+function setVStatus(t) { const e = $('#vStatus'); e.hidden = !t; e.textContent = t || ''; }
+function scheduleRetry(ms) {
+  if (V.ended) return;
+  clearTimeout(V.rt);
+  V.rt = setTimeout(() => { try { V.peer && V.peer.destroy(); } catch (e) {} connectViewer(); }, ms || 5000);
+}
+function attachStream(call) {
+  const pc = call.peerConnection; if (!pc) return;
+  const vids = pc.getTransceivers().map(t => t.receiver && t.receiver.track).filter(t => t && t.kind === 'video');
+  const auds = pc.getReceivers().map(r => r.track).filter(t => t && t.kind === 'audio');
+  const main = $('#vMain'), cam = $('#vCam');
+  main.srcObject = new MediaStream([vids[0], ...auds].filter(Boolean));
+  if (vids[1]) cam.srcObject = new MediaStream([vids[1]]);
+  main.muted = false;
+  main.play().then(() => { $('#vUnmute').hidden = true; }).catch(() => {
+    main.muted = true; main.play().catch(() => {}); $('#vUnmute').hidden = false;
+  });
+  cam.play().catch(() => {});
+  setVStatus('');
+}
+function onViewData(d) {
+  if (!d || typeof d !== 'object') return;
+  switch (d.t) {
+    case 'hello': $('#vTitle').textContent = d.host; $('#vAv').textContent = (d.host[0] || 'H').toUpperCase(); $('#vCount').textContent = d.n; break;
+    case 'state': $('#vCam').hidden = !d.cam; break;
+    case 'chat': addComment($('#vComments'), d.name, d.text); break;
+    case 'hchat': addComment($('#vComments'), d.name, d.text, 'host'); break;
+    case 'sys': addComment($('#vComments'), '', d.text, 'sys'); break;
+    case 'heart': floatHeart($('#vHearts')); break;
+    case 'count': $('#vCount').textContent = d.n; break;
+    case 'full': V.ended = true; setVStatus('Bilik penuh (10 orang). Cuba masuk semula sebentar lagi.'); break;
+    case 'kick': V.ended = true; setVStatus('Anda telah dikeluarkan oleh host.'); try { V.peer.destroy(); } catch (e) {} break;
+    case 'end': V.ended = true; setVStatus('Live telah tamat. Terima kasih kerana menonton!'); try { V.peer.destroy(); } catch (e) {} $('#vMain').srcObject = null; $('#vCam').hidden = true; break;
+  }
+}
+function connectViewer() {
+  if (V.ended) return;
+  setVStatus('Menyambung ke live…');
+  const peer = new Peer(undefined, ICE);
+  V.peer = peer;
+  peer.on('open', () => {
+    const conn = peer.connect(PFX + V.code, { metadata: { name: V.name }, reliable: true });
+    V.conn = conn;
+    conn.on('open', () => { if (!V.call) setVStatus('Menunggu video host…'); });
+    conn.on('data', onViewData);
+    conn.on('close', () => { if (!V.ended) { setVStatus('Sambungan terputus. Menyambung semula…'); V.call = null; scheduleRetry(3000); } });
+  });
+  peer.on('call', call => {
+    V.call = call;
+    call.answer();
+    call.on('stream', () => attachStream(call));
+    const pc = call.peerConnection;
+    if (pc) pc.addEventListener('connectionstatechange', () => {
+      if (pc.connectionState === 'failed' && !V.ended) { setVStatus('Video gagal disambung (rangkaian). Cuba semula…'); V.call = null; scheduleRetry(3000); }
+    });
+  });
+  peer.on('error', e => {
+    if (V.ended) return;
+    if (e.type === 'peer-unavailable') { setVStatus('Live belum bermula atau kod salah (' + V.code + '). Cuba lagi automatik…'); scheduleRetry(6000); }
+    else { setVStatus('Masalah sambungan (' + e.type + '). Cuba semula…'); scheduleRetry(5000); }
+  });
+}
+function viewJoin() {
+  if (typeof Peer === 'undefined') { alert('Gagal memuat modul live. Semak internet dan muat semula.'); return; }
+  V.name = $('#vName').value.trim().slice(0, 20);
+  V.code = cleanCode($('#vCode').value);
+  if (!V.name) { $('#vName').focus(); return; }
+  if (V.code.length !== 6) { $('#vCode').focus(); return; }
+  LS.set('rii_live_vname', V.name);
+  history.replaceState(null, '', '#' + V.code);
+  show('viewView'); keepAwake();
+  connectViewer();
+}
+function viewLeave() {
+  V.ended = true; clearTimeout(V.rt);
+  try { V.peer && V.peer.destroy(); } catch (e) {}
+  location.reload();
+}
+
+/* ================= WIRING ================= */
+$('#hName').value = LS.get('rii_live_hname');
+$('#vName').value = LS.get('rii_live_vname');
+const hashCode = cleanCode(location.hash.slice(1));
+if (hashCode.length === 6) {
+  $('#vCode').value = hashCode;
+  $('#cardHost').hidden = true;
+  if (!$('#vName').value) $('#vName').focus();
+}
+$('#vCode').addEventListener('input', e => { e.target.value = cleanCode(e.target.value); });
+$('#vJoin').onclick = viewJoin;
+$('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') viewJoin(); });
+$('#hGo').onclick = hostStart;
+$('#bScreen').onclick = addScreen;
+$('#bVid').onclick = () => $('#fVid').click();
+$('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
+$('#bCam').onclick = toggleCam;
+$('#bMic').onclick = toggleMic;
+$('#bEnd').onclick = hostEnd;
+$('#bCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(shareLink()); $('#bCopy').textContent = 'Disalin ✓'; }
+  catch (e) { $('#bCopy').textContent = 'Salin manual'; }
+  setTimeout(() => { $('#bCopy').textContent = 'Salin pautan'; }, 2000);
+};
+$('#bWa').onclick = () => {
+  const t = 'Jom tonton live saya di RII Live! Kod bilik: ' + H.code + '\n' + shareLink();
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+};
+$('#hForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('#hMsg').value.trim().slice(0, 200); if (!text) return;
+  $('#hMsg').value = '';
+  addComment($('#hComments'), H.name, text, 'host');
+  broadcast({ t: 'hchat', name: H.name, text });
+};
+$('#vForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('#vMsg').value.trim().slice(0, 200); if (!text || !V.conn || !V.conn.open) return;
+  $('#vMsg').value = '';
+  V.conn.send({ t: 'chat', text });
+};
+$('#vHeart').onclick = () => {
+  floatHeart($('#vHearts'));
+  const now = Date.now();
+  if (V.conn && V.conn.open && now - V.lastHeart > 150) { V.lastHeart = now; V.conn.send({ t: 'heart' }); }
+};
+$('#vUnmute').onclick = () => { const m = $('#vMain'); m.muted = false; m.play().catch(() => {}); $('#vUnmute').hidden = true; };
+$('#vLeave').onclick = viewLeave;
+$('#vFull').onclick = async () => {
+  const st = document.querySelector('#viewView');
+  try {
+    if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+    if (st.requestFullscreen) { await st.requestFullscreen(); try { await screen.orientation.lock('landscape'); } catch (e) {} }
+    else { const m = $('#vMain'); if (m.webkitEnterFullscreen) m.webkitEnterFullscreen(); }
+  } catch (e) { const m = $('#vMain'); if (m.webkitEnterFullscreen) m.webkitEnterFullscreen(); }
+};
+window.addEventListener('beforeunload', e => {
+  if (!$('#hostView').hidden && !H.ended) { e.preventDefault(); e.returnValue = ''; }
+});
+</script>
+</body>
+</html>
