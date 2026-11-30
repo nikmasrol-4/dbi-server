@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>RII Live</title>
+<title>Bilik Mesyuarat R11 Trading</title>
 <style>
 :root{--red:#fe2c55;--cyan:#25f4ee;--bg:#000;--panel:#121212;--line:#2a2a2a;--txt:#fff;--mut:#9a9a9a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -18,7 +18,7 @@ input:focus{border-color:#555}
 .btn-on{background:var(--red)}
 /* HOME */
 #home{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px;gap:18px}
-.logo{font-size:30px;font-weight:800;letter-spacing:.5px}
+.logo{font-size:30px;font-weight:800;letter-spacing:.5px;text-align:center;line-height:1.15}
 .logo span{color:var(--red)}
 .cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%;max-width:760px}
 .card{flex:1 1 300px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}
@@ -104,7 +104,7 @@ input:focus{border-color:#555}
 
 <!-- ===== HOME ===== -->
 <div id="home">
-  <div class="logo">RII <span>LIVE</span></div>
+  <div class="logo">BILIK MESYUARAT<br><span>R11 TRADING</span></div>
   <div class="cards">
     <div class="card" id="cardView">
       <h2>Masuk sebagai penonton</h2>
@@ -966,7 +966,7 @@ $('#bCopy').onclick = async () => {
   setTimeout(() => { $('#bCopy').textContent = 'Salin pautan'; }, 2000);
 };
 $('#bWa').onclick = () => {
-  const t = 'Jom tonton live saya di RII Live! Kod bilik: ' + H.code + (H.pin ? '\n(PIN akan diberi berasingan)' : '') + '\n' + shareLink();
+  const t = 'Jemputan ke Bilik Mesyuarat R11 Trading. Kod bilik: ' + H.code + (H.pin ? '\n(PIN akan diberi berasingan)' : '') + '\n' + shareLink();
   window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
 };
 $('#hForm').onsubmit = e => {
