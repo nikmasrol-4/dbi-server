@@ -299,6 +299,16 @@ function swapVideo(slot, track) {
     const s = videoSenders(pc)[slot]; if (s) s.replaceTrack(track).catch(() => {});
   }
 }
+// Opus kualiti muzik: stereo, 128 kbps, FEC
+function sdpMusic(sdp) {
+  return sdp.replace(/a=fmtp:(\d+) ([^\r\n]*)/g, (m, pt, params) => {
+    if (!new RegExp('a=rtpmap:' + pt + ' opus/48000', 'i').test(sdp)) return m;
+    const p = params.split(';').filter(x => x && !/^(stereo|sprop-stereo|maxaveragebitrate|useinbandfec|usedtx)=/i.test(x));
+    p.push('stereo=1', 'sprop-stereo=1', 'maxaveragebitrate=128000', 'useinbandfec=1', 'usedtx=0');
+    return 'a=fmtp:' + pt + ' ' + p.join(';');
+  });
+}
+const MUSIC_OPTS = { sdpTransform: sdpMusic };
 function tuneCall(call) {
   const pc = call.peerConnection; if (!pc) return;
   const caps = [1500000, 250000];
@@ -308,6 +318,15 @@ function tuneCall(call) {
       if (!p.encodings || !p.encodings.length) p.encodings = [{}];
       p.encodings[0].maxBitrate = caps[i] || 300000;
       if (i === 0) p.degradationPreference = 'maintain-resolution';
+      s.setParameters(p).catch(() => {});
+    } catch (e) {}
+  });
+  pc.getSenders().filter(s => s.track && s.track.kind === 'audio').forEach(s => {
+    try {
+      const p = s.getParameters();
+      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = 128000;
+      p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high';
       s.setParameters(p).catch(() => {});
     } catch (e) {}
   });
@@ -387,7 +406,7 @@ function stopSpeaker(id, fromViewer, silent) {
 function onSpeakerCall(call) {
   const v = H.viewers.get(call.peer);
   if (!v || !v.canSpeak) { try { call.close(); } catch (e) {} return; }
-  call.answer();
+  call.answer(undefined, MUSIC_OPTS);
   call.on('stream', st => {
     const cur = H.speakers.get(call.peer);
     if (cur && cur.call === call) return;
@@ -410,7 +429,7 @@ function dropViewer(id, kicked) {
   const v = H.viewers.get(id); if (!v) return;
   stopSpeaker(id, true, true);
   H.viewers.delete(id);
-  try { H.dest.disconnect(v.out); } catch (e) {}
+  try { H.limiter.disconnect(v.out); } catch (e) {}
   try { v.call && v.call.close(); } catch (e) {}
   try { v.conn.close(); } catch (e) {}
   const msg = v.name + (kicked ? ' dikeluarkan' : ' keluar');
@@ -441,12 +460,13 @@ function acceptViewer(id) {
   const { conn, name, vid } = p;
   const v = { conn, name, vid, call: null, hand: false, canSpeak: false };
   v.out = H.actx.createMediaStreamDestination();
-  H.dest.connect(v.out);
+  H.limiter.connect(v.out);
+  try { v.out.stream.getAudioTracks()[0].contentHint = 'music'; } catch (e) {}
   for (const [sid, sp] of H.speakers) if (sid !== conn.peer) sp.gain.connect(v.out);
   H.viewers.set(conn.peer, v);
   conn.send({ t: 'hello', host: H.name, n: H.viewers.size });
   conn.send(hostState());
-  const call = H.peer.call(conn.peer, new MediaStream(curTracks(v)));
+  const call = H.peer.call(conn.peer, new MediaStream(curTracks(v)), MUSIC_OPTS);
   v.call = call;
   const pc = call.peerConnection;
   if (pc) pc.addEventListener('connectionstatechange', () => {
@@ -754,6 +774,10 @@ async function hostStart() {
   H.actx = new (window.AudioContext || window.webkitAudioContext)();
   try { await H.actx.resume(); } catch (e) {}
   H.dest = H.actx.createGain();   // bas bunyi host; setiap penonton dapat campuran sendiri (v.out)
+  H.limiter = H.actx.createDynamicsCompressor();   // elak bunyi pecah bila volume tinggi
+  H.limiter.threshold.value = -6; H.limiter.knee.value = 6; H.limiter.ratio.value = 12;
+  H.limiter.attack.value = 0.003; H.limiter.release.value = 0.25;
+  H.dest.connect(H.limiter);
   H.micGain = H.actx.createGain(); H.micGain.connect(H.dest);
   H.phScreen = placeholderTrack('Host akan mula sebentar lagi…', 1280, 720);
   H.phCam = placeholderTrack('', 160, 160);
@@ -808,7 +832,10 @@ async function startSpeak() {
     vSys('Mik tidak dapat dibuka (' + e.name + '). Benarkan mikrofon dalam tetapan pelayar.');
     V.speak = 'idle'; setHandBtn(); try { V.conn.send({ t: 'unspeak' }); } catch (x) {} return;
   }
-  V.micCall = V.peer.call(PFX + V.code, V.mic);
+  try { V.mic.getAudioTracks()[0].contentHint = 'speech'; } catch (e) {}
+  V.micCall = V.peer.call(PFX + V.code, V.mic, MUSIC_OPTS);
+  const mpc = V.micCall.peerConnection;
+  if (mpc) mpc.addEventListener('connectionstatechange', () => { if (mpc.connectionState === 'connected') tuneCall(V.micCall); });
   V.speak = 'live'; setHandBtn();
   vSys('Mik anda ON — host dan penonton boleh dengar. Ketik 🎤 untuk berhenti.');
   const m = $('#vMain'); if (m.paused) m.play().catch(() => {});
@@ -902,7 +929,7 @@ function connectViewer() {
   peer.on('call', call => {
     V.call = call;
     setDiag('vid', 'diterima');
-    call.answer();
+    call.answer(undefined, MUSIC_OPTS);
     call.on('stream', () => attachStream(call));
     const pc = call.peerConnection;
     if (pc) pc.addEventListener('iceconnectionstatechange', () => setDiag('ice', pc.iceConnectionState));
