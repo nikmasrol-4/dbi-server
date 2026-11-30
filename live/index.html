@@ -172,6 +172,7 @@ input:focus{border-color:#555}
         <button id="bCam">📷 Kamera: OFF</button>
         <button id="bMic">🎤 Mik: OFF</button>
       </div>
+      <div class="micvol" title="Penapis kecantikan: kulit licin, garis halus pudar, wajah cerah">✨ Muda / cantik <input type="range" id="beautyVol" min="0" max="100" value="50"><span id="beautyPct">50%</span></div>
       <div class="micvol">🎤 Volume mik <input type="range" id="micVol" min="0" max="200" value="100"><span id="micPct">100%</span></div>
       <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Pilih susun atur: <b>Satu</b> (tekan SIARKAN untuk tukar), atau <b>Sebelah / Grid / Dalam gambar / Bebas</b> untuk tunjuk beberapa sumber serentak (dalam <b>Bebas</b>, seret kotak di pratonton untuk alih dan seret sudutnya untuk ubah saiz) — tekan <b>➕ Masuk skrin</b> dan <b>⭐</b> untuk sumber utama. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
     </div>
@@ -1017,16 +1018,72 @@ function addVideoFile(file) {
   el.addEventListener('error', () => alertLine('Fail video tidak dapat dibaca: ' + file.name));
   el.play().catch(() => alertLine('Video tidak dapat dimainkan: ' + file.name));
 }
+/* ===== Penapis kecantikan kamera (licin kulit, cerah, hangat) ===== */
+H.beautyK = 0.5;
+function beautyDraw(g, c, f, k) {
+  const W = c.width, Hh = c.height;
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.filter = 'none';
+  g.drawImage(f, 0, 0, W, Hh);
+  if (k <= 0) return;
+  const r = Math.max(W, Hh) / 480;
+  // 1) hilangkan garis & bayang gelap halus: lapisan kabur hanya mencerahkan piksel yang lebih gelap
+  g.filter = 'blur(' + ((2 + 5 * k) * r).toFixed(1) + 'px)';
+  g.globalCompositeOperation = 'lighten'; g.globalAlpha = 0.25 + 0.45 * k;
+  g.drawImage(f, 0, 0, W, Hh);
+  // 2) lembutkan tekstur kulit secara keseluruhan
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.3 * k;
+  g.filter = 'blur(' + ((1 + 2.5 * k) * r).toFixed(1) + 'px)';
+  g.drawImage(f, 0, 0, W, Hh);
+  // 3) cerah, warna segar, kontras lembut
+  g.globalAlpha = 1;
+  g.filter = 'brightness(' + (1 + 0.07 * k).toFixed(3) + ') saturate(' + (1 + 0.15 * k).toFixed(3) + ') contrast(' + (1 + 0.03 * k).toFixed(3) + ')';
+  g.drawImage(c, 0, 0);
+  g.filter = 'none';
+  // 4) ton hangat & sinar lembut
+  g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,186,150,' + (0.22 * k).toFixed(3) + ')';
+  g.fillRect(0, 0, W, Hh);
+  g.globalCompositeOperation = 'source-over';
+}
+function startBeauty(raw) {
+  if (typeof MediaStreamTrackProcessor === 'undefined' || typeof MediaStreamTrackGenerator === 'undefined' || typeof VideoFrame === 'undefined') return raw;
+  const gen = new MediaStreamTrackGenerator({ kind: 'video' });
+  const w = gen.writable.getWriter();
+  const r = new MediaStreamTrackProcessor({ track: raw }).readable.getReader();
+  const c = document.createElement('canvas'); const g = c.getContext('2d', { alpha: false });
+  H.beauty = { gen, w, r };
+  (async () => {
+    for (;;) {
+      const { value: f, done } = await r.read();
+      if (done) break;
+      try {
+        if (c.width !== f.displayWidth || c.height !== f.displayHeight) { c.width = f.displayWidth; c.height = f.displayHeight; }
+        beautyDraw(g, c, f, H.beautyK);
+        const out = new VideoFrame(c, { timestamp: f.timestamp });
+        f.close();
+        await w.write(out);
+      } catch (e) { try { f.close(); } catch (x) {} }
+    }
+  })().catch(() => {});
+  return gen;
+}
+function stopBeauty() {
+  const b = H.beauty; if (!b) return; H.beauty = null;
+  try { b.r.cancel(); } catch (e) {}
+  try { b.w.close(); } catch (e) {}
+  try { b.gen.stop(); } catch (e) {}
+}
 async function toggleCam() {
   if (H.camTrack) {
+    stopBeauty();
     H.camStream.getTracks().forEach(t => t.stop()); H.camStream = null; H.camTrack = null;
     swapVideo(1, H.phCam); pushState(); return;
   }
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 15 }, facingMode: 'user' } });
-    H.camStream = s; H.camTrack = s.getVideoTracks()[0];
+    const s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 640 }, frameRate: { ideal: 20 }, facingMode: 'user' } });
+    H.camStream = s;
+    H.camTrack = startBeauty(s.getVideoTracks()[0]);
     try { H.camTrack.contentHint = 'motion'; } catch (e) {}
-    $('#hCam').srcObject = s; swapVideo(1, H.camTrack); pushState();
+    $('#hCam').srcObject = new MediaStream([H.camTrack]); swapVideo(1, H.camTrack); pushState();
   } catch (e) { alertLine('Kamera tidak dapat dibuka: ' + e.name); }
 }
 async function toggleMic() {
@@ -1081,7 +1138,7 @@ function hostEnd() {
     H.viewers.clear();
     try { H.peer.destroy(); } catch (e) {}
     [...H.sources].forEach(x => removeSource(x.id)); stopComp();
-    if (H.camStream) H.camStream.getTracks().forEach(t => t.stop());
+    stopBeauty(); if (H.camStream) H.camStream.getTracks().forEach(t => t.stop());
     if (H.micStream) H.micStream.getTracks().forEach(t => t.stop());
     location.hash = ''; location.reload();
   }, 600);
@@ -1268,6 +1325,8 @@ $('#bVid').onclick = () => $('#fVid').click();
 $('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
 $('#bCam').onclick = toggleCam;
 $('#bMic').onclick = toggleMic;
+{ const bv = parseInt(LS.get('rii_live_beauty') || '50', 10); H.beautyK = (isNaN(bv) ? 50 : bv) / 100; $('#beautyVol').value = Math.round(H.beautyK * 100); $('#beautyPct').textContent = Math.round(H.beautyK * 100) + '%'; }
+$('#beautyVol').oninput = e => { H.beautyK = e.target.value / 100; $('#beautyPct').textContent = e.target.value + '%'; LS.set('rii_live_beauty', e.target.value); };
 $('#micVol').oninput = e => { $('#micPct').textContent = e.target.value + '%'; if (H.micGain) H.micGain.gain.setTargetAtTime(e.target.value / 100, H.actx.currentTime, 0.05); };
 $('#bEnd').onclick = hostEnd;
 $('#bNewCode').onclick = newCode;
