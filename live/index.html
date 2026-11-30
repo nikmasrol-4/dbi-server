@@ -171,6 +171,7 @@ input:focus{border-color:#555}
       <div class="livetag">LIVE</div>
       <div class="eye">👁 <span id="vCount">0</span></div>
       <div class="sp"></div>
+      <button class="xbtn" id="vSnd" title="Bunyi">🔇</button>
       <button class="xbtn" id="vFull" title="Skrin penuh">⤢</button>
       <button class="xbtn" id="vLeave" title="Keluar">✕</button>
     </div>
@@ -319,7 +320,7 @@ function openHostPeer() {
   setHostStatus('Menyambung ke rangkaian…');
   const peer = new Peer(PFX + H.code, ICE);
   H.peer = peer;
-  peer.on('open', () => setHostStatus('● LIVE — penonton boleh masuk sekarang', true));
+  peer.on('open', () => { setHostStatus('● LIVE — penonton boleh masuk sekarang', true); pushState(); });
   peer.on('disconnected', () => { if (!H.ended && !peer.destroyed) { setHostStatus('Talian terputus, menyambung semula…'); setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); } });
   peer.on('error', e => {
     if (e.type === 'unavailable-id') {
@@ -366,6 +367,10 @@ function pushState() {
   $('#bCam').textContent = '📷 Kamera: ' + (H.camTrack ? 'ON' : 'OFF'); $('#bCam').classList.toggle('btn-on', !!H.camTrack);
   $('#bMic').textContent = '🎤 Mik: ' + (H.micSrc ? 'ON' : 'OFF'); $('#bMic').classList.toggle('btn-on', !!H.micSrc);
   $('#hCam').hidden = !H.camTrack;
+  const air = H.sources.find(x => x.id === H.onAir);
+  const hasAud = !!H.micSrc || !!(air && air.audioNode);
+  const st = $('#hStatus');
+  if (st.classList.contains('ok')) st.textContent = '● LIVE — penonton boleh masuk sekarang' + (hasAud ? '' : '  (tiada bunyi: hidupkan Mik)');
 }
 let srcSeq = 0;
 const KIND_TXT = { monitor: 'Seluruh skrin', window: 'Tetingkap', browser: 'Tab Chrome', file: 'Fail video' };
@@ -674,7 +679,13 @@ $('#vHeart').onclick = () => {
   const now = Date.now();
   if (V.conn && V.conn.open && now - V.lastHeart > 150) { V.lastHeart = now; V.conn.send({ t: 'heart' }); }
 };
-$('#vUnmute').onclick = () => { const m = $('#vMain'); m.muted = false; m.play().catch(() => {}); $('#vUnmute').hidden = true; };
+function sndIcon() { const m = $('#vMain'); $('#vSnd').textContent = m.muted ? '🔇' : '🔊'; $('#vUnmute').hidden = !m.muted || !m.srcObject; }
+function unmute() { const m = $('#vMain'); m.muted = false; m.volume = 1; m.play().catch(() => {}); sndIcon(); }
+$('#vUnmute').onclick = unmute;
+$('#vSnd').onclick = () => { const m = $('#vMain'); if (m.muted) unmute(); else { m.muted = true; sndIcon(); } };
+$('#vMain').addEventListener('click', () => { if ($('#vMain').muted) unmute(); });
+$('#vMain').addEventListener('volumechange', sndIcon);
+$('#vMain').addEventListener('playing', sndIcon);
 $('#vLeave').onclick = viewLeave;
 $('#vFull').onclick = async () => {
   const st = document.querySelector('#viewView');
