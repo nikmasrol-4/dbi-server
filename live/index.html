@@ -173,6 +173,8 @@ input:focus{border-color:#555}
         <button id="bCam">📷 Kamera: OFF</button>
         <button id="bMic">🎤 Mik: OFF</button>
       </div>
+      <div class="micvol" title="Kurangkan treble jika muzik terlalu tajam / berdesing">🎚 Treble muzik <input type="range" id="eqTreble" min="-15" max="6" step="1" value="-6"><span id="eqTrebleV">-6 dB</span></div>
+      <div class="micvol" title="Tambah bass untuk bunyi lebih penuh">🎚 Bass muzik <input type="range" id="eqBass" min="-6" max="12" step="1" value="0"><span id="eqBassV">0 dB</span></div>
       <div class="micvol" title="Penapis kecantikan: kulit licin, garis halus pudar, wajah cerah">✨ Muda / cantik <input type="range" id="beautyVol" min="0" max="100" value="50"><span id="beautyPct">50%</span></div>
       <div class="micvol">🎤 Volume mik <input type="range" id="micVol" min="0" max="200" value="100"><span id="micPct">100%</span></div>
       <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Pilih susun atur: <b>Satu</b> (tekan SIARKAN untuk tukar), atau <b>Sebelah / Grid / Dalam gambar / Bebas</b> untuk tunjuk beberapa sumber serentak (dalam <b>Bebas</b>, seret kotak di pratonton untuk alih dan seret sudutnya untuk ubah saiz) — tekan <b>➕ Masuk skrin</b> dan <b>⭐</b> untuk sumber utama. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
@@ -633,8 +635,8 @@ function routeAudio() {
   for (const x of H.sources) {
     if (!x.gain) continue;
     const want = inScene(x.id) || x.always;
-    if (want && !x.linked) { x.gain.connect(H.dest); x.linked = true; }
-    else if (!want && x.linked) { try { x.gain.disconnect(H.dest); } catch (e) {} x.linked = false; }
+    if (want && !x.linked) { x.gain.connect(H.srcBus); x.linked = true; }
+    else if (!want && x.linked) { try { x.gain.disconnect(H.srcBus); } catch (e) {} x.linked = false; }
   }
 }
 function onAirSrc() { return H.sources.find(x => x.id === H.onAir) || null; }
@@ -1202,6 +1204,15 @@ async function hostStart() {
   H.limiter.threshold.value = -6; H.limiter.knee.value = 6; H.limiter.ratio.value = 12;
   H.limiter.attack.value = 0.003; H.limiter.release.value = 0.25;
   H.dest.connect(H.limiter);
+  // EQ untuk muzik / game / video sahaja (mik tidak terjejas)
+  H.srcBus = H.actx.createGain();
+  H.eqBass = H.actx.createBiquadFilter(); H.eqBass.type = 'lowshelf'; H.eqBass.frequency.value = 150;
+  H.eqTreble = H.actx.createBiquadFilter(); H.eqTreble.type = 'highshelf'; H.eqTreble.frequency.value = 3200;
+  H.srcBus.connect(H.eqBass); H.eqBass.connect(H.eqTreble); H.eqTreble.connect(H.dest);
+  {
+    const t = parseFloat(LS.get('rii_live_treble')), b = parseFloat(LS.get('rii_live_bass'));
+    setEq('treble', isNaN(t) ? -6 : t); setEq('bass', isNaN(b) ? 0 : b);
+  }
   H.micGain = H.actx.createGain(); H.micGain.connect(H.dest);
   H.phScreen = placeholderTrack('Host akan mula sebentar lagi…', 1280, 720);
   H.phCam = placeholderTrack('', 160, 160);
@@ -1402,6 +1413,16 @@ $('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') viewJoin()
 $('#hGo').onclick = hostStart;
 $('#bScreen').onclick = addScreen;
 document.querySelectorAll('#layoutRow button').forEach(b => { b.onclick = () => setLayout(b.dataset.l); });
+function setEq(kind, db) {
+  db = Math.round(db);
+  const node = kind === 'treble' ? H.eqTreble : H.eqBass;
+  if (node) node.gain.setTargetAtTime(db, H.actx.currentTime, 0.05);
+  const id = kind === 'treble' ? 'eqTreble' : 'eqBass';
+  $('#' + id).value = db; $('#' + id + 'V').textContent = (db > 0 ? '+' : '') + db + ' dB';
+  LS.set('rii_live_' + kind, String(db));
+}
+$('#eqTreble').oninput = e => setEq('treble', +e.target.value);
+$('#eqBass').oninput = e => setEq('bass', +e.target.value);
 function setGame(on) {
   H.game = on; LS.set('rii_live_game', on ? '1' : '0');
   for (const x of H.sources) {
