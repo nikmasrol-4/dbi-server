@@ -74,7 +74,7 @@ input:focus{border-color:#555}
 .hint{font-size:12px;color:var(--mut);margin:0}
 .hstat{font-size:13px;color:var(--mut)}
 .srcs{display:flex;flex-direction:column;gap:8px}
-.src{display:flex;align-items:center;gap:8px;background:#1b1b1b;border:2px solid transparent;border-radius:12px;padding:6px}
+.src{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#1b1b1b;border:2px solid transparent;border-radius:12px;padding:6px}
 .src.air{border-color:var(--red);background:#2a1218}
 .src video{width:80px;height:45px;object-fit:cover;border-radius:8px;background:#000;flex:none}
 .src .lbl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -84,6 +84,12 @@ input:focus{border-color:#555}
 .src button{padding:6px 9px;font-size:12px;flex:none}
 .src .go{background:var(--red);font-weight:700}
 .src.air .go{background:transparent;color:var(--red)}
+.aud{flex:1 1 100%;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);padding:2px 4px 0}
+.aud input[type=range]{flex:1;min-width:80px;padding:0;accent-color:var(--red)}
+.aud input[type=checkbox]{width:auto;accent-color:var(--red)}
+.aud label{display:flex;align-items:center;gap:3px;cursor:pointer}
+.micvol{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.micvol input{flex:1;padding:0;accent-color:var(--red)}
 .hstat.ok{color:#5be37d}
 </style>
 </head>
@@ -142,7 +148,8 @@ input:focus{border-color:#555}
         <button id="bCam">📷 Kamera: OFF</button>
         <button id="bMic">🎤 Mik: OFF</button>
       </div>
-      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Kemudian tekan <b>SIARKAN</b> pada sumber yang mahu penonton lihat — tukar bila-bila masa. Klik nama sumber untuk menamakannya. Tanda <b>Kongsi audio</b> jika mahu bunyi ikut sama.</p>
+      <div class="micvol">🎤 Volume mik <input type="range" id="micVol" min="0" max="200" value="100"><span id="micPct">100%</span></div>
+      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Kemudian tekan <b>SIARKAN</b> pada sumber yang mahu penonton lihat — tukar bila-bila masa. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
     </div>
     <div class="box">
       <h3>Kod bilik</h3>
@@ -368,22 +375,36 @@ function pushState() {
   $('#bMic').textContent = '🎤 Mik: ' + (H.micSrc ? 'ON' : 'OFF'); $('#bMic').classList.toggle('btn-on', !!H.micSrc);
   $('#hCam').hidden = !H.camTrack;
   const air = H.sources.find(x => x.id === H.onAir);
-  const hasAud = !!H.micSrc || !!(air && air.audioNode);
+  const hasAud = !!H.micSrc || H.sources.some(x => x.gain && (x.id === H.onAir || x.always));
   const st = $('#hStatus');
   if (st.classList.contains('ok')) st.textContent = '● LIVE — penonton boleh masuk sekarang' + (hasAud ? '' : '  (tiada bunyi: hidupkan Mik)');
 }
 let srcSeq = 0;
 const KIND_TXT = { monitor: 'Seluruh skrin', window: 'Tetingkap', browser: 'Tab Chrome', file: 'Fail video' };
+function attachGain(src) {
+  if (!src.audioNode) return;
+  src.gain = H.actx.createGain();
+  src.vol = 1; src.always = false; src.linked = false;
+  src.gain.gain.value = 1;
+  src.audioNode.connect(src.gain);
+}
+function routeAudio() {
+  for (const x of H.sources) {
+    if (!x.gain) continue;
+    const want = x.id === H.onAir || x.always;
+    if (want && !x.linked) { x.gain.connect(H.dest); x.linked = true; }
+    else if (!want && x.linked) { try { x.gain.disconnect(H.dest); } catch (e) {} x.linked = false; }
+  }
+}
 function onAirSrc() { return H.sources.find(x => x.id === H.onAir) || null; }
 function setOnAir(id) {
   const prev = onAirSrc();
-  if (prev && prev.audioNode) { try { prev.audioNode.disconnect(H.dest); } catch (e) {} }
   H.onAir = id;
   const src = onAirSrc();
   const tr = src ? src.track : H.phScreen;
-  if (src && src.audioNode) src.audioNode.connect(H.dest);
   if (src && src.kind === 'file' && src.el.paused) src.el.play().catch(() => {});
   H.screenTrack = src ? src.track : null;
+  routeAudio();
   swapVideo(0, tr);
   $('#hMain').srcObject = new MediaStream([tr]);
   pushState(); renderSources();
@@ -393,6 +414,7 @@ function removeSource(id) {
   const src = H.sources[i];
   H.sources.splice(i, 1);
   if (src.audioNode) { try { src.audioNode.disconnect(); } catch (e) {} }
+  if (src.gain) { try { src.gain.disconnect(); } catch (e) {} }
   if (src.stream) src.stream.getTracks().forEach(t => t.stop());
   if (src.kind === 'file') { try { src.el.pause(); src.el.removeAttribute('src'); src.el.load(); } catch (e) {} if (src.url) URL.revokeObjectURL(src.url); }
   if (H.onAir === id) setOnAir(H.sources.length ? H.sources[0].id : null);
@@ -409,7 +431,21 @@ function renderSources() {
     const inp = document.createElement('input'); inp.value = src.label; inp.maxLength = 24; inp.title = 'Klik untuk tukar nama';
     inp.oninput = () => { src.label = inp.value; };
     const sm = document.createElement('small'); sm.textContent = (air ? '● ON AIR · ' : '') + (KIND_TXT[src.surface] || 'Skrin');
-    l.appendChild(inp); l.appendChild(sm); d.appendChild(l);
+    l.appendChild(inp); l.appendChild(sm);
+    if (src.gain) {
+      const a = document.createElement('div'); a.className = 'aud';
+      const rg = document.createElement('input'); rg.type = 'range'; rg.min = 0; rg.max = 200; rg.value = Math.round(src.vol * 100);
+      const pc = document.createElement('span'); pc.textContent = rg.value + '%';
+      rg.oninput = () => { src.vol = rg.value / 100; pc.textContent = rg.value + '%'; src.gain.gain.setTargetAtTime(src.vol, H.actx.currentTime, 0.05); };
+      const lb = document.createElement('label'); lb.title = 'Bunyi sumber ini tetap kedengaran walaupun sumber lain sedang disiarkan';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = src.always;
+      cb.onchange = () => { src.always = cb.checked; routeAudio(); pushState(); };
+      lb.appendChild(cb); lb.appendChild(document.createTextNode(' Bunyi sentiasa'));
+      a.append('🔊', rg, pc, lb); src._aud = a;
+    } else if (src.kind === 'screen') {
+      const n = document.createElement('small'); n.textContent = '🔇 tiada bunyi (tambah semula & tanda "Share audio")'; l.appendChild(n);
+    }
+    d.appendChild(l);
     const go = document.createElement('button'); go.className = 'go'; go.textContent = air ? 'ON AIR' : 'SIARKAN'; go.disabled = air;
     go.onclick = () => setOnAir(src.id); d.appendChild(go);
     if (src.kind === 'file') {
@@ -419,6 +455,7 @@ function renderSources() {
     }
     const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Buang sumber'; x.style.background = '#3a1a20';
     x.onclick = () => removeSource(src.id); d.appendChild(x);
+    if (src.gain && src._aud) d.appendChild(src._aud);
     box.appendChild(d);
     if (src.el.paused && src.kind !== 'file') src.el.play().catch(() => {});
   }
@@ -443,6 +480,7 @@ async function addScreen() {
   const id = ++srcSeq;
   const src = { id, kind: 'screen', surface, stream: s, track: vt, label: (KIND_TXT[surface] || 'Skrin') + ' ' + id,
     audioNode: at ? H.actx.createMediaStreamSource(new MediaStream([at])) : null, el: previewEl(new MediaStream([vt])) };
+  attachGain(src);
   vt.addEventListener('ended', () => removeSource(id));
   H.sources.push(src);
   setOnAir(id);
@@ -458,7 +496,7 @@ function addVideoFile(file) {
     label: file.name.replace(/\.[^.]+$/, '').slice(0, 24) || ('Video ' + id), audioNode: null };
   const cap = el.captureStream ? el.captureStream() : (el.mozCaptureStream ? el.mozCaptureStream() : null);
   if (!cap) { alertLine('Pelayar ini tidak boleh siarkan fail video. Guna Chrome / Edge.'); URL.revokeObjectURL(url); return; }
-  try { src.audioNode = H.actx.createMediaElementSource(el); } catch (e) {}
+  try { src.audioNode = H.actx.createMediaElementSource(el); attachGain(src); } catch (e) {}
   let added = false;
   const ready = () => {
     const vt = cap.getVideoTracks()[0];
@@ -491,7 +529,7 @@ async function toggleMic() {
   }
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    H.micStream = s; H.micSrc = H.actx.createMediaStreamSource(s); H.micSrc.connect(H.dest); pushState();
+    H.micStream = s; H.micSrc = H.actx.createMediaStreamSource(s); H.micSrc.connect(H.micGain); pushState();
   } catch (e) { alertLine('Mikrofon tidak dapat dibuka: ' + e.name); }
 }
 function alertLine(t) { addComment($('#hComments'), '', t, 'sys'); }
@@ -509,6 +547,7 @@ async function hostStart() {
   H.actx = new (window.AudioContext || window.webkitAudioContext)();
   try { await H.actx.resume(); } catch (e) {}
   H.dest = H.actx.createMediaStreamDestination();
+  H.micGain = H.actx.createGain(); H.micGain.connect(H.dest);
   H.phScreen = placeholderTrack('Host akan mula sebentar lagi…', 1280, 720);
   H.phCam = placeholderTrack('', 160, 160);
   $('#hMain').srcObject = new MediaStream([H.phScreen]);
@@ -651,6 +690,7 @@ $('#bVid').onclick = () => $('#fVid').click();
 $('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
 $('#bCam').onclick = toggleCam;
 $('#bMic').onclick = toggleMic;
+$('#micVol').oninput = e => { $('#micPct').textContent = e.target.value + '%'; if (H.micGain) H.micGain.gain.setTargetAtTime(e.target.value / 100, H.actx.currentTime, 0.05); };
 $('#bEnd').onclick = hostEnd;
 $('#bCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(shareLink()); $('#bCopy').textContent = 'Disalin ✓'; }
