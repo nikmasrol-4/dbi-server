@@ -62,7 +62,7 @@ input:focus{border-color:#555}
 #viewView .stage{position:absolute;inset:0}
 /* HOST */
 #hostView{min-height:100%;display:flex;gap:14px;padding:14px;flex-wrap:wrap}
-#hostView .stage{flex:1 1 640px;min-height:60vh;border-radius:14px;border:1px solid var(--line)}
+#hostView .stage{flex:1 1 640px;aspect-ratio:16/9;align-self:flex-start;position:sticky;top:14px;min-height:300px;border-radius:14px;border:1px solid var(--line)}
 .side{flex:0 1 390px;display:flex;flex-direction:column;gap:12px;min-width:300px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .box h3{margin:0;font-size:14px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
@@ -95,7 +95,13 @@ input:focus{border-color:#555}
 .aud input[type=range]{flex:1;min-width:80px;padding:0;accent-color:var(--red)}
 .aud input[type=checkbox]{width:auto;accent-color:var(--red)}
 .aud label{display:flex;align-items:center;gap:3px;cursor:pointer}
-#layoutRow button{flex:1 1 22%;padding:8px 6px;font-size:13px}
+#layoutRow button{flex:1 1 18%;padding:8px 4px;font-size:12px}
+#freeLayer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.fbox{position:absolute;border:2px dashed #25f4ee;pointer-events:auto;cursor:move;touch-action:none;box-sizing:border-box}
+.fbox:hover{border-style:solid;background:#25f4ee14}
+.fbox .fl{position:absolute;left:4px;top:4px;background:#000b;color:#25f4ee;font-size:11px;padding:1px 6px;border-radius:4px;pointer-events:none;max-width:90%;overflow:hidden;white-space:nowrap}
+.fbox .fh{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;background:#25f4ee;border:2px solid #000;border-radius:4px;cursor:nwse-resize}
+#hStage .bottombar{z-index:7}
 .micvol{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
 .micvol input{flex:1;padding:0;accent-color:var(--red)}
 .hstat.ok{color:#5be37d}
@@ -157,6 +163,7 @@ input:focus{border-color:#555}
         <button data-l="split" title="2–3 sumber sebelah-menyebelah">◫ Sebelah</button>
         <button data-l="grid" title="Sehingga 4 sumber dalam grid">⊞ Grid</button>
         <button data-l="pip" title="Satu besar + kotak kecil di sudut">⧉ Dalam gambar</button>
+        <button data-l="free" title="Seret & ubah saiz sendiri di pratonton">✥ Bebas</button>
       </div>
       <div class="srcs" id="srcList"><div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div></div>
       <div class="row">
@@ -164,7 +171,7 @@ input:focus{border-color:#555}
         <button id="bMic">🎤 Mik: OFF</button>
       </div>
       <div class="micvol">🎤 Volume mik <input type="range" id="micVol" min="0" max="200" value="100"><span id="micPct">100%</span></div>
-      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Pilih susun atur: <b>Satu</b> (tekan SIARKAN untuk tukar), atau <b>Sebelah / Grid / Dalam gambar</b> untuk tunjuk beberapa sumber serentak — tekan <b>➕ Masuk skrin</b> dan <b>⭐</b> untuk sumber utama. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
+      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Pilih susun atur: <b>Satu</b> (tekan SIARKAN untuk tukar), atau <b>Sebelah / Grid / Dalam gambar / Bebas</b> untuk tunjuk beberapa sumber serentak (dalam <b>Bebas</b>, seret kotak di pratonton untuk alih dan seret sudutnya untuk ubah saiz) — tekan <b>➕ Masuk skrin</b> dan <b>⭐</b> untuk sumber utama. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
     </div>
     <div class="box">
       <h3>Kod bilik</h3>
@@ -628,7 +635,7 @@ function routeAudio() {
 }
 function onAirSrc() { return H.sources.find(x => x.id === H.onAir) || null; }
 /* ===== Susun atur berbilang skrin (compositor) ===== */
-const LAYOUT_CAP = { single: 1, split: 3, grid: 4, pip: 4 };
+const LAYOUT_CAP = { single: 1, split: 3, grid: 4, pip: 4, free: 6 };
 const CW = 1920, CHh = 1080;
 H.layout = 'single'; H.members = []; H.comp = null;
 function isMulti() { return H.layout !== 'single'; }
@@ -669,6 +676,88 @@ function layoutRects(n) {
   for (let i = 1; i < n; i++) r.push([W - sw - m, Hh - (sh + m) * i, sw, sh]);
   return r;
 }
+/* ===== Susun atur Bebas: seret & ubah saiz ===== */
+H.rects = {};
+function srcDims(src) {
+  let w = 0, h = 0;
+  if (src.frame) { w = src.frame.displayWidth; h = src.frame.displayHeight; }
+  if ((!w || !h) && src.el) { w = src.el.videoWidth; h = src.el.videoHeight; }
+  if ((!w || !h) && src.track && src.track.getSettings) { const st = src.track.getSettings(); w = st.width; h = st.height; }
+  return (w && h) ? [w, h] : [16, 9];
+}
+function fitIn(src, cell) {
+  const [vw, vh] = srcDims(src); const [x, y, w, h] = cell;
+  const s = Math.min(w / vw, h / vh), dw = vw * s, dh = vh * s;
+  return [x + (w - dw) / 2, y + (h - dh) / 2, dw, dh];
+}
+function defaultRect(src, i) {
+  const k = (i || 0) % 5;
+  return fitIn(src, [CW * 0.08 + k * 60, CHh * 0.08 + k * 60, CW * 0.5, CHh * 0.5]);
+}
+function initFreeRects(prev) {
+  const mem = H.members.map(id => H.sources.find(x => x.id === id)).filter(Boolean);
+  const keep = H.layout; H.layout = (prev === 'single' || prev === 'free') ? 'grid' : prev;
+  const cells = prev === 'single' ? [[0, 0, CW, CHh]] : layoutRects(mem.length);
+  H.layout = keep;
+  mem.forEach((src, i) => { if (!H.rects[src.id]) H.rects[src.id] = cells[i] ? fitIn(src, cells[i]) : defaultRect(src, i); });
+}
+function freeGeom() {
+  const st = $('#hStage'), cw = st.clientWidth, ch = st.clientHeight;
+  const s = Math.min(cw / CW, ch / CHh);
+  return { s, ox: (cw - CW * s) / 2, oy: (ch - CHh * s) / 2 };
+}
+function renderFree() {
+  let layer = $('#freeLayer');
+  if (!layer) { layer = document.createElement('div'); layer.id = 'freeLayer'; $('#hStage').appendChild(layer); }
+  layer.innerHTML = '';
+  layer.hidden = H.layout !== 'free';
+  if (layer.hidden) return;
+  const { s, ox, oy } = freeGeom();
+  const mem = H.members.map(id => H.sources.find(x => x.id === id)).filter(Boolean);
+  mem.forEach((src, i) => {
+    const r = H.rects[src.id] || (H.rects[src.id] = defaultRect(src, i));
+    const b = document.createElement('div'); b.className = 'fbox';
+    b.style.cssText = 'left:' + (ox + r[0] * s) + 'px;top:' + (oy + r[1] * s) + 'px;width:' + (r[2] * s) + 'px;height:' + (r[3] * s) + 'px;z-index:' + (10 + i);
+    b.innerHTML = '<span class="fl">' + esc(src.label || '') + '</span><div class="fh" title="Seret untuk ubah saiz"></div>';
+    b.title = 'Seret untuk alih · seret sudut untuk ubah saiz · dwiklik untuk penuh/kecil';
+    b.addEventListener('pointerdown', e => freeStart(e, src, b, e.target.classList.contains('fh') ? 'size' : 'move'));
+    b.addEventListener('dblclick', () => {
+      const full = fitIn(src, [0, 0, CW, CHh]);
+      const cur = H.rects[src.id];
+      H.rects[src.id] = (Math.abs(cur[2] - full[2]) < 4) ? defaultRect(src, 0) : full;
+      renderFree();
+    });
+    layer.appendChild(b);
+  });
+}
+function freeStart(e, src, box, mode) {
+  e.preventDefault(); e.stopPropagation();
+  // bawa ke hadapan
+  H.members = H.members.filter(x => x !== src.id).concat(src.id);
+  const { s } = freeGeom();
+  const r0 = H.rects[src.id].slice(); const sx = e.clientX, sy = e.clientY;
+  const asp = r0[2] / r0[3];
+  const SNAP = 14 / s;
+  const move = ev => {
+    const dx = (ev.clientX - sx) / s, dy = (ev.clientY - sy) / s;
+    let [x, y, w, h] = r0;
+    if (mode === 'move') {
+      x += dx; y += dy;
+      if (Math.abs(x) < SNAP) x = 0; if (Math.abs(y) < SNAP) y = 0;
+      if (Math.abs(x + w - CW) < SNAP) x = CW - w; if (Math.abs(y + h - CHh) < SNAP) y = CHh - h;
+      x = Math.max(-w + 60, Math.min(CW - 60, x)); y = Math.max(-h + 60, Math.min(CHh - 60, y));
+    } else {
+      w = Math.max(160, r0[2] + Math.max(dx, dy * asp)); h = w / asp;
+      if (Math.abs(x + w - CW) < SNAP) { w = CW - x; h = w / asp; }
+    }
+    H.rects[src.id] = [x, y, w, h];
+    const g = freeGeom();
+    box.style.left = (g.ox + x * g.s) + 'px'; box.style.top = (g.oy + y * g.s) + 'px';
+    box.style.width = (w * g.s) + 'px'; box.style.height = (h * g.s) + 'px';
+  };
+  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); renderFree(); renderSources(); };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+}
 function compDraw() {
   const c = H.comp; if (!c) return;
   const g = c.ctx;
@@ -678,7 +767,7 @@ function compDraw() {
     g.fillStyle = '#8a8a8a'; g.font = '64px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('Pilih sumber untuk skrin ini…', CW / 2, CHh / 2);
   }
-  const rects = layoutRects(mem.length);
+  const rects = H.layout === 'free' ? mem.map((src, i) => H.rects[src.id] || (H.rects[src.id] = defaultRect(src, i))) : layoutRects(mem.length);
   mem.forEach((src, i) => {
     const [x, y, w, h] = rects[i];
     const img = src.frame || src.el;
@@ -740,10 +829,10 @@ function applyScene() {
     H.screenTrack = H.comp.track;
     swapVideo(0, H.comp.track);
     $('#hMain').srcObject = new MediaStream([H.comp.track]);
-    routeAudio(); pushState(); renderSources(); renderLayoutBtns();
+    routeAudio(); pushState(); renderSources(); renderLayoutBtns(); renderFree();
   } else {
     syncReaders(); stopComp();
-    renderLayoutBtns();
+    renderLayoutBtns(); renderFree();
     setOnAir(H.onAir && H.sources.some(x => x.id === H.onAir) ? H.onAir : (H.sources[0] ? H.sources[0].id : null));
   }
 }
@@ -756,6 +845,7 @@ function setLayout(l) {
       H.members = first.concat(H.sources.map(x => x.id).filter(id => !first.includes(id)));
     }
     H.members = H.members.filter(id => H.sources.some(x => x.id === id)).slice(0, LAYOUT_CAP[l]);
+    if (l === 'free') initFreeRects(was);
   } else if (H.members.length) {
     H.onAir = H.members[0];
   }
@@ -771,6 +861,7 @@ function toggleMember(id) {
   applyScene();
 }
 function makeMain(id) {
+  if (H.layout === 'free') { const src = H.sources.find(x => x.id === id); if (src) H.rects[id] = fitIn(src, [0, 0, CW, CHh]); H.members = [id].concat(H.members.filter(x => x !== id)); applyScene(); return; }
   H.members = [id].concat(H.members.filter(x => x !== id));
   if (H.members.length > LAYOUT_CAP[H.layout]) H.members.length = LAYOUT_CAP[H.layout];
   applyScene();
@@ -839,7 +930,7 @@ function renderSources() {
       const tg = document.createElement('button'); tg.className = 'go'; tg.textContent = air ? '✓ Dalam skrin' : '➕ Masuk skrin';
       if (air) tg.style.cssText = 'background:transparent;color:var(--red)';
       tg.onclick = () => toggleMember(src.id); d.appendChild(tg);
-      if (air && !main) { const mb = document.createElement('button'); mb.textContent = '⭐'; mb.title = 'Jadikan utama (paling besar / pertama)'; mb.onclick = () => makeMain(src.id); d.appendChild(mb); }
+      if (air && !main) { const mb = document.createElement('button'); mb.textContent = '⭐'; mb.title = H.layout === 'free' ? 'Jadikan penuh skrin (di belakang)' : 'Jadikan utama (paling besar / pertama)'; mb.onclick = () => makeMain(src.id); d.appendChild(mb); }
     }
     if (src.kind === 'file') {
       const pp = document.createElement('button'); pp.textContent = src.el.paused ? '▶' : '⏸'; pp.title = 'Main / jeda video';
@@ -1148,6 +1239,7 @@ $('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') viewJoin()
 $('#hGo').onclick = hostStart;
 $('#bScreen').onclick = addScreen;
 document.querySelectorAll('#layoutRow button').forEach(b => { b.onclick = () => setLayout(b.dataset.l); });
+try { new ResizeObserver(() => { if (H.layout === 'free') renderFree(); }).observe($('#hStage')); } catch (e) {}
 $('#bVid').onclick = () => $('#fVid').click();
 $('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
 $('#bCam').onclick = toggleCam;
