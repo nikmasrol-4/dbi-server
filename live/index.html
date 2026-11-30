@@ -537,7 +537,13 @@ function confirmEnd() {
 
 /* ================= VIEWER ================= */
 const V = { peer: null, conn: null, call: null, name: '', code: '', ended: false, rt: 0, lastHeart: 0 };
-function setVStatus(t) { const e = $('#vStatus'); e.hidden = !t; e.textContent = t || ''; }
+const VD = { srv: '…', host: '…', ice: '…', vid: '…' };
+function diagLine() { return 'Pelayan: ' + VD.srv + ' · Host: ' + VD.host + ' · Talian video: ' + VD.ice + ' · Video: ' + VD.vid; }
+function setVStatus(t) {
+  const e = $('#vStatus'); e.hidden = !t;
+  e.innerHTML = t ? esc(t) + '<div style="font-size:11px;color:#888;margin-top:8px">' + esc(diagLine()) + '</div>' : '';
+}
+function setDiag(k, v) { VD[k] = v; const e = $('#vStatus'); if (!e.hidden) { const d = e.querySelector('div'); if (d) d.textContent = diagLine(); } }
 function scheduleRetry(ms) {
   if (V.ended) return;
   clearTimeout(V.rt);
@@ -548,6 +554,7 @@ function attachStream(call) {
   const vids = pc.getTransceivers().map(t => t.receiver && t.receiver.track).filter(t => t && t.kind === 'video');
   const auds = pc.getReceivers().map(r => r.track).filter(t => t && t.kind === 'audio');
   const main = $('#vMain'), cam = $('#vCam');
+  setDiag('vid', vids.length + ' video, ' + auds.length + ' audio');
   main.srcObject = new MediaStream([vids[0], ...auds].filter(Boolean));
   if (vids[1]) cam.srcObject = new MediaStream([vids[1]]);
   main.muted = false;
@@ -555,7 +562,8 @@ function attachStream(call) {
     main.muted = true; main.play().catch(() => {}); $('#vUnmute').hidden = false;
   });
   cam.play().catch(() => {});
-  setVStatus('');
+  main.addEventListener('playing', () => setVStatus(''), { once: true });
+  setTimeout(() => { if (main.paused && main.muted) setVStatus(''); }, 4000);
 }
 function onViewData(d) {
   if (!d || typeof d !== 'object') return;
@@ -577,18 +585,22 @@ function connectViewer() {
   setVStatus('Menyambung ke live…');
   const peer = new Peer(undefined, ICE);
   V.peer = peer;
+  setDiag('srv', 'menyambung'); setDiag('host', '…'); setDiag('ice', '…'); setDiag('vid', '…');
   peer.on('open', () => {
+    setDiag('srv', 'OK');
     const conn = peer.connect(PFX + V.code, { metadata: { name: V.name }, reliable: true });
     V.conn = conn;
-    conn.on('open', () => { if (!V.call) setVStatus('Menunggu video host…'); });
+    conn.on('open', () => { setDiag('host', 'OK'); if (!V.call) setVStatus('Menunggu video host…'); });
     conn.on('data', onViewData);
     conn.on('close', () => { if (!V.ended) { setVStatus('Sambungan terputus. Menyambung semula…'); V.call = null; scheduleRetry(3000); } });
   });
   peer.on('call', call => {
     V.call = call;
+    setDiag('vid', 'diterima');
     call.answer();
     call.on('stream', () => attachStream(call));
     const pc = call.peerConnection;
+    if (pc) pc.addEventListener('iceconnectionstatechange', () => setDiag('ice', pc.iceConnectionState));
     if (pc) pc.addEventListener('connectionstatechange', () => {
       if (pc.connectionState === 'failed' && !V.ended) { setVStatus('Video gagal disambung (rangkaian). Cuba semula…'); V.call = null; scheduleRetry(3000); }
     });
@@ -596,7 +608,7 @@ function connectViewer() {
   peer.on('error', e => {
     if (V.ended) return;
     if (e.type === 'peer-unavailable') { setVStatus('Live belum bermula atau kod salah (' + V.code + '). Cuba lagi automatik…'); scheduleRetry(6000); }
-    else { setVStatus('Masalah sambungan (' + e.type + '). Cuba semula…'); scheduleRetry(5000); }
+    else { setDiag('srv', 'ralat ' + e.type); setVStatus('Masalah sambungan (' + e.type + '). Cuba semula…'); scheduleRetry(5000); }
   });
 }
 function viewJoin() {
