@@ -1044,21 +1044,96 @@ function beautyDraw(g, c, f, k) {
   g.fillRect(0, 0, W, Hh);
   g.globalCompositeOperation = 'source-over';
 }
+/* Penapis kecantikan GPU: kesan kulit (YCbCr) + kabur menjaga tepi (bilateral) + cerah/hangat pada kulit sahaja */
+function makeBeautyGL() {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+  if (!gl) return null;
+  const vs = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
+  const fs = [
+    'precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 px;uniform float k;uniform float rad;uniform float showMask;',
+    'vec3 ycc(vec3 c){float y=dot(c,vec3(0.299,0.587,0.114));return vec3(y,(c.b-y)*0.564+0.5,(c.r-y)*0.713+0.5);}',
+    'void main(){',
+    ' vec3 c=texture2D(t,uv).rgb;',
+    ' float sr=0.05+0.15*k; float inv=1.0/(2.0*sr*sr);',
+    ' vec3 acc=c; float ws=1.0;',
+    ' for(int ring=1;ring<=4;ring++){',
+    '  float fr=float(ring); float r=rad*fr; float wsp=exp(-fr*fr/7.0);',
+    '  for(int a=0;a<12;a++){',
+    '   float ang=6.2831853*float(a)/12.0+fr*0.37;',
+    '   vec3 s=texture2D(t,uv+vec2(cos(ang),sin(ang))*r*px).rgb;',
+    '   vec3 d=s-c; float w=wsp*exp(-dot(d,d)*inv);',
+    '   acc+=s*w; ws+=w;',
+    '  }',
+    ' }',
+    ' vec3 sm=acc/ws;',
+    ' vec3 q=ycc(sm);',
+    ' float m=smoothstep(0.10,0.24,q.x)',
+    '   *(1.0-smoothstep(0.075,0.13,abs(q.y-0.41)))',
+    '   *(1.0-smoothstep(0.06,0.115,abs(q.z-0.60)))',
+    '   *smoothstep(0.035,0.07,q.z-0.5)*smoothstep(0.0,0.03,0.5-q.y);',
+    ' if(showMask>0.5){gl_FragColor=vec4(vec3(m),1.0);return;}',
+    ' float a=m*k;',
+    ' vec3 o=mix(c,sm,min(1.0,a*1.15));',
+    ' o=mix(o,o*1.07+vec3(0.028,0.014,0.0),a*0.75);',
+    ' o*=1.0+0.02*k;',
+    ' gl_FragColor=vec4(clamp(o,0.0,1.0),1.0);',
+    '}'].join('\n');
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  let pr;
+  try {
+    pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  } catch (e) { console.warn('beautyGL', e); return null; }
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  const U = n => gl.getUniformLocation(pr, n);
+  const uPx = U('px'), uK = U('k'), uRad = U('rad'), uMask = U('showMask');
+  gl.uniform1i(U('t'), 0);
+  return {
+    canvas,
+    render(src, w, h, k, mask) {
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+      gl.uniform2f(uPx, 1 / w, 1 / h);
+      gl.uniform1f(uK, k);
+      gl.uniform1f(uRad, Math.max(w, h) / 640 * (1.2 + 3.2 * k));
+      gl.uniform1f(uMask, mask ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  };
+}
 function startBeauty(raw) {
   if (typeof MediaStreamTrackProcessor === 'undefined' || typeof MediaStreamTrackGenerator === 'undefined' || typeof VideoFrame === 'undefined') return raw;
   const gen = new MediaStreamTrackGenerator({ kind: 'video' });
   const w = gen.writable.getWriter();
   const r = new MediaStreamTrackProcessor({ track: raw }).readable.getReader();
   const c = document.createElement('canvas'); const g = c.getContext('2d', { alpha: false });
-  H.beauty = { gen, w, r };
+  let bg = null; try { bg = makeBeautyGL(); } catch (e) { bg = null; }
+  H.beauty = { gen, w, r, gl: !!bg };
   (async () => {
     for (;;) {
       const { value: f, done } = await r.read();
       if (done) break;
       try {
-        if (c.width !== f.displayWidth || c.height !== f.displayHeight) { c.width = f.displayWidth; c.height = f.displayHeight; }
-        beautyDraw(g, c, f, H.beautyK);
-        const out = new VideoFrame(c, { timestamp: f.timestamp });
+        let out;
+        if (bg) {
+          bg.render(f, f.displayWidth, f.displayHeight, H.beautyK, false);
+          out = new VideoFrame(bg.canvas, { timestamp: f.timestamp });
+        } else {
+          if (c.width !== f.displayWidth || c.height !== f.displayHeight) { c.width = f.displayWidth; c.height = f.displayHeight; }
+          beautyDraw(g, c, f, H.beautyK);
+          out = new VideoFrame(c, { timestamp: f.timestamp });
+        }
         f.close();
         await w.write(out);
       } catch (e) { try { f.close(); } catch (x) {} }
