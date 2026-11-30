@@ -166,6 +166,7 @@ input:focus{border-color:#555}
         <button data-l="pip" title="Satu besar + kotak kecil di sudut">⧉ Dalam gambar</button>
         <button data-l="free" title="Seret & ubah saiz sendiri di pratonton">✥ Bebas</button>
       </div>
+      <label class="chk" title="30 fps & keutamaan kelancaran — untuk game atau video bergerak laju"><input type="checkbox" id="chkGame"> 🎮 Mod Game — lancar 30 fps (guna internet lebih banyak)</label>
       <div class="row"><button id="bOrient">📱 Menegak (HP) — susun atas-bawah</button></div>
       <div class="srcs" id="srcList"><div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div></div>
       <div class="row">
@@ -328,13 +329,13 @@ function sdpMusic(sdp) {
 const MUSIC_OPTS = { sdpTransform: sdpMusic };
 function tuneCall(call) {
   const pc = call.peerConnection; if (!pc) return;
-  const caps = [1500000, 250000];
+  const caps = [H.game ? 3500000 : 1500000, 250000];
   videoSenders(pc).forEach((s, i) => {
     try {
       const p = s.getParameters();
       if (!p.encodings || !p.encodings.length) p.encodings = [{}];
       p.encodings[0].maxBitrate = caps[i] || 300000;
-      if (i === 0) p.degradationPreference = 'maintain-resolution';
+      if (i === 0) p.degradationPreference = H.game ? 'maintain-framerate' : 'maintain-resolution';
       s.setParameters(p).catch(() => {});
     } catch (e) {}
   });
@@ -815,11 +816,11 @@ function startComp() {
   } else {
     c.track = canvas.captureStream(25).getVideoTracks()[0];
   }
-  try { c.track.contentHint = 'detail'; } catch (e) {}
+  try { c.track.contentHint = H.game ? 'motion' : 'detail'; } catch (e) {}
   // pemasa dalam Worker supaya tidak diperlahankan bila tab host di belakang
   const blob = new Blob(['let t;onmessage=e=>{clearInterval(t);if(e.data>0)t=setInterval(()=>postMessage(0),e.data)}'], { type: 'text/javascript' });
   c.wurl = URL.createObjectURL(blob); c.worker = new Worker(c.wurl);
-  c.worker.onmessage = compDraw; c.worker.postMessage(40);
+  c.worker.onmessage = compDraw; c.worker.postMessage(H.game ? 33 : 40);
   H.comp = c; compDraw();
 }
 function stopComp() {
@@ -977,12 +978,12 @@ async function addScreen() {
   let s;
   try {
     s = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 15, max: 20 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      video: { frameRate: H.game ? { ideal: 30, max: 30 } : { ideal: 15, max: 20 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
       audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include'
     });
   } catch (e) { return; }
   const vt = s.getVideoTracks()[0];
-  try { vt.contentHint = 'detail'; } catch (e) {}
+  try { vt.contentHint = H.game ? 'motion' : 'detail'; } catch (e) {}
   const at = s.getAudioTracks()[0];
   const surface = (vt.getSettings && vt.getSettings().displaySurface) || 'monitor';
   const id = ++srcSeq;
@@ -1394,6 +1395,19 @@ $('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') viewJoin()
 $('#hGo').onclick = hostStart;
 $('#bScreen').onclick = addScreen;
 document.querySelectorAll('#layoutRow button').forEach(b => { b.onclick = () => setLayout(b.dataset.l); });
+function setGame(on) {
+  H.game = on; LS.set('rii_live_game', on ? '1' : '0');
+  for (const x of H.sources) {
+    if (x.kind !== 'screen' || !x.track) continue;
+    try { x.track.contentHint = on ? 'motion' : 'detail'; } catch (e) {}
+    x.track.applyConstraints({ frameRate: on ? { ideal: 30, max: 30 } : { ideal: 15, max: 20 } }).catch(() => {});
+  }
+  if (H.comp) { try { H.comp.track.contentHint = on ? 'motion' : 'detail'; } catch (e) {} H.comp.worker.postMessage(on ? 33 : 40); }
+  for (const v of H.viewers.values()) if (v.call) tuneCall(v.call);
+  alertLine(on ? '🎮 Mod Game ON — 30 fps, keutamaan kelancaran.' : 'Mod Game OFF — keutamaan ketajaman (carta).');
+}
+H.game = LS.get('rii_live_game') === '1'; $('#chkGame').checked = H.game;
+$('#chkGame').onchange = e => setGame(e.target.checked);
 $('#bOrient').onclick = () => setOrient(H.orient === 'port' ? 'land' : 'port');
 try { new ResizeObserver(() => { if (H.layout === 'free') renderFree(); }).observe($('#hStage')); } catch (e) {}
 $('#bVid').onclick = () => $('#fVid').click();
