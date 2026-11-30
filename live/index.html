@@ -95,6 +95,7 @@ input:focus{border-color:#555}
 .aud input[type=range]{flex:1;min-width:80px;padding:0;accent-color:var(--red)}
 .aud input[type=checkbox]{width:auto;accent-color:var(--red)}
 .aud label{display:flex;align-items:center;gap:3px;cursor:pointer}
+#layoutRow button{flex:1 1 22%;padding:8px 6px;font-size:13px}
 .micvol{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
 .micvol input{flex:1;padding:0;accent-color:var(--red)}
 .hstat.ok{color:#5be37d}
@@ -151,13 +152,19 @@ input:focus{border-color:#555}
         <button id="bVid">🎬 Video dari PC</button>
         <input type="file" id="fVid" accept="video/*" hidden>
       </div>
+      <div class="row" id="layoutRow">
+        <button data-l="single" class="btn-on" title="Satu sumber penuh">▭ Satu</button>
+        <button data-l="split" title="2–3 sumber sebelah-menyebelah">◫ Sebelah</button>
+        <button data-l="grid" title="Sehingga 4 sumber dalam grid">⊞ Grid</button>
+        <button data-l="pip" title="Satu besar + kotak kecil di sudut">⧉ Dalam gambar</button>
+      </div>
       <div class="srcs" id="srcList"><div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div></div>
       <div class="row">
         <button id="bCam">📷 Kamera: OFF</button>
         <button id="bMic">🎤 Mik: OFF</button>
       </div>
       <div class="micvol">🎤 Volume mik <input type="range" id="micVol" min="0" max="200" value="100"><span id="micPct">100%</span></div>
-      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Kemudian tekan <b>SIARKAN</b> pada sumber yang mahu penonton lihat — tukar bila-bila masa. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
+      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Pilih susun atur: <b>Satu</b> (tekan SIARKAN untuk tukar), atau <b>Sebelah / Grid / Dalam gambar</b> untuk tunjuk beberapa sumber serentak — tekan <b>➕ Masuk skrin</b> dan <b>⭐</b> untuk sumber utama. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
     </div>
     <div class="box">
       <h3>Kod bilik</h3>
@@ -614,13 +621,165 @@ function attachGain(src) {
 function routeAudio() {
   for (const x of H.sources) {
     if (!x.gain) continue;
-    const want = x.id === H.onAir || x.always;
+    const want = inScene(x.id) || x.always;
     if (want && !x.linked) { x.gain.connect(H.dest); x.linked = true; }
     else if (!want && x.linked) { try { x.gain.disconnect(H.dest); } catch (e) {} x.linked = false; }
   }
 }
 function onAirSrc() { return H.sources.find(x => x.id === H.onAir) || null; }
+/* ===== Susun atur berbilang skrin (compositor) ===== */
+const LAYOUT_CAP = { single: 1, split: 3, grid: 4, pip: 4 };
+const CW = 1920, CHh = 1080;
+H.layout = 'single'; H.members = []; H.comp = null;
+function isMulti() { return H.layout !== 'single'; }
+function inScene(id) { return isMulti() ? H.members.includes(id) : id === H.onAir; }
+function startReader(src) {
+  if (src.reader || !src.track || typeof MediaStreamTrackProcessor === 'undefined') return;
+  try {
+    const t = src.track.clone(); src.rtrack = t;
+    const r = new MediaStreamTrackProcessor({ track: t }).readable.getReader(); src.reader = r;
+    (async () => {
+      for (;;) {
+        const { value, done } = await r.read();
+        if (done) break;
+        if (src.frame) src.frame.close();
+        src.frame = value;
+      }
+    })().catch(() => {});
+  } catch (e) { src.reader = null; }
+}
+function stopReader(src) {
+  if (src.reader) { try { src.reader.cancel(); } catch (e) {} src.reader = null; }
+  if (src.rtrack) { try { src.rtrack.stop(); } catch (e) {} src.rtrack = null; }
+  if (src.frame) { try { src.frame.close(); } catch (e) {} src.frame = null; }
+}
+function syncReaders() { for (const x of H.sources) { if (isMulti() && H.members.includes(x.id)) startReader(x); else stopReader(x); } }
+function layoutRects(n) {
+  const W = CW, Hh = CHh, g = 8;
+  if (!n) return [];
+  if (H.layout === 'split') { const w = (W - g * (n - 1)) / n; return Array.from({ length: n }, (_, i) => [i * (w + g), 0, w, Hh]); }
+  if (H.layout === 'grid') {
+    if (n === 1) return [[0, 0, W, Hh]];
+    if (n === 2) { const w = (W - g) / 2; return [[0, 0, w, Hh], [w + g, 0, w, Hh]]; }
+    const w = (W - g) / 2, h = (Hh - g) / 2;
+    return [[0, 0, w, h], [w + g, 0, w, h], [0, h + g, w, h], [w + g, h + g, w, h]].slice(0, n);
+  }
+  // pip: utama penuh, lain kecil di kanan bawah
+  const r = [[0, 0, W, Hh]]; const sw = W * 0.27, sh = sw * 9 / 16, m = 24;
+  for (let i = 1; i < n; i++) r.push([W - sw - m, Hh - (sh + m) * i, sw, sh]);
+  return r;
+}
+function compDraw() {
+  const c = H.comp; if (!c) return;
+  const g = c.ctx;
+  g.fillStyle = '#000'; g.fillRect(0, 0, CW, CHh);
+  const mem = H.members.map(id => H.sources.find(x => x.id === id)).filter(Boolean);
+  if (!mem.length) {
+    g.fillStyle = '#8a8a8a'; g.font = '64px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('Pilih sumber untuk skrin ini…', CW / 2, CHh / 2);
+  }
+  const rects = layoutRects(mem.length);
+  mem.forEach((src, i) => {
+    const [x, y, w, h] = rects[i];
+    const img = src.frame || src.el;
+    const vw = src.frame ? src.frame.displayWidth : src.el.videoWidth;
+    const vh = src.frame ? src.frame.displayHeight : src.el.videoHeight;
+    if (H.layout === 'pip' && i > 0) { g.fillStyle = '#fff'; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = '#000'; g.fillRect(x, y, w, h); }
+    let lx = x, ly = y;
+    if (vw && vh) {
+      const s = Math.min(w / vw, h / vh), dw = vw * s, dh = vh * s;
+      lx = x + (w - dw) / 2; ly = y + (h - dh) / 2;
+      try { g.drawImage(img, lx, ly, dw, dh); } catch (e) {}
+    }
+    if (mem.length > 1) {
+      const lab = String(src.label || '').slice(0, 24);
+      if (lab) {
+        g.font = '600 26px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+        const tw = g.measureText(lab).width;
+        g.fillStyle = '#000a'; g.fillRect(lx + 10, ly + 10, tw + 20, 38);
+        g.fillStyle = '#fff'; g.fillText(lab, lx + 20, ly + 16);
+      }
+    }
+  });
+  if (c.writer) {
+    if (c.busy) return;
+    c.busy = true;
+    let vf; try { vf = new VideoFrame(c.canvas, { timestamp: Math.round(performance.now() * 1000) }); } catch (e) { c.busy = false; return; }
+    c.writer.write(vf).catch(() => {}).finally(() => { c.busy = false; });
+  }
+}
+function startComp() {
+  if (H.comp) return;
+  const canvas = document.createElement('canvas'); canvas.width = CW; canvas.height = CHh;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const c = { canvas, ctx, busy: false, writer: null, track: null };
+  if (typeof MediaStreamTrackGenerator !== 'undefined' && typeof VideoFrame !== 'undefined') {
+    const gen = new MediaStreamTrackGenerator({ kind: 'video' });
+    c.writer = gen.writable.getWriter(); c.track = gen;
+  } else {
+    c.track = canvas.captureStream(25).getVideoTracks()[0];
+  }
+  try { c.track.contentHint = 'detail'; } catch (e) {}
+  // pemasa dalam Worker supaya tidak diperlahankan bila tab host di belakang
+  const blob = new Blob(['let t;onmessage=e=>{clearInterval(t);if(e.data>0)t=setInterval(()=>postMessage(0),e.data)}'], { type: 'text/javascript' });
+  c.wurl = URL.createObjectURL(blob); c.worker = new Worker(c.wurl);
+  c.worker.onmessage = compDraw; c.worker.postMessage(40);
+  H.comp = c; compDraw();
+}
+function stopComp() {
+  const c = H.comp; if (!c) return;
+  H.comp = null;
+  try { c.worker.postMessage(0); c.worker.terminate(); URL.revokeObjectURL(c.wurl); } catch (e) {}
+  try { c.writer && c.writer.close(); } catch (e) {}
+  try { c.track.stop(); } catch (e) {}
+}
+function applyScene() {
+  for (const x of H.sources) if (x.kind === 'file' && inScene(x.id) && x.el.paused) x.el.play().catch(() => {});
+  if (isMulti()) {
+    startComp(); syncReaders();
+    H.screenTrack = H.comp.track;
+    swapVideo(0, H.comp.track);
+    $('#hMain').srcObject = new MediaStream([H.comp.track]);
+    routeAudio(); pushState(); renderSources(); renderLayoutBtns();
+  } else {
+    syncReaders(); stopComp();
+    renderLayoutBtns();
+    setOnAir(H.onAir && H.sources.some(x => x.id === H.onAir) ? H.onAir : (H.sources[0] ? H.sources[0].id : null));
+  }
+}
+function setLayout(l) {
+  if (!(l in LAYOUT_CAP)) return;
+  const was = H.layout; H.layout = l;
+  if (l !== 'single') {
+    if (was === 'single' || !H.members.length) {
+      const first = H.onAir ? [H.onAir] : [];
+      H.members = first.concat(H.sources.map(x => x.id).filter(id => !first.includes(id)));
+    }
+    H.members = H.members.filter(id => H.sources.some(x => x.id === id)).slice(0, LAYOUT_CAP[l]);
+  } else if (H.members.length) {
+    H.onAir = H.members[0];
+  }
+  applyScene();
+}
+function toggleMember(id) {
+  const i = H.members.indexOf(id);
+  if (i >= 0) H.members.splice(i, 1);
+  else {
+    if (H.members.length >= LAYOUT_CAP[H.layout]) { alertLine('Susun atur ini muat ' + LAYOUT_CAP[H.layout] + ' sumber sahaja. Buang satu dulu atau tukar susun atur.'); return; }
+    H.members.push(id);
+  }
+  applyScene();
+}
+function makeMain(id) {
+  H.members = [id].concat(H.members.filter(x => x !== id));
+  if (H.members.length > LAYOUT_CAP[H.layout]) H.members.length = LAYOUT_CAP[H.layout];
+  applyScene();
+}
+function renderLayoutBtns() {
+  document.querySelectorAll('#layoutRow button').forEach(b => b.classList.toggle('btn-on', b.dataset.l === H.layout));
+}
 function setOnAir(id) {
+  if (isMulti()) { if (H.members.includes(id)) makeMain(id); else toggleMember(id); return; }
   const prev = onAirSrc();
   H.onAir = id;
   const src = onAirSrc();
@@ -640,6 +799,8 @@ function removeSource(id) {
   if (src.gain) { try { src.gain.disconnect(); } catch (e) {} }
   if (src.stream) src.stream.getTracks().forEach(t => t.stop());
   if (src.kind === 'file') { try { src.el.pause(); src.el.removeAttribute('src'); src.el.load(); } catch (e) {} if (src.url) URL.revokeObjectURL(src.url); }
+  stopReader(src);
+  if (isMulti()) { H.members = H.members.filter(x => x !== id); if (H.onAir === id) H.onAir = null; applyScene(); return; }
   if (H.onAir === id) setOnAir(H.sources.length ? H.sources[0].id : null);
   else renderSources();
 }
@@ -647,13 +808,15 @@ function renderSources() {
   const box = $('#srcList'); box.innerHTML = '';
   if (!H.sources.length) { box.innerHTML = '<div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div>'; return; }
   for (const src of H.sources) {
-    const air = src.id === H.onAir;
+    const air = inScene(src.id);
+    const main = isMulti() && H.members[0] === src.id;
     const d = document.createElement('div'); d.className = 'src' + (air ? ' air' : '');
     d.appendChild(src.el);
     const l = document.createElement('div'); l.className = 'lbl';
     const inp = document.createElement('input'); inp.value = src.label; inp.maxLength = 24; inp.title = 'Klik untuk tukar nama';
     inp.oninput = () => { src.label = inp.value; };
-    const sm = document.createElement('small'); sm.textContent = (air ? '● ON AIR · ' : '') + (KIND_TXT[src.surface] || 'Skrin');
+    const sm = document.createElement('small'); sm.textContent = (air ? (main ? '● UTAMA · ' : '● DALAM SKRIN · ') : '') + (KIND_TXT[src.surface] || 'Skrin');
+    if (air && !isMulti()) sm.textContent = '● ON AIR · ' + (KIND_TXT[src.surface] || 'Skrin');
     l.appendChild(inp); l.appendChild(sm);
     if (src.gain) {
       const a = document.createElement('div'); a.className = 'aud';
@@ -669,8 +832,15 @@ function renderSources() {
       const n = document.createElement('small'); n.textContent = '🔇 tiada bunyi (tambah semula & tanda "Share audio")'; l.appendChild(n);
     }
     d.appendChild(l);
-    const go = document.createElement('button'); go.className = 'go'; go.textContent = air ? 'ON AIR' : 'SIARKAN'; go.disabled = air;
-    go.onclick = () => setOnAir(src.id); d.appendChild(go);
+    if (!isMulti()) {
+      const go = document.createElement('button'); go.className = 'go'; go.textContent = air ? 'ON AIR' : 'SIARKAN'; go.disabled = air;
+      go.onclick = () => setOnAir(src.id); d.appendChild(go);
+    } else {
+      const tg = document.createElement('button'); tg.className = 'go'; tg.textContent = air ? '✓ Dalam skrin' : '➕ Masuk skrin';
+      if (air) tg.style.cssText = 'background:transparent;color:var(--red)';
+      tg.onclick = () => toggleMember(src.id); d.appendChild(tg);
+      if (air && !main) { const mb = document.createElement('button'); mb.textContent = '⭐'; mb.title = 'Jadikan utama (paling besar / pertama)'; mb.onclick = () => makeMain(src.id); d.appendChild(mb); }
+    }
     if (src.kind === 'file') {
       const pp = document.createElement('button'); pp.textContent = src.el.paused ? '▶' : '⏸'; pp.title = 'Main / jeda video';
       pp.onclick = () => { if (src.el.paused) src.el.play().catch(() => {}); else src.el.pause(); pp.textContent = src.el.paused ? '▶' : '⏸'; };
@@ -706,7 +876,7 @@ async function addScreen() {
   attachGain(src);
   vt.addEventListener('ended', () => removeSource(id));
   H.sources.push(src);
-  setOnAir(id);
+  if (isMulti()) { if (H.members.length < LAYOUT_CAP[H.layout]) H.members.push(id); applyScene(); } else setOnAir(id);
 }
 function addVideoFile(file) {
   if (!file) return;
@@ -726,7 +896,7 @@ function addVideoFile(file) {
     if (!vt || added) return;
     added = true; src.track = vt;
     H.sources.push(src);
-    setOnAir(id);
+    if (isMulti()) { if (H.members.length < LAYOUT_CAP[H.layout]) H.members.push(id); applyScene(); } else setOnAir(id);
   };
   cap.addEventListener('addtrack', ready);
   el.addEventListener('playing', () => setTimeout(ready, 50));
@@ -796,7 +966,7 @@ function hostEnd() {
     for (const id of [...H.viewers.keys()]) { const v = H.viewers.get(id); try { v.call && v.call.close(); v.conn.close(); } catch (e) {} }
     H.viewers.clear();
     try { H.peer.destroy(); } catch (e) {}
-    [...H.sources].forEach(x => removeSource(x.id));
+    [...H.sources].forEach(x => removeSource(x.id)); stopComp();
     if (H.camStream) H.camStream.getTracks().forEach(t => t.stop());
     if (H.micStream) H.micStream.getTracks().forEach(t => t.stop());
     location.hash = ''; location.reload();
@@ -977,6 +1147,7 @@ $('#vJoin').onclick = viewJoin;
 $('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') viewJoin(); });
 $('#hGo').onclick = hostStart;
 $('#bScreen').onclick = addScreen;
+document.querySelectorAll('#layoutRow button').forEach(b => { b.onclick = () => setLayout(b.dataset.l); });
 $('#bVid').onclick = () => $('#fVid').click();
 $('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
 $('#bCam').onclick = toggleCam;
