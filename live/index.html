@@ -52,6 +52,9 @@ input:focus{border-color:#555}
 .bottombar input{border-radius:999px;background:#ffffff1f;border:0}
 .round{border-radius:50%;width:44px;height:44px;padding:0;font-size:20px;flex:none;background:#ffffff1f}
 .heartbtn{background:var(--red)}
+#vHand.asked{background:#8a6d1d}
+#vHand.live{background:#1d8a3e;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #1d8a3eaa}70%{box-shadow:0 0 0 12px #1d8a3e00}100%{box-shadow:0 0 0 0 #1d8a3e00}}
 .status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#000c;border:1px solid var(--line);padding:14px 18px;border-radius:12px;text-align:center;max-width:86%}
 .unmute{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:6;background:var(--red);font-weight:700;border-radius:999px;padding:10px 18px}
 /* VIEWER */
@@ -179,6 +182,7 @@ input:focus{border-color:#555}
       <div class="row"><input id="hPin" inputmode="numeric" maxlength="8" placeholder="PIN 4–8 nombor (kosong = tiada)" style="flex:1"><button id="bPin" style="flex:none">Simpan</button></div>
       <div class="hint" id="pinInfo">Tiada PIN.</div>
       <button id="bNewCode">🔄 Kod baru</button>
+      <p class="hint">Penonton boleh tekan ✋ untuk minta bercakap — tekan <b>🎤 Benarkan</b> di senarai penonton. Guna fon telinga supaya tiada gema.</p>
       <p class="hint">Kod baru membatalkan pautan lama dan memutuskan semua penonton. Penonton yang dikeluarkan atau ditolak disekat kekal pada peranti itu.</p>
     </div>
     <div class="box" id="blkBox" hidden>
@@ -204,12 +208,14 @@ input:focus{border-color:#555}
       <button class="xbtn" id="vLeave" title="Keluar">✕</button>
     </div>
     <button class="unmute" id="vUnmute" hidden>🔊 Ketik untuk dengar bunyi</button>
+    <button class="unmute" id="vSpeakGo" hidden style="top:32%;background:#1d8a3e">🎤 Host benarkan anda bercakap — ketik untuk buka mik</button>
     <div class="status" id="vStatus">Menyambung…</div>
     <div class="comments" id="vComments"></div>
     <div class="hearts" id="vHearts"></div>
     <form class="bottombar" id="vForm">
       <input id="vMsg" maxlength="200" placeholder="Tulis komen…" autocomplete="off">
       <button class="round" title="Hantar">➤</button>
+      <button type="button" class="round" id="vHand" title="Minta bercakap">✋</button>
       <button type="button" class="round heartbtn" id="vHeart" title="Love">❤</button>
     </form>
   </div>
@@ -262,7 +268,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ================= HOST ================= */
 const H = { peer: null, code: '', name: 'Host', viewers: new Map(), ended: false,
-  sources: [], onAir: null, pending: new Map(), blocked: {}, pin: '', badPin: 0, screenTrack: null, camStream: null, camTrack: null,
+  sources: [], onAir: null, pending: new Map(), speakers: new Map(), blocked: {}, pin: '', badPin: 0, screenTrack: null, camStream: null, camTrack: null,
   phScreen: null, phCam: null, actx: null, dest: null, micStream: null, micSrc: null, lastHeart: 0 };
 
 function placeholderTrack(text, w, h) {
@@ -283,7 +289,7 @@ function hostState() { return { t: 'state', screen: !!H.screenTrack, cam: !!H.ca
 function broadcast(m, exceptId) {
   for (const [id, v] of H.viewers) { if (id === exceptId) continue; try { if (v.conn.open) v.conn.send(m); } catch (e) {} }
 }
-function curTracks() { return [H.screenTrack || H.phScreen, H.camTrack || H.phCam, H.dest.stream.getAudioTracks()[0]]; }
+function curTracks(v) { return [H.screenTrack || H.phScreen, H.camTrack || H.phCam, v.out.stream.getAudioTracks()[0]]; }
 function videoSenders(pc) {
   return pc.getTransceivers().filter(t => t.sender && t.sender.track && t.sender.track.kind === 'video').map(t => t.sender);
 }
@@ -313,7 +319,16 @@ function renderViewers() {
   if (!n) ul.innerHTML = '<li><span style="color:var(--mut)">Belum ada penonton</span></li>';
   for (const [id, v] of H.viewers) {
     const li = document.createElement('li');
-    li.innerHTML = '<div class="av" style="width:26px;height:26px;font-size:12px">' + esc((v.name[0] || '?').toUpperCase()) + '</div><span>' + esc(v.name) + '</span>';
+    const tag = H.speakers.has(id) ? ' 🎤' : v.canSpeak ? ' 🎤…' : v.hand ? ' ✋' : '';
+    li.innerHTML = '<div class="av" style="width:26px;height:26px;font-size:12px">' + esc((v.name[0] || '?').toUpperCase()) + '</div><span>' + esc(v.name) + tag + '</span>';
+    if (v.hand && !v.canSpeak) {
+      const ok = document.createElement('button'); ok.className = 'okb'; ok.textContent = '🎤 Benarkan'; ok.onclick = () => allowSpeak(id);
+      const no = document.createElement('button'); no.textContent = 'Abaikan'; no.onclick = () => { v.hand = false; try { v.conn.send({ t: 'speak', on: false, ignored: true }); } catch (e) {} renderViewers(); };
+      li.append(ok, no);
+    } else if (v.canSpeak) {
+      const st = document.createElement('button'); st.textContent = '🔇 Henti mik'; st.onclick = () => stopSpeaker(id);
+      li.append(st);
+    }
     const b = document.createElement('button'); b.textContent = 'Keluarkan & sekat';
     b.onclick = () => kickViewer(id); li.appendChild(b); ul.appendChild(li);
   }
@@ -342,11 +357,60 @@ function renderViewers() {
     li.appendChild(u); bl.appendChild(li);
   }
 }
+function allowSpeak(id) {
+  const v = H.viewers.get(id); if (!v) return;
+  v.hand = false; v.canSpeak = true;
+  try { v.conn.send({ t: 'speak', on: true }); } catch (e) {}
+  addComment($('#hComments'), '', v.name + ' dibenarkan bercakap', 'sys');
+  renderViewers();
+}
+function stopSpeaker(id, fromViewer, silent) {
+  const v = H.viewers.get(id);
+  const sp = H.speakers.get(id);
+  if (sp) {
+    H.speakers.delete(id);
+    try { sp.gain.disconnect(); } catch (e) {}
+    try { sp.src.disconnect(); } catch (e) {}
+    try { sp.el.pause(); sp.el.srcObject = null; } catch (e) {}
+    try { sp.call.close(); } catch (e) {}
+  }
+  if (!v) return;
+  const was = v.canSpeak;
+  v.canSpeak = false; v.hand = false;
+  if (!fromViewer) { try { v.conn.send({ t: 'speak', on: false }); } catch (e) {} }
+  if (was && !silent) {
+    const msg = v.name + ' berhenti bercakap';
+    addComment($('#hComments'), '', msg, 'sys'); broadcast({ t: 'sys', text: msg });
+  }
+  renderViewers();
+}
+function onSpeakerCall(call) {
+  const v = H.viewers.get(call.peer);
+  if (!v || !v.canSpeak) { try { call.close(); } catch (e) {} return; }
+  call.answer();
+  call.on('stream', st => {
+    const cur = H.speakers.get(call.peer);
+    if (cur && cur.call === call) return;
+    if (cur) stopSpeaker(call.peer, true, true), v.canSpeak = true;
+    const el = new Audio(); el.muted = true; el.srcObject = st; el.play().catch(() => {});   // perlu untuk Chrome
+    const src = H.actx.createMediaStreamSource(st);
+    const g = H.actx.createGain(); src.connect(g);
+    g.connect(H.actx.destination);                          // host dengar
+    for (const [oid, ov] of H.viewers) if (oid !== call.peer && ov.out) g.connect(ov.out);   // penonton lain dengar
+    H.speakers.set(call.peer, { call, src, gain: g, el });
+    const msg = '🎤 ' + v.name + ' sedang bercakap';
+    addComment($('#hComments'), '', msg, 'sys'); broadcast({ t: 'sys', text: msg });
+    renderViewers();
+  });
+  call.on('close', () => { const sp = H.speakers.get(call.peer); if (sp && sp.call === call) stopSpeaker(call.peer, true); });
+}
 function saveBlocked() { LS.set('rii_live_blocked', JSON.stringify(H.blocked)); }
 function dropViewer(id, kicked) {
   if (H.pending.has(id)) { H.pending.delete(id); renderViewers(); }
   const v = H.viewers.get(id); if (!v) return;
+  stopSpeaker(id, true, true);
   H.viewers.delete(id);
+  try { H.dest.disconnect(v.out); } catch (e) {}
   try { v.call && v.call.close(); } catch (e) {}
   try { v.conn.close(); } catch (e) {}
   const msg = v.name + (kicked ? ' dikeluarkan' : ' keluar');
@@ -375,11 +439,14 @@ function acceptViewer(id) {
   if (!p.conn.open) { renderViewers(); return; }
   if (H.viewers.size >= MAXV) { closeSoon(p.conn, { t: 'full' }); renderViewers(); return; }
   const { conn, name, vid } = p;
-  const v = { conn, name, vid, call: null };
+  const v = { conn, name, vid, call: null, hand: false, canSpeak: false };
+  v.out = H.actx.createMediaStreamDestination();
+  H.dest.connect(v.out);
+  for (const [sid, sp] of H.speakers) if (sid !== conn.peer) sp.gain.connect(v.out);
   H.viewers.set(conn.peer, v);
   conn.send({ t: 'hello', host: H.name, n: H.viewers.size });
   conn.send(hostState());
-  const call = H.peer.call(conn.peer, new MediaStream(curTracks()));
+  const call = H.peer.call(conn.peer, new MediaStream(curTracks(v)));
   v.call = call;
   const pc = call.peerConnection;
   if (pc) pc.addEventListener('connectionstatechange', () => {
@@ -426,7 +493,14 @@ function onHostData(conn, d) {
   if (d.t === 'auth') { handleAuth(conn, d); return; }
   const v = H.viewers.get(conn.peer); if (!v) return;
   const now = Date.now();
-  if (d.t === 'chat') {
+  if (d.t === 'hand') {
+    if (v.hand || v.canSpeak) return;
+    v.hand = true; addComment($('#hComments'), '', '✋ ' + v.name + ' minta bercakap', 'sys'); pingHost(); renderViewers();
+  } else if (d.t === 'handdown') {
+    v.hand = false; renderViewers();
+  } else if (d.t === 'unspeak') {
+    stopSpeaker(conn.peer, true);
+  } else if (d.t === 'chat') {
     const text = String(d.text || '').trim().slice(0, 200); if (!text) return;
     if (now - (v.lastChat || 0) < 700) return; v.lastChat = now;
     addComment($('#hComments'), v.name, text);
@@ -458,6 +532,7 @@ function openHostPeer() {
       setHostStatus('Ralat: ' + e.type);
     }
   });
+  peer.on('call', onSpeakerCall);
   peer.on('connection', conn => {
     conn.on('open', () => {
       if (H.ended || H.peer !== peer) { conn.close(); return; }
@@ -678,7 +753,7 @@ async function hostStart() {
   LS.set('rii_live_hcode', H.code);
   H.actx = new (window.AudioContext || window.webkitAudioContext)();
   try { await H.actx.resume(); } catch (e) {}
-  H.dest = H.actx.createMediaStreamDestination();
+  H.dest = H.actx.createGain();   // bas bunyi host; setiap penonton dapat campuran sendiri (v.out)
   H.micGain = H.actx.createGain(); H.micGain.connect(H.dest);
   H.phScreen = placeholderTrack('Host akan mula sebentar lagi…', 1280, 720);
   H.phCam = placeholderTrack('', 160, 160);
@@ -713,10 +788,40 @@ function confirmEnd() {
 }
 
 /* ================= VIEWER ================= */
-const V = { peer: null, conn: null, call: null, name: '', code: '', ended: false, rt: 0, lastHeart: 0 };
+const V = { speak: 'idle', mic: null, micCall: null, peer: null, conn: null, call: null, name: '', code: '', ended: false, rt: 0, lastHeart: 0 };
 const VD = { srv: '…', host: '…', ice: '…', vid: '…' };
 function diagLine() { return 'Pelayan: ' + VD.srv + ' · Host: ' + VD.host + ' · Talian video: ' + VD.ice + ' · Video: ' + VD.vid; }
+function vSys(t) { addComment($('#vComments'), '', t, 'sys'); }
+function setHandBtn() {
+  const b = $('#vHand'); b.classList.remove('asked', 'live');
+  if (V.speak === 'asked') { b.textContent = '⏳'; b.classList.add('asked'); b.title = 'Batal permintaan'; }
+  else if (V.speak === 'allowed') { b.textContent = '🎤'; b.classList.add('asked'); b.title = 'Ketik untuk buka mik'; }
+  else if (V.speak === 'live') { b.textContent = '🎤'; b.classList.add('live'); b.title = 'Ketik untuk berhenti bercakap'; }
+  else { b.textContent = '✋'; b.title = 'Minta bercakap'; }
+}
+async function startSpeak() {
+  $('#vSpeakGo').hidden = true;
+  if (V.speak !== 'allowed') return;
+  try {
+    V.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    vSys('Mik tidak dapat dibuka (' + e.name + '). Benarkan mikrofon dalam tetapan pelayar.');
+    V.speak = 'idle'; setHandBtn(); try { V.conn.send({ t: 'unspeak' }); } catch (x) {} return;
+  }
+  V.micCall = V.peer.call(PFX + V.code, V.mic);
+  V.speak = 'live'; setHandBtn();
+  vSys('Mik anda ON — host dan penonton boleh dengar. Ketik 🎤 untuk berhenti.');
+  const m = $('#vMain'); if (m.paused) m.play().catch(() => {});
+}
+function stopSpeak(notify) {
+  $('#vSpeakGo').hidden = true;
+  if (V.mic) { V.mic.getTracks().forEach(t => t.stop()); V.mic = null; }
+  if (V.micCall) { try { V.micCall.close(); } catch (e) {} V.micCall = null; }
+  if (notify && V.conn && V.conn.open) { try { V.conn.send({ t: V.speak === 'asked' ? 'handdown' : 'unspeak' }); } catch (e) {} }
+  V.speak = 'idle'; setHandBtn();
+}
 function stopView(t, retry) {
+  stopSpeak(false);
   V.ended = true; clearTimeout(V.rt);
   try { V.peer && V.peer.destroy(); } catch (e) {}
   $('#vMain').srcObject = null; $('#vCam').hidden = true;
@@ -764,6 +869,10 @@ function onViewData(d) {
     case 'count': $('#vCount').textContent = d.n; break;
     case 'full': stopView('Bilik penuh (10 orang). Cuba masuk semula sebentar lagi.', true); break;
     case 'kick': stopView('Anda telah dikeluarkan oleh host.'); break;
+    case 'speak':
+      if (d.on) { V.speak = 'allowed'; $('#vSpeakGo').hidden = false; setHandBtn(); }
+      else { const was = V.speak; stopSpeak(false); if (was === 'live' || was === 'allowed') vSys('Mik anda telah ditutup oleh host.'); else if (d.ignored) vSys('Host belum membenarkan anda bercakap.'); }
+      break;
     case 'wait': setDiag('host', 'menunggu'); setVStatus('Menunggu host menerima anda…'); break;
     case 'badpin': stopView('PIN salah. Minta PIN daripada host.', true); break;
     case 'blocked': stopView('Anda telah disekat oleh host.'); break;
@@ -788,7 +897,7 @@ function connectViewer() {
       if (!V.call) setVStatus('Menunggu video host…');
     });
     conn.on('data', onViewData);
-    conn.on('close', () => { if (!V.ended) { setVStatus('Sambungan terputus. Menyambung semula…'); V.call = null; scheduleRetry(3000); } });
+    conn.on('close', () => { stopSpeak(false); if (!V.ended) { setVStatus('Sambungan terputus. Menyambung semula…'); V.call = null; scheduleRetry(3000); } });
   });
   peer.on('call', call => {
     V.call = call;
@@ -886,6 +995,15 @@ $('#vMain').addEventListener('click', () => { if ($('#vMain').muted) unmute(); }
 $('#vMain').addEventListener('volumechange', sndIcon);
 $('#vMain').addEventListener('playing', sndIcon);
 $('#vLeave').onclick = viewLeave;
+$('#vSpeakGo').onclick = startSpeak;
+$('#vHand').onclick = () => {
+  if (!V.conn || !V.conn.open) return;
+  if (V.speak === 'live' || V.speak === 'asked') { const w = V.speak; stopSpeak(true); vSys(w === 'live' ? 'Anda berhenti bercakap.' : 'Permintaan dibatalkan.'); return; }
+  if (V.speak === 'allowed') { startSpeak(); return; }
+  V.speak = 'asked'; setHandBtn();
+  V.conn.send({ t: 'hand' });
+  vSys('✋ Permintaan bercakap dihantar kepada host…');
+};
 $('#vFull').onclick = async () => {
   const st = document.querySelector('#viewView');
   try {
