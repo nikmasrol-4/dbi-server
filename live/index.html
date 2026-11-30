@@ -102,6 +102,7 @@ input:focus{border-color:#555}
 .fbox .fl{position:absolute;left:4px;top:4px;background:#000b;color:#25f4ee;font-size:11px;padding:1px 6px;border-radius:4px;pointer-events:none;max-width:90%;overflow:hidden;white-space:nowrap}
 .fbox .fh{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;background:#25f4ee;border:2px solid #000;border-radius:4px;cursor:nwse-resize}
 #hStage .bottombar{z-index:7}
+#hostView .stage.portrait{flex:0 0 auto;width:min(430px,42vw);aspect-ratio:9/16}
 .micvol{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
 .micvol input{flex:1;padding:0;accent-color:var(--red)}
 .hstat.ok{color:#5be37d}
@@ -165,6 +166,7 @@ input:focus{border-color:#555}
         <button data-l="pip" title="Satu besar + kotak kecil di sudut">⧉ Dalam gambar</button>
         <button data-l="free" title="Seret & ubah saiz sendiri di pratonton">✥ Bebas</button>
       </div>
+      <div class="row"><button id="bOrient">📱 Menegak (HP) — susun atas-bawah</button></div>
       <div class="srcs" id="srcList"><div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div></div>
       <div class="row">
         <button id="bCam">📷 Kamera: OFF</button>
@@ -636,7 +638,8 @@ function routeAudio() {
 function onAirSrc() { return H.sources.find(x => x.id === H.onAir) || null; }
 /* ===== Susun atur berbilang skrin (compositor) ===== */
 const LAYOUT_CAP = { single: 1, split: 3, grid: 4, pip: 4, free: 6 };
-const CW = 1920, CHh = 1080;
+let CW = 1920, CHh = 1080;
+H.orient = 'land';
 H.layout = 'single'; H.members = []; H.comp = null;
 function isMulti() { return H.layout !== 'single'; }
 function inScene(id) { return isMulti() ? H.members.includes(id) : id === H.onAir; }
@@ -664,7 +667,10 @@ function syncReaders() { for (const x of H.sources) { if (isMulti() && H.members
 function layoutRects(n) {
   const W = CW, Hh = CHh, g = 8;
   if (!n) return [];
-  if (H.layout === 'split') { const w = (W - g * (n - 1)) / n; return Array.from({ length: n }, (_, i) => [i * (w + g), 0, w, Hh]); }
+  if (H.layout === 'split') {
+    if (H.orient === 'port') { const h = (Hh - g * (n - 1)) / n; return Array.from({ length: n }, (_, i) => [0, i * (h + g), W, h]); }
+    const w = (W - g * (n - 1)) / n; return Array.from({ length: n }, (_, i) => [i * (w + g), 0, w, Hh]);
+  }
   if (H.layout === 'grid') {
     if (n === 1) return [[0, 0, W, Hh]];
     if (n === 2) { const w = (W - g) / 2; return [[0, 0, w, Hh], [w + g, 0, w, Hh]]; }
@@ -672,7 +678,7 @@ function layoutRects(n) {
     return [[0, 0, w, h], [w + g, 0, w, h], [0, h + g, w, h], [w + g, h + g, w, h]].slice(0, n);
   }
   // pip: utama penuh, lain kecil di kanan bawah
-  const r = [[0, 0, W, Hh]]; const sw = W * 0.27, sh = sw * 9 / 16, m = 24;
+  const r = [[0, 0, W, Hh]]; const sw = W * (H.orient === 'port' ? 0.5 : 0.27), sh = sw * 9 / 16, m = 24;
   for (let i = 1; i < n; i++) r.push([W - sw - m, Hh - (sh + m) * i, sw, sh]);
   return r;
 }
@@ -838,6 +844,7 @@ function applyScene() {
 }
 function setLayout(l) {
   if (!(l in LAYOUT_CAP)) return;
+  if (l === 'single' && H.orient === 'port') return;
   const was = H.layout; H.layout = l;
   if (l !== 'single') {
     if (was === 'single' || !H.members.length) {
@@ -866,7 +873,23 @@ function makeMain(id) {
   if (H.members.length > LAYOUT_CAP[H.layout]) H.members.length = LAYOUT_CAP[H.layout];
   applyScene();
 }
+function setOrient(o) {
+  if (o === H.orient) return;
+  H.orient = o;
+  if (o === 'port') { CW = 1080; CHh = 1920; } else { CW = 1920; CHh = 1080; }
+  if (H.comp) { H.comp.canvas.width = CW; H.comp.canvas.height = CHh; }
+  H.rects = {};
+  $('#hStage').classList.toggle('portrait', o === 'port');
+  if (!isMulti()) setLayout('split');
+  else { if (H.layout === 'free') initFreeRects('grid'); applyScene(); }
+  renderLayoutBtns();
+}
 function renderLayoutBtns() {
+  const port = H.orient === 'port';
+  $('#bOrient').textContent = port ? '🖥 Tukar ke melintang (PC)' : '📱 Menegak (HP) — susun atas-bawah';
+  $('#bOrient').classList.toggle('btn-on', port);
+  const sb = document.querySelector('#layoutRow button[data-l=split]'); sb.textContent = port ? '▤ Atas-bawah' : '◫ Sebelah';
+  document.querySelector('#layoutRow button[data-l=single]').disabled = port;
   document.querySelectorAll('#layoutRow button').forEach(b => b.classList.toggle('btn-on', b.dataset.l === H.layout));
 }
 function setOnAir(id) {
@@ -1239,6 +1262,7 @@ $('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') viewJoin()
 $('#hGo').onclick = hostStart;
 $('#bScreen').onclick = addScreen;
 document.querySelectorAll('#layoutRow button').forEach(b => { b.onclick = () => setLayout(b.dataset.l); });
+$('#bOrient').onclick = () => setOrient(H.orient === 'port' ? 'land' : 'port');
 try { new ResizeObserver(() => { if (H.layout === 'free') renderFree(); }).observe($('#hStage')); } catch (e) {}
 $('#bVid').onclick = () => $('#fVid').click();
 $('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
