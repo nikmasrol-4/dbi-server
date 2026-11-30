@@ -329,7 +329,7 @@ function sdpMusic(sdp) {
 const MUSIC_OPTS = { sdpTransform: sdpMusic };
 function tuneCall(call) {
   const pc = call.peerConnection; if (!pc) return;
-  const caps = [H.game ? 3500000 : 1500000, 250000];
+  const caps = [H.game ? 2500000 : 1500000, 250000];
   videoSenders(pc).forEach((s, i) => {
     try {
       const p = s.getParameters();
@@ -979,12 +979,14 @@ async function addScreen() {
   try {
     s = await navigator.mediaDevices.getDisplayMedia({
       video: { frameRate: H.game ? { ideal: 30, max: 30 } : { ideal: 15, max: 20 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-      audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include'
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000, suppressLocalAudioPlayback: false }, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include'
     });
   } catch (e) { return; }
   const vt = s.getVideoTracks()[0];
   try { vt.contentHint = H.game ? 'motion' : 'detail'; } catch (e) {}
   const at = s.getAudioTracks()[0];
+  // bunyi game / muzik: matikan pemprosesan 'panggilan telefon' (punca bunyi robot / dalam air)
+  if (at) { try { at.contentHint = 'music'; } catch (e) {} at.applyConstraints({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }).catch(() => {}); }
   const surface = (vt.getSettings && vt.getSettings().displaySurface) || 'monitor';
   const id = ++srcSeq;
   const src = { id, kind: 'screen', surface, stream: s, track: vt, label: (KIND_TXT[surface] || 'Skrin') + ' ' + id,
@@ -1188,7 +1190,12 @@ async function hostStart() {
   $('#chkWait').checked = LS.get('rii_live_wait') !== '0';
   H.code = LS.get('rii_live_hcode') || genCode();
   LS.set('rii_live_hcode', H.code);
-  H.actx = new (window.AudioContext || window.webkitAudioContext)();
+  {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    // penimbal besar ('playback') supaya bunyi tidak jadi 'robot' bila PC sibuk (game); 48 kHz = sama dengan Opus
+    try { H.actx = new AC({ latencyHint: 'playback', sampleRate: 48000 }); }
+    catch (e) { try { H.actx = new AC({ latencyHint: 'playback' }); } catch (x) { H.actx = new AC(); } }
+  }
   try { await H.actx.resume(); } catch (e) {}
   H.dest = H.actx.createGain();   // bas bunyi host; setiap penonton dapat campuran sendiri (v.out)
   H.limiter = H.actx.createDynamicsCompressor();   // elak bunyi pecah bila volume tinggi
