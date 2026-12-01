@@ -157,6 +157,7 @@ input:focus{border-color:#555}
       <div class="row">
         <button id="bScreen" class="btn-red">➕ Skrin / tetingkap</button>
         <button id="bVid">🎬 Video dari PC</button>
+        <button id="bSys" title="Tangkap semua bunyi PC (suara papan, GTA, YouTube) tanpa gambar">🔊 Bunyi PC</button>
         <input type="file" id="fVid" accept="video/*" hidden>
       </div>
       <div class="row" id="layoutRow">
@@ -623,7 +624,8 @@ function pushState() {
   if (st.classList.contains('ok')) st.textContent = '● LIVE — penonton boleh masuk sekarang' + (hasAud ? '' : '  (tiada bunyi: hidupkan Mik)');
 }
 let srcSeq = 0;
-const KIND_TXT = { monitor: 'Seluruh skrin', window: 'Tetingkap', browser: 'Tab Chrome', file: 'Fail video' };
+const KIND_TXT = { monitor: 'Seluruh skrin', window: 'Tetingkap', browser: 'Tab Chrome', file: 'Fail video', audio: 'Bunyi PC sahaja · sentiasa berbunyi' };
+const VIS = () => H.sources.filter(x => x.kind !== 'audio');
 function attachGain(src) {
   if (!src.audioNode) return;
   src.gain = H.actx.createGain();
@@ -843,7 +845,7 @@ function applyScene() {
   } else {
     syncReaders(); stopComp();
     renderLayoutBtns(); renderFree();
-    setOnAir(H.onAir && H.sources.some(x => x.id === H.onAir) ? H.onAir : (H.sources[0] ? H.sources[0].id : null));
+    setOnAir(H.onAir && VIS().some(x => x.id === H.onAir) ? H.onAir : (VIS()[0] ? VIS()[0].id : null));
   }
 }
 function setLayout(l) {
@@ -853,7 +855,7 @@ function setLayout(l) {
   if (l !== 'single') {
     if (was === 'single' || !H.members.length) {
       const first = H.onAir ? [H.onAir] : [];
-      H.members = first.concat(H.sources.map(x => x.id).filter(id => !first.includes(id)));
+      H.members = first.concat(VIS().map(x => x.id).filter(id => !first.includes(id)));
     }
     H.members = H.members.filter(id => H.sources.some(x => x.id === id)).slice(0, LAYOUT_CAP[l]);
     if (l === 'free') initFreeRects(was);
@@ -863,6 +865,7 @@ function setLayout(l) {
   applyScene();
 }
 function toggleMember(id) {
+  const sx = H.sources.find(x => x.id === id); if (!sx || sx.kind === 'audio') return;
   const i = H.members.indexOf(id);
   if (i >= 0) H.members.splice(i, 1);
   else {
@@ -897,6 +900,7 @@ function renderLayoutBtns() {
   document.querySelectorAll('#layoutRow button').forEach(b => b.classList.toggle('btn-on', b.dataset.l === H.layout));
 }
 function setOnAir(id) {
+  { const sx = H.sources.find(x => x.id === id); if (sx && sx.kind === 'audio') return; }
   if (isMulti()) { if (H.members.includes(id)) makeMain(id); else toggleMember(id); return; }
   const prev = onAirSrc();
   H.onAir = id;
@@ -919,7 +923,7 @@ function removeSource(id) {
   if (src.kind === 'file') { try { src.el.pause(); src.el.removeAttribute('src'); src.el.load(); } catch (e) {} if (src.url) URL.revokeObjectURL(src.url); }
   stopReader(src);
   if (isMulti()) { H.members = H.members.filter(x => x !== id); if (H.onAir === id) H.onAir = null; applyScene(); return; }
-  if (H.onAir === id) setOnAir(H.sources.length ? H.sources[0].id : null);
+  if (H.onAir === id) setOnAir(VIS().length ? VIS()[0].id : null);
   else renderSources();
 }
 function renderSources() {
@@ -950,7 +954,9 @@ function renderSources() {
       const n = document.createElement('small'); n.textContent = '🔇 tiada bunyi (tambah semula & tanda "Share audio")'; l.appendChild(n);
     }
     d.appendChild(l);
-    if (!isMulti()) {
+    if (src.kind === 'audio') {
+      /* sumber bunyi sahaja: tiada butang siar */
+    } else if (!isMulti()) {
       const go = document.createElement('button'); go.className = 'go'; go.textContent = air ? 'ON AIR' : 'SIARKAN'; go.disabled = air;
       go.onclick = () => setOnAir(src.id); d.appendChild(go);
     } else {
@@ -974,6 +980,36 @@ function renderSources() {
 function previewEl(stream) {
   const v = document.createElement('video'); v.muted = true; v.autoplay = true; v.playsInline = true; v.srcObject = stream;
   return v;
+}
+async function addSysAudio() {
+  if (H.sources.some(x => x.kind === 'audio')) { alertLine('Bunyi PC sudah ditambah.'); return; }
+  let s;
+  try {
+    s = await navigator.mediaDevices.getDisplayMedia({
+      video: { width: 320, height: 180, frameRate: 1 },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000, suppressLocalAudioPlayback: false },
+      systemAudio: 'include', selfBrowserSurface: 'exclude', monitorTypeSurfaces: 'include'
+    });
+  } catch (e) { return; }
+  const at = s.getAudioTracks()[0];
+  if (!at) {
+    s.getTracks().forEach(t => t.stop());
+    alertLine('Tiada bunyi ditangkap. Pilih tab "Entire screen" dan tanda "Also share system audio", kemudian cuba lagi.');
+    return;
+  }
+  s.getVideoTracks().forEach(t => t.stop());   // gambar tidak diperlukan
+  try { at.contentHint = 'music'; } catch (e) {}
+  const id = ++srcSeq;
+  const el = document.createElement('div');
+  el.style.cssText = 'width:80px;height:45px;border-radius:8px;background:#1d2a1d;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none';
+  el.textContent = '🔊'; el.play = () => Promise.resolve(); el.paused = false;
+  const src = { id, kind: 'audio', surface: 'audio', stream: new MediaStream([at]), track: null, label: 'Bunyi PC (papan, game, YouTube)',
+    audioNode: H.actx.createMediaStreamSource(new MediaStream([at])), el };
+  attachGain(src); src.always = true;
+  at.addEventListener('ended', () => removeSource(id));
+  H.sources.push(src);
+  routeAudio(); pushState(); renderSources();
+  alertLine('🔊 Bunyi PC ON — suara papan & bunyi lain kini didengar penonton.');
 }
 async function addScreen() {
   if (H.sources.length >= 6) { alertLine('Maksimum 6 sumber. Buang satu dulu.'); return; }
@@ -1439,6 +1475,7 @@ $('#chkGame').onchange = e => setGame(e.target.checked);
 $('#bOrient').onclick = () => setOrient(H.orient === 'port' ? 'land' : 'port');
 try { new ResizeObserver(() => { if (H.layout === 'free') renderFree(); }).observe($('#hStage')); } catch (e) {}
 $('#bVid').onclick = () => $('#fVid').click();
+$('#bSys').onclick = addSysAudio;
 $('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
 $('#bCam').onclick = toggleCam;
 $('#bMic').onclick = toggleMic;
