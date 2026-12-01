@@ -89,6 +89,9 @@ input:focus{border-color:#555}
 .status button{margin-top:10px}
 .hstat{font-size:13px;color:var(--mut)}
 .srcs{display:flex;flex-direction:column;gap:8px}
+.rsl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#10282a;border:1px solid #25f4ee55}
+.rsl:hover{background:#163a3d}
+.rsl small{color:var(--mut);font-size:11px}
 .src{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#1b1b1b;border:2px solid transparent;border-radius:12px;padding:6px}
 .src.air{border-color:var(--red);background:#2a1218}
 .src video{width:80px;height:45px;object-fit:cover;border-radius:8px;background:#000;flex:none}
@@ -166,6 +169,12 @@ input:focus{border-color:#555}
     </form>
   </div>
   <div class="side">
+    <div class="box" id="restoreBox" hidden style="border-color:#25f4ee">
+      <h3 style="color:#25f4ee">Susunan tersimpan</h3>
+      <div class="hint">Klik setiap sumber untuk kongsi semula — nama, volume, kedudukan &amp; susun atur dipulihkan sendiri.</div>
+      <div class="srcs" id="restoreList"></div>
+      <button id="bForget" style="font-size:12px;padding:6px 10px">🗑 Lupakan susunan ini</button>
+    </div>
     <div class="box">
       <h3>Siaran</h3>
       <div class="hstat" id="hStatus">Menyambung…</div>
@@ -637,6 +646,7 @@ function savePin() {
   $('#pinInfo').textContent = v ? 'PIN aktif ✓ — beri PIN kepada penonton secara berasingan.' : 'Tiada PIN.';
 }
 function pushState() {
+  saveSetup();
   broadcast(hostState());
   $('#bCam').textContent = '📷 Kamera: ' + (H.camTrack ? 'ON' : 'OFF'); $('#bCam').classList.toggle('btn-on', !!H.camTrack);
   $('#bMic').textContent = '🎤 Mik: ' + (H.micSrc ? 'ON' : 'OFF'); $('#bMic').classList.toggle('btn-on', !!H.micSrc);
@@ -967,7 +977,7 @@ function renderSources() {
     d.appendChild(src.el);
     const l = document.createElement('div'); l.className = 'lbl';
     const inp = document.createElement('input'); inp.value = src.label; inp.maxLength = 24; inp.title = 'Klik untuk tukar nama';
-    inp.oninput = () => { src.label = inp.value; };
+    inp.oninput = () => { src.label = inp.value; saveSetup(); };
     const sm = document.createElement('small'); sm.textContent = (air ? (main ? '● UTAMA · ' : '● DALAM SKRIN · ') : '') + (KIND_TXT[src.surface] || 'Skrin');
     if (air && !isMulti()) sm.textContent = '● ON AIR · ' + (KIND_TXT[src.surface] || 'Skrin');
     if (air && H.layout === 'free') { const li = H.members.indexOf(src.id); sm.textContent = '● LAPISAN ' + (li + 1) + '/' + H.members.length + (li === H.members.length - 1 ? ' (paling depan)' : li === 0 ? ' (paling belakang)' : '') + ' · ' + (KIND_TXT[src.surface] || 'Skrin'); }
@@ -976,7 +986,7 @@ function renderSources() {
       const a = document.createElement('div'); a.className = 'aud';
       const rg = document.createElement('input'); rg.type = 'range'; rg.min = 0; rg.max = 200; rg.value = Math.round(src.vol * 100);
       const pc = document.createElement('span'); pc.textContent = rg.value + '%';
-      rg.oninput = () => { src.vol = rg.value / 100; pc.textContent = rg.value + '%'; src.gain.gain.setTargetAtTime(src.vol, H.actx.currentTime, 0.05); };
+      rg.oninput = () => { src.vol = rg.value / 100; pc.textContent = rg.value + '%'; src.gain.gain.setTargetAtTime(src.vol, H.actx.currentTime, 0.05); saveSetup(); };
       const lb = document.createElement('label'); lb.title = 'Bunyi sumber ini tetap kedengaran walaupun sumber lain sedang disiarkan';
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = src.always;
       cb.onchange = () => { src.always = cb.checked; routeAudio(); pushState(); };
@@ -1014,12 +1024,86 @@ function renderSources() {
     box.appendChild(d);
     if (src.el.paused && src.kind !== 'file') src.el.play().catch(() => {});
   }
+  saveSetup();
 }
 function previewEl(stream) {
   const v = document.createElement('video'); v.muted = true; v.autoplay = true; v.playsInline = true; v.srcObject = stream;
   return v;
 }
-async function addSysAudio() {
+/* ===== Simpan & pulihkan susunan host ===== */
+H.pendingSlots = []; H.savedSetup = null; H.layoutRestored = false;
+function saveSetup() {
+  if (!H.dest || H.ended) return;
+  clearTimeout(H._svT);
+  H._svT = setTimeout(() => {
+    if (H.ended) return;
+    const cur = H.sources.map(x => {
+      if (!x.slot) x.slot = 's' + Date.now().toString(36) + x.id;
+      return { key: x.slot, kind: x.kind, surface: x.surface, label: x.label, vol: x.vol == null ? 1 : x.vol, always: !!x.always,
+        mIdx: isMulti() ? H.members.indexOf(x.id) : -1, onAir: x.id === H.onAir, rect: H.rects[x.id] || null, fname: x.fname || null };
+    });
+    const data = { v: 1, layout: H.layout, orient: H.orient, cam: !!H.camTrack, mic: !!H.micSrc, sources: cur.concat(H.pendingSlots) };
+    LS.set('rii_live_setup', JSON.stringify(data));
+  }, 400);
+}
+const SLOT_ICON = { monitor: '🖥', window: '🪟', browser: '🌐', file: '🎬', audio: '🔊' };
+function renderRestore() {
+  const box = $('#restoreBox'), list = $('#restoreList');
+  box.hidden = !H.pendingSlots.length;
+  list.innerHTML = '';
+  for (const slot of H.pendingSlots) {
+    const b = document.createElement('button');
+    b.className = 'rsl';
+    const kind = KIND_TXT[slot.surface] || 'Skrin';
+    b.innerHTML = '<b>➕ ' + (SLOT_ICON[slot.surface] || '🖥') + ' ' + esc(slot.label || kind) + '</b><small>' +
+      (slot.kind === 'file' ? 'pilih fail: ' + esc(slot.fname || 'video') : slot.kind === 'audio' ? 'pilih Entire screen + system audio' : 'pilih: ' + esc(kind)) + '</small>';
+    b.onclick = () => {
+      if (slot.kind === 'audio') addSysAudio(slot);
+      else if (slot.kind === 'file') { H.fileSlot = slot; $('#fVid').click(); }
+      else addScreen(slot);
+    };
+    list.appendChild(b);
+  }
+}
+function applySlot(src, slot) {
+  if (slot.label) src.label = slot.label;
+  if (src.gain) { src.vol = slot.vol == null ? 1 : slot.vol; src.gain.gain.value = src.vol; src.always = !!slot.always; }
+  src.slot = slot.key; src.mIdx = slot.mIdx == null ? -1 : slot.mIdx;
+  if (slot.rect) H.rects[src.id] = slot.rect.slice();
+  H.pendingSlots = H.pendingSlots.filter(x => x.key !== slot.key);
+  if (!H.layoutRestored && H.savedSetup) {
+    H.layoutRestored = true;
+    const sv = H.savedSetup;
+    if (sv.orient === 'port' && H.orient !== 'port') { H.orient = 'port'; CW = 1080; CHh = 1920; $('#hStage').classList.add('portrait'); }
+    if (sv.layout && sv.layout in LAYOUT_CAP) H.layout = sv.layout;
+    renderLayoutBtns();
+  }
+  if (src.kind === 'audio') { routeAudio(); pushState(); renderSources(); }
+  else if (isMulti()) {
+    const inc = H.sources.filter(x => x.kind !== 'audio' && x.mIdx >= 0).sort((a, b) => a.mIdx - b.mIdx).map(x => x.id);
+    H.members = inc.slice(0, LAYOUT_CAP[H.layout]);
+    applyScene();
+  } else if (slot.onAir || !H.onAir) setOnAir(src.id);
+  else { routeAudio(); renderSources(); }
+  renderRestore(); saveSetup();
+}
+function loadSetup() {
+  let sv = null;
+  try { sv = JSON.parse(LS.get('rii_live_setup') || 'null'); } catch (e) { sv = null; }
+  if (!sv || !Array.isArray(sv.sources)) return;
+  H.savedSetup = sv;
+  H.pendingSlots = sv.sources.filter(x => x && x.kind);
+  renderRestore();
+  (async () => {
+    if (sv.cam && !H.camTrack) await toggleCam();
+    if (sv.mic && !H.micSrc) await toggleMic();
+  })();
+  if (!H.pendingSlots.length) {
+    if (sv.orient === 'port') setOrient('port');
+  }
+}
+async function addSysAudio(slot) {
+  if (slot && !slot.key) slot = null;
   if (H.sources.some(x => x.kind === 'audio')) { alertLine('Bunyi PC sudah ditambah.'); return; }
   let s;
   try {
@@ -1046,10 +1130,13 @@ async function addSysAudio() {
   attachGain(src); src.always = true;
   at.addEventListener('ended', () => removeSource(id));
   H.sources.push(src);
+  if (slot) { applySlot(src, slot); return; }
   routeAudio(); pushState(); renderSources();
   alertLine('🔊 Bunyi PC ON — suara papan & bunyi lain kini didengar penonton.');
 }
-async function addScreen() {
+async function addScreen(slot) {
+  if (slot && !slot.key) slot = null;
+  if (slot && slot.label) alertLine('Pilih: ' + slot.label + ' (' + (KIND_TXT[slot.surface] || 'skrin') + ')');
   if (H.sources.length >= 6) { alertLine('Maksimum 6 sumber. Buang satu dulu.'); return; }
   let s;
   try {
@@ -1070,9 +1157,11 @@ async function addScreen() {
   attachGain(src);
   vt.addEventListener('ended', () => removeSource(id));
   H.sources.push(src);
+  if (slot) { applySlot(src, slot); return; }
   if (isMulti()) { if (H.members.length < LAYOUT_CAP[H.layout]) H.members.push(id); applyScene(); } else setOnAir(id);
 }
-function addVideoFile(file) {
+function addVideoFile(file, slot) {
+  if (slot && !slot.key) slot = null;
   if (!file) return;
   if (H.sources.length >= 6) { alertLine('Maksimum 6 sumber. Buang satu dulu.'); return; }
   const el = document.createElement('video');
@@ -1080,7 +1169,7 @@ function addVideoFile(file) {
   el.src = url; el.loop = true; el.playsInline = true;
   const id = ++srcSeq;
   const src = { id, kind: 'file', surface: 'file', stream: null, track: null, url, el,
-    label: file.name.replace(/\.[^.]+$/, '').slice(0, 24) || ('Video ' + id), audioNode: null };
+    label: file.name.replace(/\.[^.]+$/, '').slice(0, 24) || ('Video ' + id), audioNode: null, fname: file.name };
   const cap = el.captureStream ? el.captureStream() : (el.mozCaptureStream ? el.mozCaptureStream() : null);
   if (!cap) { alertLine('Pelayar ini tidak boleh siarkan fail video. Guna Chrome / Edge.'); URL.revokeObjectURL(url); return; }
   try { src.audioNode = H.actx.createMediaElementSource(el); attachGain(src); } catch (e) {}
@@ -1090,6 +1179,7 @@ function addVideoFile(file) {
     if (!vt || added) return;
     added = true; src.track = vt;
     H.sources.push(src);
+    if (slot) { applySlot(src, slot); return; }
     if (isMulti()) { if (H.members.length < LAYOUT_CAP[H.layout]) H.members.push(id); applyScene(); } else setOnAir(id);
   };
   cap.addEventListener('addtrack', ready);
@@ -1295,6 +1385,7 @@ async function hostStart() {
   $('#hCode').textContent = H.code; $('#hLink').textContent = shareLink();
   show('hostView'); keepAwake(); pushState(); renderViewers();
   if (LS.get('rii_live_board') === '1') { $('#chkBoard').checked = true; setBoard(true); }
+  loadSetup();
   openHostPeer();
 }
 function hostEnd() {
@@ -1510,7 +1601,7 @@ $('#vCode').addEventListener('input', e => { e.target.value = cleanCode(e.target
 $('#vJoin').onclick = viewJoin;
 $('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') viewJoin(); });
 $('#hGo').onclick = hostStart;
-$('#bScreen').onclick = addScreen;
+$('#bScreen').onclick = () => addScreen();
 document.querySelectorAll('#layoutRow button').forEach(b => { b.onclick = () => setLayout(b.dataset.l); });
 function setEq(kind, db) {
   db = Math.round(db);
@@ -1577,8 +1668,9 @@ $('#chkGame').onchange = e => setGame(e.target.checked);
 $('#bOrient').onclick = () => setOrient(H.orient === 'port' ? 'land' : 'port');
 try { new ResizeObserver(() => { if (H.layout === 'free') renderFree(); }).observe($('#hStage')); } catch (e) {}
 $('#bVid').onclick = () => $('#fVid').click();
-$('#bSys').onclick = addSysAudio;
-$('#fVid').onchange = e => { addVideoFile(e.target.files[0]); e.target.value = ''; };
+$('#bSys').onclick = () => addSysAudio();
+$('#fVid').onchange = e => { const sl = H.fileSlot; H.fileSlot = null; addVideoFile(e.target.files[0], sl); e.target.value = ''; };
+$('#bForget').onclick = () => { H.pendingSlots = []; renderRestore(); saveSetup(); };
 $('#bCam').onclick = toggleCam;
 $('#bMic').onclick = toggleMic;
 { const bv = parseInt(LS.get('rii_live_beauty') || '50', 10); H.beautyK = (isNaN(bv) ? 50 : bv) / 100; $('#beautyVol').value = Math.round(H.beautyK * 100); $('#beautyPct').textContent = Math.round(H.beautyK * 100) + '%'; }
