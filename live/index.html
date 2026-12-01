@@ -221,7 +221,7 @@ input:focus{border-color:#555}
       <div class="hint" id="pinInfo">Tiada PIN.</div>
       <button id="bNewCode">🔄 Kod baru</button>
       <p class="hint">Penonton boleh tekan ✋ untuk minta bercakap — tekan <b>🎤 Benarkan</b> di senarai penonton. Guna fon telinga supaya tiada gema.</p>
-      <p class="hint">Kod baru membatalkan pautan lama dan memutuskan semua penonton. Penonton yang dikeluarkan atau ditolak disekat kekal pada peranti itu.</p>
+      <p class="hint">Kod baru membatalkan pautan lama dan memutuskan semua penonton. Tiada sekatan automatik: <b>Tolak</b> dan <b>Keluarkan</b> tidak menyekat — hanya butang <b>⛔ Sekat</b> menyekat peranti, dan anda boleh <b>Buka sekatan</b> bila-bila masa.</p>
     </div>
     <div class="box" id="blkBox" hidden>
       <h3>Disekat</h3>
@@ -387,8 +387,11 @@ function renderViewers() {
       const st = document.createElement('button'); st.textContent = '🔇 Henti mik'; st.onclick = () => stopSpeaker(id);
       li.append(st);
     }
-    const b = document.createElement('button'); b.textContent = 'Keluarkan & sekat';
-    b.onclick = () => kickViewer(id); li.appendChild(b); ul.appendChild(li);
+    const b = document.createElement('button'); b.textContent = 'Keluarkan'; b.title = 'Keluarkan dari live (boleh minta masuk semula)';
+    b.onclick = () => kickViewer(id, false);
+    const bk = document.createElement('button'); bk.textContent = '⛔ Sekat'; bk.title = 'Sekat peranti ini (admin sahaja boleh buka semula)';
+    bk.onclick = () => kickViewer(id, true);
+    li.append(b, bk); ul.appendChild(li);
   }
   // menunggu
   const pl = $('#hPend'); pl.innerHTML = '';
@@ -399,9 +402,11 @@ function renderViewers() {
     li.innerHTML = '<div class="av" style="width:26px;height:26px;font-size:12px">' + esc((p.name[0] || '?').toUpperCase()) + '</div><span>' + esc(p.name) + '</span>';
     const ok = document.createElement('button'); ok.textContent = 'Terima'; ok.className = 'okb';
     ok.onclick = () => acceptViewer(id);
-    const no = document.createElement('button'); no.textContent = 'Tolak';
-    no.onclick = () => rejectViewer(id);
-    li.append(ok, no); pl.appendChild(li);
+    const no = document.createElement('button'); no.textContent = 'Tolak'; no.title = 'Tolak kali ini sahaja (tidak disekat)';
+    no.onclick = () => rejectViewer(id, false);
+    const bk = document.createElement('button'); bk.textContent = '⛔ Sekat'; bk.title = 'Tolak dan sekat peranti ini';
+    bk.onclick = () => rejectViewer(id, true);
+    li.append(ok, no, bk); pl.appendChild(li);
   }
   // disekat
   const bl = $('#hBlocked'); bl.innerHTML = '';
@@ -477,18 +482,18 @@ function dropViewer(id, kicked) {
   broadcast({ t: 'count', n: H.viewers.size });
   renderViewers();
 }
-function kickViewer(id) {
+function kickViewer(id, block) {
   const v = H.viewers.get(id); if (!v) return;
-  if (v.vid) { H.blocked[v.vid] = v.name; saveBlocked(); }
-  try { v.conn.send({ t: 'kick' }); } catch (e) {}
+  if (block && v.vid) { H.blocked[v.vid] = v.name; saveBlocked(); }
+  try { v.conn.send({ t: block ? 'blocked' : 'kick' }); } catch (e) {}
   setTimeout(() => dropViewer(id, true), 300);
 }
 function closeSoon(conn, msg) { try { conn.send(msg); } catch (e) {} setTimeout(() => { try { conn.close(); } catch (e) {} }, 600); }
-function rejectViewer(id) {
+function rejectViewer(id, block) {
   const p = H.pending.get(id); if (!p) return;
   H.pending.delete(id);
-  if (p.vid) { H.blocked[p.vid] = p.name; saveBlocked(); }
-  closeSoon(p.conn, { t: 'reject' });
+  if (block && p.vid) { H.blocked[p.vid] = p.name; saveBlocked(); }
+  closeSoon(p.conn, { t: block ? 'blocked' : 'reject' });
   renderViewers();
 }
 function acceptViewer(id) {
@@ -532,8 +537,7 @@ function handleAuth(conn, d) {
   const vid = String(d.vid || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
   if (vid && H.blocked[vid]) { closeSoon(conn, { t: 'blocked' }); return; }
   if (H.pin && String(d.pin || '') !== H.pin) {
-    H.badPin = (H.badPin || 0) + 1;
-    setTimeout(() => closeSoon(conn, { t: 'badpin' }), Math.min(5000, 400 * H.badPin));
+    setTimeout(() => closeSoon(conn, { t: 'badpin' }), 500);
     return;
   }
   if (H.viewers.size >= MAXV) { closeSoon(conn, { t: 'full' }); return; }
@@ -1424,15 +1428,15 @@ function onViewData(d) {
     case 'say': addComment($('#vComments'), '📢 Papan', d.text, 'board'); vSay(d.text); break;
     case 'count': $('#vCount').textContent = d.n; break;
     case 'full': stopView('Bilik penuh (10 orang). Cuba masuk semula sebentar lagi.', true); break;
-    case 'kick': stopView('Anda telah dikeluarkan oleh host.'); break;
+    case 'kick': stopView('Anda telah dikeluarkan oleh host. Anda boleh minta masuk semula.', true); break;
     case 'speak':
       if (d.on) { V.speak = 'allowed'; $('#vSpeakGo').hidden = false; setHandBtn(); }
       else { const was = V.speak; stopSpeak(false); if (was === 'live' || was === 'allowed') vSys('Mik anda telah ditutup oleh host.'); else if (d.ignored) vSys('Host belum membenarkan anda bercakap.'); }
       break;
     case 'wait': setDiag('host', 'menunggu'); setVStatus('Menunggu host menerima anda…'); break;
     case 'badpin': stopView('PIN salah. Minta PIN daripada host.', true); break;
-    case 'blocked': stopView('Anda telah disekat oleh host.'); break;
-    case 'reject': stopView('Host tidak menerima permintaan anda.'); break;
+    case 'blocked': stopView('Peranti ini telah disekat oleh host. Hubungi host jika ini satu kesilapan.'); break;
+    case 'reject': stopView('Host tidak menerima permintaan anda buat masa ini. Cuba lagi nanti.', true); break;
     case 'oldver': stopView('Laman anda versi lama. Muat semula laman.', true); break;
     case 'end': if (d.reason === 'code') { stopView('Host telah menukar kod bilik. Minta pautan baru daripada host.'); break; } V.ended = true; setVStatus('Live telah tamat. Terima kasih kerana menonton!'); try { V.peer.destroy(); } catch (e) {} $('#vMain').srcObject = null; $('#vCam').hidden = true; break;
   }
