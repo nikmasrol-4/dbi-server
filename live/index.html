@@ -27,7 +27,12 @@ input:focus{border-color:#555}
 .note{color:var(--mut);font-size:12px;text-align:center;max-width:620px}
 /* STAGE (shared) */
 .stage{position:relative;background:#000;overflow:hidden}
-.stage video.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.stage video.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:1}
+.stage{background:#000}
+.stage.cmback video.main{background:transparent}
+.stage.cmback .comments{z-index:0}
+.cmbtn{background:#0007;border-radius:999px;padding:5px 10px;font-size:12px;border:0;color:#fff}
+.cm.board{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .camb{position:absolute;top:64px;right:12px;width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#111;z-index:3}
 .topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px;z-index:4;background:linear-gradient(#000a,#0000)}
 .hostpill{display:flex;align-items:center;gap:8px;background:#0007;border-radius:999px;padding:4px 12px 4px 4px;min-width:0}
@@ -37,10 +42,10 @@ input:focus{border-color:#555}
 .eye{background:#0007;border-radius:999px;padding:5px 10px;font-size:13px}
 .sp{flex:1}
 .xbtn{background:#0007;border-radius:50%;width:34px;height:34px;padding:0;font-size:18px}
-.comments{position:absolute;left:0;bottom:64px;width:min(78%,420px);max-height:40%;overflow-y:auto;padding:8px 12px;z-index:3;display:flex;flex-direction:column;gap:6px;
+.comments{position:absolute;left:0;bottom:62px;width:min(72%,380px);max-height:min(20%,130px);overflow-y:auto;padding:4px 10px;z-index:3;display:flex;flex-direction:column;gap:4px;
  -webkit-mask-image:linear-gradient(transparent,#000 25%);mask-image:linear-gradient(transparent,#000 25%);scrollbar-width:none}
 .comments::-webkit-scrollbar{display:none}
-.cm{background:#0008;border-radius:12px;padding:6px 10px;font-size:14px;align-self:flex-start;max-width:100%;word-wrap:break-word;animation:pop .25s ease-out}
+.cm{background:#0008;border-radius:10px;padding:3px 9px;font-size:12.5px;line-height:1.3;align-self:flex-start;max-width:100%;word-wrap:break-word;animation:pop .25s ease-out}
 .cm b{color:#bbb;font-weight:600;margin-right:6px}
 .cm.host b{color:var(--cyan)}
 .cm.board{background:#2a2410cc}
@@ -102,8 +107,14 @@ input:focus{border-color:#555}
 .fbox{position:absolute;border:2px dashed #25f4ee;pointer-events:auto;cursor:move;touch-action:none;box-sizing:border-box}
 .fbox:hover{border-style:solid;background:#25f4ee14}
 .fbox .fl{position:absolute;left:4px;top:4px;background:#000b;color:#25f4ee;font-size:11px;padding:1px 6px;border-radius:4px;pointer-events:none;max-width:90%;overflow:hidden;white-space:nowrap}
+.fbox .fz{position:absolute;right:4px;top:4px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.fbox:hover .fz{opacity:1}
+.fbox .fz button{padding:2px 7px;font-size:11px;border-radius:5px;background:#000c;color:#25f4ee;border:1px solid #25f4ee66}
+.fbox .fz button:hover{background:#25f4ee;color:#000}
 .fbox .fh{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;background:#25f4ee;border:2px solid #000;border-radius:4px;cursor:nwse-resize}
 #hStage .bottombar{z-index:7}
+#hStage .topbar{z-index:8;pointer-events:none}
+#hStage .topbar>*{pointer-events:auto}
 #hostView .stage.portrait{flex:0 0 auto;width:min(430px,42vw);aspect-ratio:9/16}
 .micvol{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
 .micvol input{flex:1;padding:0;accent-color:var(--red)}
@@ -143,6 +154,7 @@ input:focus{border-color:#555}
       <div class="hostpill"><div class="av" id="hAv">H</div><div class="hn" id="hTitle">Host</div></div>
       <div class="livetag">LIVE</div>
       <div class="eye">👁 <span id="hCount">0</span>/10</div>
+      <button class="cmbtn" id="hCmPos" title="Letak komen di depan atau di belakang video">💬 Komen: Depan</button>
       <div class="sp"></div>
     </div>
     <div class="comments" id="hComments"></div>
@@ -183,7 +195,7 @@ input:focus{border-color:#555}
       <div class="micvol" title="Tambah bass untuk bunyi lebih penuh">🎚 Bass muzik <input type="range" id="eqBass" min="-6" max="12" step="1" value="0"><span id="eqBassV">0 dB</span></div>
       <div class="micvol" title="Penapis kecantikan: kulit licin, garis halus pudar, wajah cerah">✨ Muda / cantik <input type="range" id="beautyVol" min="0" max="100" value="50"><span id="beautyPct">50%</span></div>
       <div class="micvol">🎤 Volume mik <input type="range" id="micVol" min="0" max="200" value="100"><span id="micPct">100%</span></div>
-      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Pilih susun atur: <b>Satu</b> (tekan SIARKAN untuk tukar), atau <b>Sebelah / Grid / Dalam gambar / Bebas</b> untuk tunjuk beberapa sumber serentak (dalam <b>Bebas</b>, seret kotak di pratonton untuk alih dan seret sudutnya untuk ubah saiz) — tekan <b>➕ Masuk skrin</b> dan <b>⭐</b> untuk sumber utama. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
+      <p class="hint">Tambah setiap sumber sekali (contoh: tab TradingView, tetingkap MT5, tetingkap papan, fail video). Pilih susun atur: <b>Satu</b> (tekan SIARKAN untuk tukar), atau <b>Sebelah / Grid / Dalam gambar / Bebas</b> untuk tunjuk beberapa sumber serentak (dalam <b>Bebas</b>, seret kotak di pratonton untuk alih, seret sudutnya untuk ubah saiz, tekan ⬆ Depan / ⬇ Belakang untuk susun lapisan) — tekan <b>➕ Masuk skrin</b> dan <b>⭐</b> untuk sumber utama. Klik nama sumber untuk menamakannya. Untuk muzik YouTube: tambah <b>Tab Chrome</b> YouTube dan tanda <b>Also share tab audio</b>, kemudian tanda <b>Bunyi sentiasa</b> supaya muzik terus berbunyi semasa carta disiarkan.</p>
     </div>
     <div class="box">
       <h3>Kod bilik</h3>
@@ -229,6 +241,7 @@ input:focus{border-color:#555}
       <div class="livetag">LIVE</div>
       <div class="eye">👁 <span id="vCount">0</span></div>
       <div class="sp"></div>
+      <button class="cmbtn" id="vCmPos" title="Letak komen di depan atau di belakang video">💬 Depan</button>
       <button class="xbtn" id="vSnd" title="Bunyi">🔇</button>
       <button class="xbtn" id="vFull" title="Skrin penuh">⤢</button>
       <button class="xbtn" id="vLeave" title="Keluar">✕</button>
@@ -735,9 +748,13 @@ function renderFree() {
     const r = H.rects[src.id] || (H.rects[src.id] = defaultRect(src, i));
     const b = document.createElement('div'); b.className = 'fbox';
     b.style.cssText = 'left:' + (ox + r[0] * s) + 'px;top:' + (oy + r[1] * s) + 'px;width:' + (r[2] * s) + 'px;height:' + (r[3] * s) + 'px;z-index:' + (10 + i);
-    b.innerHTML = '<span class="fl">' + esc(src.label || '') + '</span><div class="fh" title="Seret untuk ubah saiz"></div>';
+    b.innerHTML = '<span class="fl">' + esc(src.label || '') + '</span><div class="fz"><button data-z="front" title="Bawa ke depan">⬆ Depan</button><button data-z="back" title="Hantar ke belakang">⬇ Belakang</button></div><div class="fh" title="Seret untuk ubah saiz"></div>';
+    b.querySelectorAll('.fz button').forEach(z => {
+      z.addEventListener('pointerdown', e => e.stopPropagation());
+      z.addEventListener('click', e => { e.stopPropagation(); layerMove(src.id, z.dataset.z); });
+    });
     b.title = 'Seret untuk alih · seret sudut untuk ubah saiz · dwiklik untuk penuh/kecil';
-    b.addEventListener('pointerdown', e => freeStart(e, src, b, e.target.classList.contains('fh') ? 'size' : 'move'));
+    b.addEventListener('pointerdown', e => { if (e.target.closest('.fz')) return; freeStart(e, src, b, e.target.classList.contains('fh') ? 'size' : 'move'); });
     b.addEventListener('dblclick', () => {
       const full = fitIn(src, [0, 0, CW, CHh]);
       const cur = H.rects[src.id];
@@ -747,10 +764,14 @@ function renderFree() {
     layer.appendChild(b);
   });
 }
+function layerMove(id, where) {
+  if (!H.members.includes(id)) return;
+  const rest = H.members.filter(x => x !== id);
+  H.members = where === 'front' ? rest.concat(id) : [id].concat(rest);
+  applyScene();
+}
 function freeStart(e, src, box, mode) {
   e.preventDefault(); e.stopPropagation();
-  // bawa ke hadapan
-  H.members = H.members.filter(x => x !== src.id).concat(src.id);
   const { s } = freeGeom();
   const r0 = H.rects[src.id].slice(); const sx = e.clientX, sy = e.clientY;
   const asp = r0[2] / r0[3];
@@ -944,6 +965,7 @@ function renderSources() {
     inp.oninput = () => { src.label = inp.value; };
     const sm = document.createElement('small'); sm.textContent = (air ? (main ? '● UTAMA · ' : '● DALAM SKRIN · ') : '') + (KIND_TXT[src.surface] || 'Skrin');
     if (air && !isMulti()) sm.textContent = '● ON AIR · ' + (KIND_TXT[src.surface] || 'Skrin');
+    if (air && H.layout === 'free') { const li = H.members.indexOf(src.id); sm.textContent = '● LAPISAN ' + (li + 1) + '/' + H.members.length + (li === H.members.length - 1 ? ' (paling depan)' : li === 0 ? ' (paling belakang)' : '') + ' · ' + (KIND_TXT[src.surface] || 'Skrin'); }
     l.appendChild(inp); l.appendChild(sm);
     if (src.gain) {
       const a = document.createElement('div'); a.className = 'aud';
@@ -968,7 +990,13 @@ function renderSources() {
       const tg = document.createElement('button'); tg.className = 'go'; tg.textContent = air ? '✓ Dalam skrin' : '➕ Masuk skrin';
       if (air) tg.style.cssText = 'background:transparent;color:var(--red)';
       tg.onclick = () => toggleMember(src.id); d.appendChild(tg);
-      if (air && !main) { const mb = document.createElement('button'); mb.textContent = '⭐'; mb.title = H.layout === 'free' ? 'Jadikan penuh skrin (di belakang)' : 'Jadikan utama (paling besar / pertama)'; mb.onclick = () => makeMain(src.id); d.appendChild(mb); }
+      if (air && H.layout === 'free' && H.members.length > 1) {
+        const top = H.members[H.members.length - 1] === src.id, bot = H.members[0] === src.id;
+        const f = document.createElement('button'); f.textContent = '⬆'; f.title = 'Bawa ke depan'; f.disabled = top; f.onclick = () => layerMove(src.id, 'front');
+        const bk = document.createElement('button'); bk.textContent = '⬇'; bk.title = 'Hantar ke belakang'; bk.disabled = bot; bk.onclick = () => layerMove(src.id, 'back');
+        d.append(f, bk);
+      }
+      if (air && !main && H.layout !== 'free') { const mb = document.createElement('button'); mb.textContent = '⭐'; mb.title = H.layout === 'free' ? 'Jadikan penuh skrin (di belakang)' : 'Jadikan utama (paling besar / pertama)'; mb.onclick = () => makeMain(src.id); d.appendChild(mb); }
     }
     if (src.kind === 'file') {
       const pp = document.createElement('button'); pp.textContent = src.el.paused ? '▶' : '⏸'; pp.title = 'Main / jeda video';
@@ -1591,6 +1619,19 @@ $('#vMain').addEventListener('click', () => { if ($('#vMain').muted) unmute(); }
 $('#vMain').addEventListener('volumechange', sndIcon);
 $('#vMain').addEventListener('playing', sndIcon);
 $('#vLeave').onclick = viewLeave;
+function setCmPos(btn, stage, key, back, long) {
+  stage.classList.toggle('cmback', back);
+  btn.textContent = long ? ('💬 Komen: ' + (back ? 'Belakang' : 'Depan')) : ('💬 ' + (back ? 'Belakang' : 'Depan'));
+  btn.title = back ? 'Komen di belakang video (tidak menutup carta). Tekan untuk bawa ke depan.' : 'Komen di depan video. Tekan untuk hantar ke belakang.';
+  LS.set(key, back ? '1' : '0');
+}
+{
+  const hs = $('#hStage'), vs = document.querySelector('#viewView .stage');
+  setCmPos($('#hCmPos'), hs, 'rii_live_cmback_h', LS.get('rii_live_cmback_h') === '1', true);
+  setCmPos($('#vCmPos'), vs, 'rii_live_cmback_v', LS.get('rii_live_cmback_v') === '1', false);
+  $('#hCmPos').onclick = () => setCmPos($('#hCmPos'), hs, 'rii_live_cmback_h', !hs.classList.contains('cmback'), true);
+  $('#vCmPos').onclick = () => setCmPos($('#vCmPos'), vs, 'rii_live_cmback_v', !vs.classList.contains('cmback'), false);
+}
 $('#vSpeakGo').onclick = startSpeak;
 $('#vHand').onclick = () => {
   if (!V.conn || !V.conn.open) return;
