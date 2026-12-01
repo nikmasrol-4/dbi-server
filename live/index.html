@@ -43,6 +43,8 @@ input:focus{border-color:#555}
 .cm{background:#0008;border-radius:12px;padding:6px 10px;font-size:14px;align-self:flex-start;max-width:100%;word-wrap:break-word;animation:pop .25s ease-out}
 .cm b{color:#bbb;font-weight:600;margin-right:6px}
 .cm.host b{color:var(--cyan)}
+.cm.board{background:#2a2410cc}
+.cm.board b{color:#ffd400}
 .cm.sys{background:transparent;color:#aaa;font-size:12px;padding:0 4px}
 @keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 .hearts{position:absolute;right:8px;bottom:64px;width:80px;height:60%;pointer-events:none;z-index:3}
@@ -167,6 +169,9 @@ input:focus{border-color:#555}
         <button data-l="pip" title="Satu besar + kotak kecil di sudut">⧉ Dalam gambar</button>
         <button data-l="free" title="Seret & ubah saiz sendiri di pratonton">✥ Bebas</button>
       </div>
+      <label class="chk" title="Setiap ayat yang papan sebut akan disebut juga oleh telefon penonton"><input type="checkbox" id="chkBoard"> 🗣 Suara papan → telefon penonton</label>
+      <div class="row" id="boardRow" hidden><input id="boardUrl" value="http://localhost:8120" style="flex:1;font-size:12px;padding:6px 8px" title="Alamat papan di PC ini"></div>
+      <div class="hint" id="boardStat" hidden></div>
       <label class="chk" title="30 fps & keutamaan kelancaran — untuk game atau video bergerak laju"><input type="checkbox" id="chkGame"> 🎮 Mod Game — lancar 30 fps (guna internet lebih banyak)</label>
       <div class="row"><button id="bOrient">📱 Menegak (HP) — susun atas-bawah</button></div>
       <div class="srcs" id="srcList"><div class="hint">Belum ada sumber. Tambah carta TradingView, MT5, papan atau video.</div></div>
@@ -1256,11 +1261,13 @@ async function hostStart() {
   $('#hTitle').textContent = H.name; $('#hAv').textContent = H.name[0].toUpperCase();
   $('#hCode').textContent = H.code; $('#hLink').textContent = shareLink();
   show('hostView'); keepAwake(); pushState(); renderViewers();
+  if (LS.get('rii_live_board') === '1') { $('#chkBoard').checked = true; setBoard(true); }
   openHostPeer();
 }
 function hostEnd() {
   if (!confirmEnd()) return;
   H.ended = true;
+  setBoard(false);
   broadcast({ t: 'end' });
   for (const p of H.pending.values()) { try { p.conn.send({ t: 'end' }); } catch (e) {} }
   setTimeout(() => {
@@ -1286,6 +1293,28 @@ function confirmEnd() {
 const V = { speak: 'idle', mic: null, micCall: null, peer: null, conn: null, call: null, name: '', code: '', ended: false, rt: 0, lastHeart: 0 };
 const VD = { srv: '…', host: '…', ice: '…', vid: '…' };
 function diagLine() { return 'Pelayan: ' + VD.srv + ' · Host: ' + VD.host + ' · Talian video: ' + VD.ice + ' · Video: ' + VD.vid; }
+let vVoice = null;
+function vPickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); if (!vs.length) return null;
+    const sc = v => (/natural|neural|premium|enhanced/i.test(v.name) ? 8 : 0) + (/samantha|daniel|google us|google uk|aria|jenny|guy|karen/i.test(v.name) ? 4 : 0) + (/en-us|en-gb/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0);
+    return vs.sort((a, b) => sc(b) - sc(a))[0];
+  } catch (e) { return null; }
+}
+function vUnlockSpeech() { try { if (!('speechSynthesis' in window)) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+function vSay(text) {
+  if (!text || !('speechSynthesis' in window)) return;
+  if ($('#vMain').muted) return;   // penonton matikan bunyi
+  try {
+    if (!vVoice) vVoice = vPickVoice();
+    const u = new SpeechSynthesisUtterance(String(text).slice(0, 500));
+    if (vVoice) { u.voice = vVoice; u.lang = vVoice.lang; } else u.lang = 'en-US';
+    u.rate = 1; u.pitch = 1.05; u.volume = 1;
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+try { speechSynthesis.onvoiceschanged = () => { vVoice = vPickVoice(); }; } catch (e) {}
 function vSys(t) { addComment($('#vComments'), '', t, 'sys'); }
 function setHandBtn() {
   const b = $('#vHand'); b.classList.remove('asked', 'live');
@@ -1364,6 +1393,7 @@ function onViewData(d) {
     case 'hchat': addComment($('#vComments'), d.name, d.text, 'host'); break;
     case 'sys': addComment($('#vComments'), '', d.text, 'sys'); break;
     case 'heart': floatHeart($('#vHearts')); break;
+    case 'say': addComment($('#vComments'), '📢 Papan', d.text, 'board'); vSay(d.text); break;
     case 'count': $('#vCount').textContent = d.n; break;
     case 'full': stopView('Bilik penuh (10 orang). Cuba masuk semula sebentar lagi.', true); break;
     case 'kick': stopView('Anda telah dikeluarkan oleh host.'); break;
@@ -1425,7 +1455,7 @@ function viewJoin() {
   if (V.code.length !== 6) { $('#vCode').focus(); return; }
   LS.set('rii_live_vname', V.name);
   history.replaceState(null, '', '#' + V.code);
-  show('viewView'); keepAwake();
+  show('viewView'); keepAwake(); vUnlockSpeech();
   connectViewer();
 }
 function viewLeave() {
@@ -1459,6 +1489,45 @@ function setEq(kind, db) {
 }
 $('#eqTreble').oninput = e => setEq('treble', +e.target.value);
 $('#eqBass').oninput = e => setEq('bass', +e.target.value);
+/* ---- Suara papan: baca ayat dari papan (localhost) dan hantar ke penonton ---- */
+H.board = { on: false, seq: -1, busy: false, fail: 0, worker: null };
+function boardStat(t, ok) { const e = $('#boardStat'); e.hidden = !t; e.textContent = t || ''; e.style.color = ok ? '#5be37d' : '#ff8a8a'; }
+function boardPoll() {
+  const b = H.board; if (!b.on || b.busy) return; b.busy = true;
+  const base = ($('#boardUrl').value.trim() || 'http://localhost:8120').replace(/\/+$/, '');
+  fetch(base + '/api/voice/feed?since=' + b.seq, { cache: 'no-store', targetAddressSpace: 'loopback' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => {
+      const first = b.seq < 0;
+      if (!first && d.seq >= b.seq) for (const it of (d.items || [])) {
+        if (it.s <= b.seq) continue;
+        const text = String(it.t || '').slice(0, 500); if (!text) continue;
+        broadcast({ t: 'say', text });
+        addComment($('#hComments'), '📢 Papan', text, 'board');
+      }
+      b.seq = d.seq; b.fail = 0;
+      boardStat('✓ Bersambung ke papan — ayat baru akan disebut di telefon penonton.', true);
+    })
+    .catch(() => {
+      b.fail++;
+      if (b.fail >= 2) boardStat('✗ Tak dapat capai papan di ' + base + '. Pastikan papan sudah dimulakan semula (versi baru) dan tekan "Allow" bila Chrome minta akses peranti / rangkaian tempatan.', false);
+    })
+    .finally(() => { b.busy = false; });
+}
+function setBoard(on) {
+  const b = H.board; b.on = on; b.seq = -1; b.fail = 0;
+  LS.set('rii_live_board', on ? '1' : '0');
+  $('#boardRow').hidden = !on;
+  if (b.worker) { try { b.worker.postMessage(0); b.worker.terminate(); } catch (e) {} b.worker = null; }
+  if (!on) { boardStat(''); return; }
+  boardStat('Menyambung ke papan…', true);
+  const blob = new Blob(['let t;onmessage=e=>{clearInterval(t);if(e.data>0)t=setInterval(()=>postMessage(0),e.data)}'], { type: 'text/javascript' });
+  b.worker = new Worker(URL.createObjectURL(blob)); b.worker.onmessage = boardPoll; b.worker.postMessage(1000);
+  boardPoll();
+}
+$('#boardUrl').value = LS.get('rii_live_boardurl') || 'http://localhost:8120';
+$('#boardUrl').onchange = e => { LS.set('rii_live_boardurl', e.target.value.trim()); H.board.seq = -1; };
+$('#chkBoard').onchange = e => setBoard(e.target.checked);
 function setGame(on) {
   H.game = on; LS.set('rii_live_game', on ? '1' : '0');
   for (const x of H.sources) {
@@ -1515,7 +1584,7 @@ $('#vHeart').onclick = () => {
   if (V.conn && V.conn.open && now - V.lastHeart > 150) { V.lastHeart = now; V.conn.send({ t: 'heart' }); }
 };
 function sndIcon() { const m = $('#vMain'); $('#vSnd').textContent = m.muted ? '🔇' : '🔊'; $('#vUnmute').hidden = !m.muted || !m.srcObject; }
-function unmute() { const m = $('#vMain'); m.muted = false; m.volume = 1; m.play().catch(() => {}); sndIcon(); }
+function unmute() { vUnlockSpeech(); const m = $('#vMain'); m.muted = false; m.volume = 1; m.play().catch(() => {}); sndIcon(); }
 $('#vUnmute').onclick = unmute;
 $('#vSnd').onclick = () => { const m = $('#vMain'); if (m.muted) unmute(); else { m.muted = true; sndIcon(); } };
 $('#vMain').addEventListener('click', () => { if ($('#vMain').muted) unmute(); });
