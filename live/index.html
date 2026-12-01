@@ -1736,7 +1736,23 @@ function setCmMode(btn, stage, key, mode, long) {
   $('#hCmPos').onclick = () => setCmMode($('#hCmPos'), hs, 'rii_live_cmback_h', +hs.dataset.cm + 1, true);
   $('#vCmPos').onclick = () => setCmMode($('#vCmPos'), vs, 'rii_live_cmback_v', +vs.dataset.cm + 1, false);
 }
-;
+$('#vSpeakGo').onclick = startSpeak;
+$('#vHand').onclick = () => {
+  if (!V.conn || !V.conn.open) return;
+  if (V.speak === 'live' || V.speak === 'asked') { const w = V.speak; stopSpeak(true); vSys(w === 'live' ? 'Anda berhenti bercakap.' : 'Permintaan dibatalkan.'); return; }
+  if (V.speak === 'allowed') { startSpeak(); return; }
+  V.speak = 'asked'; setHandBtn();
+  V.conn.send({ t: 'hand' });
+  vSys('✋ Permintaan bercakap dihantar kepada host…');
+};
+$('#vFull').onclick = async () => {
+  const st = document.querySelector('#viewView');
+  try {
+    if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+    if (st.requestFullscreen) { await st.requestFullscreen(); try { await screen.orientation.lock('landscape'); } catch (e) {} }
+    else { const m = $('#vMain'); if (m.webkitEnterFullscreen) m.webkitEnterFullscreen(); }
+  } catch (e) { const m = $('#vMain'); if (m.webkitEnterFullscreen) m.webkitEnterFullscreen(); }
+};
 window.addEventListener('beforeunload', e => {
   if (!$('#hostView').hidden && !H.ended) { e.preventDefault(); e.returnValue = ''; }
 });
