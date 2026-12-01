@@ -31,6 +31,7 @@ input:focus{border-color:#555}
 .stage{background:#000}
 .stage.cmback video.main{background:transparent}
 .stage.cmback .comments{z-index:0}
+.stage.cmhide .comments{display:none}
 .cmbtn{background:#0007;border-radius:999px;padding:5px 10px;font-size:12px;border:0;color:#fff}
 .cm.board{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .camb{position:absolute;top:64px;right:12px;width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#111;z-index:3}
@@ -1623,36 +1624,27 @@ $('#vMain').addEventListener('click', () => { if ($('#vMain').muted) unmute(); }
 $('#vMain').addEventListener('volumechange', sndIcon);
 $('#vMain').addEventListener('playing', sndIcon);
 $('#vLeave').onclick = viewLeave;
-function setCmPos(btn, stage, key, back, long) {
-  stage.classList.toggle('cmback', back);
-  btn.textContent = long ? ('💬 Komen: ' + (back ? 'Belakang' : 'Depan')) : ('💬 ' + (back ? 'Belakang' : 'Depan'));
-  btn.title = back ? 'Komen di belakang video (tidak menutup carta). Tekan untuk bawa ke depan.' : 'Komen di depan video. Tekan untuk hantar ke belakang.';
-  LS.set(key, back ? '1' : '0');
+// mod komen: 0 = Depan (atas video), 1 = Belakang (tidak menutup video), 2 = Sembunyi
+const CM_TXT = ['Depan', 'Belakang', 'Sembunyi'];
+const CM_ICON = ['💬', '💬', '🚫'];
+const CM_TIP = ['Komen di depan video. Tekan untuk hantar ke belakang.', 'Komen di belakang video (tidak menutup carta). Tekan untuk sembunyi.', 'Komen disembunyikan. Tekan untuk tunjuk semula di depan.'];
+function setCmMode(btn, stage, key, mode, long) {
+  mode = ((mode | 0) + 3) % 3;
+  stage.classList.toggle('cmback', mode === 1);
+  stage.classList.toggle('cmhide', mode === 2);
+  stage.dataset.cm = mode;
+  btn.textContent = CM_ICON[mode] + ' ' + (long ? 'Komen: ' : '') + CM_TXT[mode];
+  btn.title = CM_TIP[mode];
+  LS.set(key, String(mode));
 }
 {
   const hs = $('#hStage'), vs = document.querySelector('#viewView .stage');
-  setCmPos($('#hCmPos'), hs, 'rii_live_cmback_h', LS.get('rii_live_cmback_h') === '1', true);
-  setCmPos($('#vCmPos'), vs, 'rii_live_cmback_v', LS.get('rii_live_cmback_v') === '1', false);
-  $('#hCmPos').onclick = () => setCmPos($('#hCmPos'), hs, 'rii_live_cmback_h', !hs.classList.contains('cmback'), true);
-  $('#vCmPos').onclick = () => setCmPos($('#vCmPos'), vs, 'rii_live_cmback_v', !vs.classList.contains('cmback'), false);
+  setCmMode($('#hCmPos'), hs, 'rii_live_cmback_h', +(LS.get('rii_live_cmback_h') || 0), true);
+  setCmMode($('#vCmPos'), vs, 'rii_live_cmback_v', +(LS.get('rii_live_cmback_v') || 0), false);
+  $('#hCmPos').onclick = () => setCmMode($('#hCmPos'), hs, 'rii_live_cmback_h', +hs.dataset.cm + 1, true);
+  $('#vCmPos').onclick = () => setCmMode($('#vCmPos'), vs, 'rii_live_cmback_v', +vs.dataset.cm + 1, false);
 }
-$('#vSpeakGo').onclick = startSpeak;
-$('#vHand').onclick = () => {
-  if (!V.conn || !V.conn.open) return;
-  if (V.speak === 'live' || V.speak === 'asked') { const w = V.speak; stopSpeak(true); vSys(w === 'live' ? 'Anda berhenti bercakap.' : 'Permintaan dibatalkan.'); return; }
-  if (V.speak === 'allowed') { startSpeak(); return; }
-  V.speak = 'asked'; setHandBtn();
-  V.conn.send({ t: 'hand' });
-  vSys('✋ Permintaan bercakap dihantar kepada host…');
-};
-$('#vFull').onclick = async () => {
-  const st = document.querySelector('#viewView');
-  try {
-    if (document.fullscreenElement) { await document.exitFullscreen(); return; }
-    if (st.requestFullscreen) { await st.requestFullscreen(); try { await screen.orientation.lock('landscape'); } catch (e) {} }
-    else { const m = $('#vMain'); if (m.webkitEnterFullscreen) m.webkitEnterFullscreen(); }
-  } catch (e) { const m = $('#vMain'); if (m.webkitEnterFullscreen) m.webkitEnterFullscreen(); }
-};
+;
 window.addEventListener('beforeunload', e => {
   if (!$('#hostView').hidden && !H.ended) { e.preventDefault(); e.returnValue = ''; }
 });
