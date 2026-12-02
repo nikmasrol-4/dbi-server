@@ -360,13 +360,18 @@ function sdpMusic(sdp) {
 const MUSIC_OPTS = { sdpTransform: sdpMusic };
 function tuneCall(call) {
   const pc = call.peerConnection; if (!pc) return;
-  const caps = [H.game ? 2500000 : 1500000, 250000];
+  // carta penuh teks halus perlukan bitrate tinggi supaya tajam
+  const caps = [H.game ? 3000000 : 4000000, 250000];
   videoSenders(pc).forEach((s, i) => {
     try {
       const p = s.getParameters();
       if (!p.encodings || !p.encodings.length) p.encodings = [{}];
       p.encodings[0].maxBitrate = caps[i] || 300000;
-      if (i === 0) p.degradationPreference = H.game ? 'maintain-framerate' : 'maintain-resolution';
+      if (i === 0) {
+        p.encodings[0].scaleResolutionDownBy = 1;   // jangan kecilkan resolusi skrin
+        p.encodings[0].priority = 'high'; p.encodings[0].networkPriority = 'high';
+        p.degradationPreference = H.game ? 'maintain-framerate' : 'maintain-resolution';
+      }
       s.setParameters(p).catch(() => {});
     } catch (e) {}
   });
@@ -1141,7 +1146,10 @@ async function addScreen(slot) {
   let s;
   try {
     s = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: H.game ? { ideal: 30, max: 30 } : { ideal: 15, max: 20 }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      // Mod carta: tangkap sehingga 2560×1440 supaya teks kecil TradingView tidak kabur. Mod Game: 1080p.
+      video: H.game
+        ? { frameRate: { ideal: 30, max: 30 }, width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 } }
+        : { frameRate: { ideal: 15, max: 20 }, width: { ideal: 2560, max: 2560 }, height: { ideal: 1440, max: 1440 } },
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000, suppressLocalAudioPlayback: false }, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include'
     });
   } catch (e) { return; }
@@ -1151,6 +1159,10 @@ async function addScreen(slot) {
   // bunyi game / muzik: matikan pemprosesan 'panggilan telefon' (punca bunyi robot / dalam air)
   if (at) { try { at.contentHint = 'music'; } catch (e) {} at.applyConstraints({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }).catch(() => {}); }
   const surface = (vt.getSettings && vt.getSettings().displaySurface) || 'monitor';
+  try {
+    const st = vt.getSettings();
+    if (st.width && st.height && st.width / st.height > 2) alertLine('⚠ Skrin ini sangat lebar (' + st.width + '×' + st.height + ') — teks carta jadi kecil untuk penonton. Lebih jelas jika kongsi tetingkap / tab TradingView sahaja.');
+  } catch (e) {}
   const id = ++srcSeq;
   const src = { id, kind: 'screen', surface, stream: s, track: vt, label: (KIND_TXT[surface] || 'Skrin') + ' ' + id,
     audioNode: at ? H.actx.createMediaStreamSource(new MediaStream([at])) : null, el: previewEl(new MediaStream([vt])) };
