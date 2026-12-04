@@ -1494,11 +1494,19 @@ function stopView(t, retry) {
     b.onclick = () => location.reload(); $('#vStatus').appendChild(b);
   }
 }
+function setVWait() {   // skrin bilik menunggu penonton
+  const e = $('#vStatus'); e.hidden = false;
+  e.innerHTML = '<div style="font-size:34px;line-height:1;margin-bottom:10px">⏳</div>'
+    + '<div style="font-size:18px;font-weight:700;margin-bottom:6px">Anda berada di bilik menunggu</div>'
+    + '<div style="font-size:14px;line-height:1.5">Sila tunggu sebentar — <b>admin akan memberi kebenaran</b> untuk anda masuk ke siaran live.</div>'
+    + '<div style="font-size:13px;color:#bbb;margin-top:8px">Jangan tutup atau refresh halaman ini.</div>'
+    + '<div class="vdiag" style="font-size:11px;color:#888;margin-top:10px">' + esc(diagLine()) + '</div>';
+}
 function setVStatus(t) {
   const e = $('#vStatus'); e.hidden = !t;
   e.innerHTML = t ? esc(t) + '<div style="font-size:11px;color:#888;margin-top:8px">' + esc(diagLine()) + '</div>' : '';
 }
-function setDiag(k, v) { VD[k] = v; const e = $('#vStatus'); if (!e.hidden) { const d = e.querySelector('div'); if (d) d.textContent = diagLine(); } }
+function setDiag(k, v) { VD[k] = v; const e = $('#vStatus'); if (!e.hidden) { const d = e.querySelector('.vdiag') || e.querySelector('div'); if (d) d.textContent = diagLine(); } }
 function scheduleRetry(ms) {
   if (V.ended) return;
   clearTimeout(V.rt);
@@ -1537,7 +1545,7 @@ function onViewData(d) {
       if (d.on) { V.speak = 'allowed'; $('#vSpeakGo').hidden = false; setHandBtn(); }
       else { const was = V.speak; stopSpeak(false); if (was === 'live' || was === 'allowed') vSys('Mik anda telah ditutup oleh host.'); else if (d.ignored) vSys('Host belum membenarkan anda bercakap.'); }
       break;
-    case 'wait': setDiag('host', 'menunggu'); setVStatus('Menunggu host menerima anda…'); break;
+    case 'wait': setDiag('host', 'menunggu'); setVWait(); break;
     case 'badpin': stopView('PIN salah. Minta PIN daripada host.', true); break;
     case 'blocked': stopView('Peranti ini telah disekat oleh host. Hubungi host jika ini satu kesilapan.'); break;
     case 'reject': stopView('Host tidak menerima permintaan anda buat masa ini. Cuba lagi nanti.', true); break;
