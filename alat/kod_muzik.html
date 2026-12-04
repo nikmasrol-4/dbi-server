@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBI · Buat kod akses muzik baru</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000d14;color:#e8fbff;font:15px/1.45 system-ui,Segoe UI,sans-serif;padding:20px}
+.box{width:100%;max-width:440px;background:#001a26;border:1px solid #4fc3ff55;border-radius:18px;padding:24px;box-shadow:0 0 40px #4fc3ff22}
+h1{font-size:20px;margin:0 0 4px}p{color:#9cc7d8;margin:0 0 18px;font-size:13.5px}
+label{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7fd3ff;margin:14px 0 6px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #4fc3ff88;background:#000d14;color:#e8fbff;font-size:16px;outline:none}
+input[type=password]{letter-spacing:.12em;text-transform:uppercase}
+button{margin-top:18px;width:100%;min-height:48px;border:0;border-radius:12px;background:#4fc3ff;color:#001018;font-weight:800;letter-spacing:.06em;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+#msg{min-height:22px;margin-top:12px;font-size:13.5px}
+.ok{color:#7dffa0}.bad{color:#ffb4a8}
+small{color:#6f98a8}
+</style>
+</head>
+<body>
+<div class="box">
+ <h1>Buat kod akses muzik baru</h1>
+ <p>Pilih fail muzik latar, taip kod baru dua kali, kemudian tekan Buat. Fail <b>music.enc</b> akan dimuat turun. Kod tidak disimpan di mana-mana. Tulis kod itu di tempat selamat.</p>
+ <label for="f">Fail muzik (.m4a disyorkan, .mp3 pun boleh)</label>
+ <input type="file" id="f" accept="audio/*">
+ <label for="c1">Kod baru</label>
+ <input type="password" id="c1" autocomplete="new-password" placeholder="cth. DBI-XXXX-XXXX">
+ <label for="c2">Taip semula kod</label>
+ <input type="password" id="c2" autocomplete="new-password">
+ <small>Huruf besar atau kecil sama sahaja, dan jarak diabaikan, sama seperti dalam app.</small>
+ <button id="go" type="button">Buat music.enc</button>
+ <div id="msg" aria-live="polite"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const norm = s => s.trim().toUpperCase().replace(/\s+/g, '');
+$('go').onclick = async () => {
+  const m = $('msg'), f = $('f').files[0], a = norm($('c1').value), b = norm($('c2').value);
+  m.className = 'bad';
+  if (!f) { m.textContent = 'Sila pilih fail muzik.'; return; }
+  if (a.length < 8) { m.textContent = 'Kod mesti sekurang-kurangnya 8 aksara.'; return; }
+  if (a !== b) { m.textContent = 'Dua kod tidak sama. Cuba lagi.'; return; }
+  $('go').disabled = true; m.className = ''; m.textContent = 'Sedang mengunci muzik… (beberapa saat)';
+  try {
+    const pt = await f.arrayBuffer();
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(a), 'PBKDF2', false, ['deriveBits']);
+    const raw = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:200000}, base, 256);
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, pt));
+    const out = new Uint8Array(28 + ct.length); out.set(salt, 0); out.set(iv, 16); out.set(ct, 28);
+    // semak semula: buka kembali dengan kod yang sama
+    const back = await crypto.subtle.decrypt({name:'AES-GCM', iv: out.slice(16, 28)}, key, out.slice(28));
+    if (back.byteLength !== pt.byteLength) throw new Error('semak');
+    const url = URL.createObjectURL(new Blob([out], {type:'application/octet-stream'}));
+    const link = document.createElement('a'); link.href = url; link.download = 'music.enc'; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    $('c1').value = $('c2').value = '';
+    m.className = 'ok'; m.textContent = 'Siap. music.enc dah dimuat turun (' + (out.length / 1048576).toFixed(1) + ' MB). Letakkan dalam folder DBI_media\\upload_model.';
+  } catch (e) { m.className = 'bad'; m.textContent = 'Gagal: ' + e.message; }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
