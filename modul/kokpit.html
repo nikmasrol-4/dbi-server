@@ -98,6 +98,28 @@ body.off .tg.on{box-shadow:0 0 0 3px #0e0f10,0 0 0 5px #1f3326,0 3px 6px 5px rgb
   </div>
  </section></div>
 
+
+ <!-- ===== 3 permintaan ===== -->
+ <style>
+ .rq{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
+ .rq .lcd{padding:0}
+ .rq input{width:100%;height:36px;padding:0 10px;border:0;background:transparent;color:inherit;font:15px 'B612 Mono',monospace;text-shadow:inherit;outline:none;caret-color:#7dffa0}
+ .rq input::placeholder{color:rgba(125,255,160,.35);text-shadow:none}
+ body.off .rq input::placeholder{color:transparent}
+ .rqbar{grid-column:1/-1;display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;margin-top:4px}
+ .rqst{padding:8px 10px;font-size:12px;min-height:34px;display:flex;align-items:center}
+ .rqbar .kc{min-height:44px}
+ </style>
+ <div class="pw"><section class="pnl" aria-label="Tiga permintaan">
+  <i class="dz d1"></i><i class="dz d2"></i><i class="dz d3"></i><i class="dz d4"></i><span class="ttl">REQ · 3 PERMINTAAN</span>
+  <div class="rq">
+   <span class="leg">REQ 1</span><div class="lcd"><input id="rq0" maxlength="80" placeholder="Tulis permintaan pertama…" aria-label="Permintaan 1" autocomplete="off"></div>
+   <span class="leg">REQ 2</span><div class="lcd"><input id="rq1" maxlength="80" placeholder="Tulis permintaan kedua…" aria-label="Permintaan 2" autocomplete="off"></div>
+   <span class="leg">REQ 3</span><div class="lcd"><input id="rq2" maxlength="80" placeholder="Tulis permintaan ketiga…" aria-label="Permintaan 3" autocomplete="off"></div>
+   <div class="rqbar"><div class="lcd rqst" id="rqSt" aria-live="polite">TULIS 3 PERMINTAAN, TEKAN ENT</div><button class="kc" type="button" id="rqGo"><span class="leg" style="font-size:14px">ENT ▶</span></button></div>
+  </div>
+ </section></div>
+
  <!-- ===== Panel suis & tombol ===== -->
  <style>
  .sw5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
@@ -298,7 +320,7 @@ let errT=null; function flashErr(){ S.err=true; paint(); clearTimeout(errT); err
 function key(k){
  if(/^\d$/.test(k)){ const max=S.smode==='TRK'?2:3; if(S.scratch.length<max) S.scratch+=k; return paint(); }
  if(k==='CLR'){ S.scratch=''; S.smode='TRK'; return paint(); }
- if(k==='ENT') return enter();
+ if(k==='ENT'){ if(!S.scratch&&S.smode==='TRK'&&rqIn.some(el=>el.value.trim())) return sendReq(); return enter(); }
  if(k==='PLAY') return playPause(); if(k==='STOP') return stopTrack(); if(k==='PREV') return back(); if(k==='NEXT') return advance(false);
  if(k==='SHUF'){ S.shuffle=!S.shuffle; history=[]; paint(); return speak(S.shuffle?'Shuffle on.':'Shuffle off.'); }
  if(k==='RPT'){ S.repeat={off:'all',all:'one',one:'off'}[S.repeat]; paint(); return speak({all:'Repeat all.',one:'Repeat one.',off:'Repeat off.'}[S.repeat]); }
@@ -318,6 +340,26 @@ sw('tS1',toggleS1); sw('tS2',toggleS2);
 sw('tWv',()=>{ S.waveOn=!S.waveOn; setWaveGain(); paint(); speak(S.waveOn?'Wave on.':'Wave off.'); });
 sw('tBp',()=>{ S.beepOn=!S.beepOn; paint(); speak(S.beepOn?'Beep on.':'Beep off.'); });
 
+
+/* ---------- 3 permintaan ---------- */
+const RQK='rii_kokpit_req'; let REQ={list:[],at:null}; try{ REQ=JSON.parse(localStorage.getItem(RQK))||REQ; }catch(e){}
+const rqIn=[0,1,2].map(i=>$('rq'+i)); rqIn.forEach((el,i)=>{ el.value=REQ.list[i]||''; el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); if(i<2&&!rqIn[i+1].value.trim()) rqIn[i+1].focus(); else sendReq(); } }); });
+function sayMs(t){ return new Promise(res=>{ if(!S.s1) return res(); let done=false; const fin=()=>{ if(!done){done=true;res();} };
+ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); const vs=speechSynthesis.getVoices(); const v=vs.find(v=>/^ms/i.test(v.lang))||vs.find(v=>/^id/i.test(v.lang));
+  if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY'; u.rate=.95; u.onend=u.onerror=fin; speechSynthesis.speak(u); }catch(e){ fin(); }
+ setTimeout(fin,2500+t.length*90); }); }
+let rqBusy=false;
+async function sendReq(){
+ if(S.off||rqBusy) return; const list=rqIn.map(el=>el.value.trim()); const n=list.filter(Boolean).length;
+ if(!n){ $('rqSt').textContent='TIADA PERMINTAAN · TULIS DULU'; flashErr(); rqIn[0].focus(); return; }
+ rqBusy=true; rqIn.forEach(el=>el.blur()); click(true); S.page='REQ'; S.reqSend=0; paint();
+ speak(n===3?'Transmitting three requests.':'Transmitting '+n+' request'+(n>1?'s':'')+'.');
+ await new Promise(done=>{ const t0=Date.now(); const iv=setInterval(()=>{ S.reqSend=Math.min(1,(Date.now()-t0)/3000); $('rqSt').textContent='MENGHANTAR '+Math.round(S.reqSend*100)+'% '+bar(S.reqSend,10); S.loading='req'; S.loadPct=S.reqSend; paint(); if(S.reqSend>=1){ clearInterval(iv); done(); } },80); });
+ S.loading=null; S.loadPct=0; S.reqSend=null; REQ={list,at:new Date().toLocaleString('ms-MY')}; try{ localStorage.setItem(RQK,JSON.stringify(REQ)); }catch(e){}
+ $('rqSt').textContent='✓ DITERIMA · '+new Date().toTimeString().slice(0,5); paint(); tick();
+ await say('Requests received.'); for(let i=0;i<3;i++){ if(list[i]){ S.reqRead=i; paint(); await sayMs('Permintaan '+(i+1)+'. '+list[i]); } }
+ S.reqRead=null; paint(); rqBusy=false; }
+$('rqGo').addEventListener('click',()=>{ if(!S.off) sendReq(); });
 /* ---------- MFD ---------- */
 const PAGES={
  TRK:{L:['PREV','NEXT','SHUF','STOP'],R:['UP','DOWN','PLAY','RPT'],
@@ -326,9 +368,11 @@ const PAGES={
  MOD:{L:['VOX','PLS','WAVE','BEEP'],R:['UP','DOWN','SEL','OFF'],
   act:{L0:()=>$('tS1').click(),L1:()=>$('tS2').click(),L2:()=>$('tWv').click(),L3:()=>$('tBp').click(),R0:()=>mv('cMod',-1,MODS.length),R1:()=>mv('cMod',1,MODS.length),
    R2:()=>pick(S.cMod),R3:()=>{ const i=MODS.findIndex(m=>m.id===S.active); if(i>=0) pick(i); }}},
+ REQ:{L:['REQ 1','REQ 2','REQ 3','CLR'],R:['','','','ENT'],
+  act:{L0:()=>rqIn[0].focus(),L1:()=>rqIn[1].focus(),L2:()=>rqIn[2].focus(),L3:()=>{ rqIn.forEach(el=>el.value=''); $('rqSt').textContent='TULIS 3 PERMINTAAN, TEKAN ENT'; paint(); },R3:()=>sendReq()}},
  SYS:{L:['VOL−','VOL+','BPM−','BPM+'],R:['WV−','WV+','BP−','BP+'],
   act:{L0:()=>setLevel(S.level-5),L1:()=>setLevel(S.level+5),L2:()=>setBpm(S.bpm-2),L3:()=>setBpm(S.bpm+2),R0:()=>setWave(S.waveVol-5),R1:()=>setWave(S.waveVol+5),R2:()=>setBeep(S.beepVol-5),R3:()=>{ setBeep(S.beepVol+5); tick(); }}}};
-const TOP=['TRK','MOD','SYS','HOME'];
+const TOP=['TRK','MOD','REQ','SYS','HOME'];
 function mv(k,d,n){ S[k]=(S[k]+d+n)%n; paint(); }
 $('bT').innerHTML=TOP.map((t,i)=>'<button class="bb" type="button" data-b="T'+i+'" aria-label="'+t+'"></button>').join('');
 $('bL').innerHTML=[0,1,2,3].map(i=>'<button class="bb" type="button" data-b="L'+i+'"></button>').join('');
@@ -350,6 +394,9 @@ function mfdBody(){
  if(S.page==='MOD'){ let h='<div class="ln">TONE MODULE'+(S.loading&&S.loading.length>2?'  LOAD '+Math.round(S.loadPct*100)+'%':'')+'</div>';
   MODS.forEach((m,i)=>{ h+='<div class="ln'+(i===S.cMod?' cur':'')+'">'+(S.active===m.id?'◆':' ')+' '+pad(m.short,8)+String(m.f).padStart(4)+'HZ'+(m.lfo?' 6/M':'')+'</div>'; });
   h+='<div class="ln">VOX '+(S.s1?'ON ':'OFF')+' PLS '+(S.s2?'ON ':'OFF')+' WV '+(S.waveOn?'ON':'--')+'</div>'; return h; }
+ if(S.page==='REQ'){ let h='<div class="ln">REQUEST · '+(S.reqSend!=null?'TX '+Math.round(S.reqSend*100)+'%':REQ.at?'DITERIMA':'SEDIA')+'</div>';
+  for(let i=0;i<3;i++){ const t=(S.reqSend!=null||!REQ.at)?(rqIn[i].value.trim()):(REQ.list[i]||''); h+='<div class="ln'+(S.reqRead===i?' cur':'')+'" style="white-space:normal;max-height:4.4em">'+(i+1)+'. '+(t?esc(t):'—')+'</div>'; }
+  if(S.reqSend!=null) h+='<div class="ln">'+bar(S.reqSend,18)+'</div>'; else if(REQ.at) h+='<div class="ln">✓ '+esc(REQ.at)+'</div>'; return h; }
  const act=MODS.find(m=>m.id===S.active);
  return ['<div class="ln">SYSTEM STATUS</div>','<div class="ln">VOL  '+bar(S.level/100,10)+' '+S.level+'</div>','<div class="ln">WAVE '+bar(S.waveVol/100,10)+' '+S.waveVol+'</div>',
   '<div class="ln">BEEP '+bar(S.beepVol/100,10)+' '+S.beepVol+'</div>','<div class="ln">BPM  '+S.bpm+'  PULSE '+(S.s2?'ON':'OFF')+'</div>','<div class="ln">TONE '+(act?act.short+' '+act.f+'HZ':'NONE')+'</div>',
@@ -363,14 +410,14 @@ function labels(){ if(S.off){ $('lT').innerHTML=$('lL').innerHTML=$('lR').innerH
 /* ---------- lukis ---------- */
 function paintLive(){ const el=$('prog'); if(el&&S.page==='TRK'&&!S.off){ const dur=S.dur||(S.cur!==null?TRACKS[S.cur].len:0); el.textContent=fmt(S.pos)+' '+bar(dur?S.pos/dur:0,12)+' '+fmt(dur); } }
 function paint(){
- document.body.classList.toggle('off',S.off);
+ document.body.classList.toggle('off',S.off); try{ rqIn.forEach(el=>el.disabled=S.off); }catch(e){} 
  const act=MODS.find(m=>m.id===S.active), lp=Math.round(S.loadPct*100);
  // skrin UFC
  let L,R='';
  if(S.err){ L='ERROR'; }
  else if(S.smode!=='TRK'){ L=S.smode+' '+(S.scratch||'_'); R=S.smode==='BPM'?'40-180':'0-100'; }
  else if(S.scratch){ L='TRK '+S.scratch+'_'; R='ENT = MAIN'; }
- else if(S.loading){ L='LOAD '+lp+'%'; R=(S.loading==='s1'?'VOICE':S.loading==='s2'?'PULSE':MODS.find(m=>m.id===S.loading).short); }
+ else if(S.loading){ L=(S.loading==='req'?'TX ':'LOAD ')+lp+'%'; R=(S.loading==='req'?'3 REQ':S.loading==='s1'?'VOICE':S.loading==='s2'?'PULSE':MODS.find(m=>m.id===S.loading).short); }
  else if(S.cur!==null){ L=(S.playing?'▶ ':'❚❚ ')+String(S.cur+1).padStart(2,'0')+' '+TRACKS[S.cur].title.toUpperCase(); R=act?act.short:''; }
  else { L='RDY'; R=act?act.short:'TRK 1-13'; }
  $('scr').textContent=L; $('scrR').textContent=R;
