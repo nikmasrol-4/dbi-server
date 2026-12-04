@@ -3,459 +3,530 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RII BioControl Device Portrait</title>
+<title>RII BioControl · Model 2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#03070d}
-a{color:#7fe3f5}a:hover{color:#bff3fb}
-@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
-@keyframes glow{0%,100%{box-shadow:0 0 14px rgba(34,211,238,.35)}50%{box-shadow:0 0 30px rgba(34,211,238,.8)}}
-.bc-eq{transform-origin:50% 100%;animation:eq 1s ease-in-out infinite}
-.bc-eq-off{transform-origin:50% 100%;transform:scaleY(.18)}
-.bc-live{animation:glow 1.6s ease-in-out infinite}
-.bc-btn{-webkit-user-select:none;user-select:none;cursor:pointer}
-.bc-btn:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
-input[type=range].bc-range{width:100%;margin:0;accent-color:#22d3ee}
-.bc-list{scrollbar-width:thin;scrollbar-color:#22d3ee33 transparent}
-.dv-stage{perspective:1500px}
-@keyframes dvFloat{0%,100%{transform:rotateX(3deg) rotateY(-4deg) translateY(0)}50%{transform:rotateX(1deg) rotateY(4deg) translateY(-3px)}}
-.dv{transform-style:preserve-3d;animation:dvFloat 7s ease-in-out infinite}
-.dv-key{transition:transform .08s,box-shadow .08s}
-.dv-key:active{filter:brightness(.75);box-shadow:0 1px 0 #000,0 2px 6px rgba(0,0,0,.8),0 1px 1px rgba(255,255,255,.12) inset!important}
-@keyframes vkRing{to{transform:rotate(360deg)}}
-.vk-ring{animation:vkRing 16s linear infinite;transform-origin:50% 50%}
-.vk{touch-action:none;cursor:grab}.vk:active{cursor:grabbing}
-.vk:focus-visible{outline:2px solid #22d3ee;outline-offset:6px;border-radius:50%}
-@keyframes scrGlow{0%,100%{box-shadow:0 0 0 1px rgba(79,195,255,.35),0 0 18px rgba(79,195,255,.18) inset}50%{box-shadow:0 0 0 1px rgba(79,195,255,.6),0 0 30px rgba(79,195,255,.32) inset}}
-.scr{animation:scrGlow 4s ease-in-out infinite}
-@keyframes ledBlink{0%,100%{opacity:.35}50%{opacity:1}}
-.led{animation:ledBlink 1.4s ease-in-out infinite}
-@media (prefers-reduced-motion: reduce){.dv,.vk-ring,.scr,.led{animation:none}}
+/* RII BioControl Model 2 — konsol rak logam 3D, 5 lapisan + panel kawalan bawah */
+:root{--cy:#22d3ee;--cy2:#67e8f9;--gold:#f6d68c;--amb:#f0b35a;--ink:#e6f6ff;--mut:#9fb3bf;--red:#ff4d4d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#03070d;color:var(--ink);font:14px/1.35 Inter,system-ui,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible,.knob:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+.mono{font-family:'JetBrains Mono',monospace}
+.stage{perspective:1600px;padding:14px 8px 30px;display:flex;justify-content:center}
+.dev{width:min(100%,460px);transform-style:preserve-3d;transition:transform .25s ease-out;border-radius:34px;padding:12px 10px 22px;position:relative;
+ background:linear-gradient(180deg,#2c2f35 0%,#16181c 6%,#0e1013 100%);
+ box-shadow:0 40px 60px rgba(0,0,0,.8),0 2px 0 rgba(255,255,255,.09) inset,0 -4px 0 rgba(0,0,0,.9) inset,0 0 0 1px #000,0 0 60px rgba(34,211,238,.06)}
+.vent{height:14px;margin:0 70px 10px;border-radius:3px;background:repeating-linear-gradient(90deg,#050506 0 6px,#2a2d32 6px 9px);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.foot{position:absolute;bottom:-12px;width:66px;height:14px;border-radius:0 0 10px 10px;background:linear-gradient(#17181b,#050506)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<style>html,body{margin:0;background:#03070d;overflow-x:hidden}#wrap{margin:0 auto;overflow:hidden}</style>
 </head>
 <body>
-<div id="wrap"><div id="app"></div></div>
-<template id="tpl" data-props='{"accent":{"editor":"color","default":"#22d3ee","options":["#22d3ee","#34d399","#a78bfa","#f6d68c"]},"syncSeconds":{"editor":"range","default":8,"min":2,"max":60,"step":1,"unit":"s"},"pulseBpm":{"editor":"range","default":60,"min":40,"max":100,"step":2,"unit":"bpm"},"loadSeconds":{"editor":"range","default":3,"min":1,"max":10,"step":1,"unit":"s"},"$preview":{"width":390,"height":960}}'>
-<div onPointerDownCapture="{{ firstTouch }}" style="width: 390px; height: 960px; box-sizing: border-box; padding: 14px 16px 22px; font-family: Inter, system-ui, sans-serif; color: #e6f6ff; background: radial-gradient(500px 700px at 50% 40%, #1a1d22 0%, #0b0c0f 60%, #050507 100%)">
- <div class="dv-stage" style="width: 100%; height: 100%">
-  <div class="dv" style="position: relative; width: 100%; height: 100%; border-radius: 28px; background: linear-gradient(180deg, #2b2e33 0%, #15171a 10%, #0d0e10 100%); box-shadow: 0 26px 36px rgba(0,0,0,0.75), 0 2px 0 rgba(255,255,255,0.08) inset, 0 -3px 0 rgba(0,0,0,0.8) inset, 0 0 0 1px #000">
-   <div aria-hidden="true" style="position: absolute; left: 60px; right: 60px; top: 8px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(90deg, #050506 0 6px, #26292d 6px 9px)"></div>
-   <div aria-hidden="true" style="position: absolute; left: 34px; bottom: -12px; width: 60px; height: 14px; border-radius: 0 0 9px 9px; background: linear-gradient(#141518,#050506)"></div>
-   <div aria-hidden="true" style="position: absolute; right: 34px; bottom: -12px; width: 60px; height: 14px; border-radius: 0 0 9px 9px; background: linear-gradient(#141518,#050506)"></div>
+<style>
+/* panel rak */
+.rack{position:relative;margin:8px 0;border-radius:18px;padding:16px 16px 14px;
+ background:linear-gradient(180deg,#24272c 0%,#16181b 40%,#0f1113 100%);
+ box-shadow:0 10px 18px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.12) inset,0 -2px 0 rgba(0,0,0,.8) inset,0 0 0 1px #050506;transform:translateZ(5px)}
+.rack::after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.05),transparent 35%,transparent 70%,rgba(255,255,255,.03))}
+.scr{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6c7178,#25282c 60%,#0a0b0c);box-shadow:0 1px 1px rgba(0,0,0,.9)}
+.scr::before{content:"";position:absolute;left:2px;right:2px;top:5px;height:1px;background:#0a0b0c;transform:rotate(35deg)}
+.s1{left:7px;top:7px}.s2{right:7px;top:7px}.s3{left:7px;bottom:7px}.s4{right:7px;bottom:7px}
+.lh{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.ltag{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;border:1.5px solid var(--cy);color:var(--cy);background:rgba(34,211,238,.06);
+ font:700 13px 'Space Grotesk',sans-serif;letter-spacing:.04em;box-shadow:0 0 12px rgba(34,211,238,.25)}
+.ltag.gold{border-color:var(--gold);color:var(--gold);background:rgba(246,214,140,.06);box-shadow:0 0 12px rgba(246,214,140,.2)}
+.ltag .car{transition:transform .2s;font-size:10px}.rack.min .ltag .car{transform:rotate(-90deg)}
+.rack.min .lb{display:none}.rack.min .lh{margin:0}
+.lbl{font:600 10.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#cfd6dc}
+/* skrin LCD */
+.lcd{border-radius:10px;background:radial-gradient(260px 140px at 50% 0%,#0b2a36,#04121a 70%);border:1px solid #000;
+ box-shadow:0 0 0 1px rgba(79,195,255,.25),0 3px 10px rgba(0,0,0,.9) inset,0 0 18px rgba(34,211,238,.12) inset;color:var(--cy2)}
+/* butang timbul */
+.key{border:1px solid #000;border-radius:7px;background:linear-gradient(180deg,#3a3e44,#1a1c1f 55%,#111214);color:#e6e9ec;
+ box-shadow:0 3px 0 #000,0 5px 8px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.18) inset;transition:transform .07s,box-shadow .07s,filter .07s}
+.key:active,.key.dn{transform:translateY(2px);box-shadow:0 1px 0 #000,0 2px 4px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.1) inset;filter:brightness(.85)}
+.key.on{color:var(--cy);box-shadow:0 3px 0 #000,0 0 14px rgba(34,211,238,.45),0 1px 0 rgba(255,255,255,.18) inset}
+.key.amb{background:linear-gradient(180deg,#f7dcb0,#d9a96a 60%,#b98544);color:#2a1a08;box-shadow:0 3px 0 #5a3a14,0 0 18px rgba(240,179,90,.55),0 1px 0 rgba(255,255,255,.6) inset}
+.bar{height:10px;border-radius:3px;padding:0;width:100%}
+.rnd{border-radius:50%}
+.led{width:10px;height:10px;border-radius:50%;background:#3a1212;box-shadow:0 0 0 2px #0b0c0e,0 1px 1px rgba(255,255,255,.1)}
+.led.lit{background:var(--red);box-shadow:0 0 0 2px #0b0c0e,0 0 10px var(--red)}
+.led.g.lit{background:#34d399;box-shadow:0 0 0 2px #0b0c0e,0 0 10px #34d399}
+/* tombol pusing */
+.knob{position:relative;touch-action:none;cursor:grab;border-radius:50%}
+.knob svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.kcap{position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#575c63 0%,#25282c 32%,#0c0d0f 66%,#000 100%);
+ box-shadow:0 10px 16px rgba(0,0,0,.9),0 -2px 3px rgba(255,255,255,.14) inset,0 4px 8px rgba(0,0,0,.9) inset}
+.kcap::before{content:"";position:absolute;inset:8%;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.06) 0 3deg,transparent 3deg 6deg)}
+.kcap i{position:absolute;left:calc(50% - 2px);top:7%;width:4px;height:30%;border-radius:2px;background:#f3f5f7;box-shadow:0 0 6px rgba(255,255,255,.7)}
+.knum{position:absolute;font:600 10px 'JetBrains Mono',monospace;color:#cfd6dc}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.eqb{transform-origin:50% 100%;animation:eq 1s ease-in-out infinite}
+.eqoff .eqb{animation:none;transform:scaleY(.18)}
+@keyframes glow{0%,100%{box-shadow:0 0 10px rgba(34,211,238,.35),0 0 0 1.5px var(--cy) inset}50%{box-shadow:0 0 24px rgba(34,211,238,.8),0 0 0 1.5px var(--cy) inset}}
+</style>
 
-   <div style="position: absolute; left: 14px; right: 14px; top: 28px; height: 668px; border-radius: 24px; background: #000; padding: 7px; box-sizing: border-box; box-shadow: 0 0 0 2px #1b1d20, 0 2px 0 rgba(255,255,255,0.08)">
-    <div class="scr" style="position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: radial-gradient(360px 300px at 50% 12%, #0d2636 0%, #071320 60%, #03070d 100%); display: flex; flex-direction: column; gap: 7px; padding: 8px 12px 10px; box-sizing: border-box">
-     
-     <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700"><span>{{clock}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: #7fd4ff">RII · MODEL 2</span></div>
-     <div style="display: flex; align-items: center; gap: 9px">
-      <div style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #021018; background: {{accent}}">R</div>
-      <div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">RII BioControl</span><span style="font-size: 10px; color: #9fc3d1">Model 2 · Konsol bunyi</span></div>
-      <div style="padding: 4px 8px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; border: 1px solid {{pillColor}}; color: {{pillColor}}; white-space: nowrap">{{pillText}}</div>
-     </div>
-     <div style="display: flex; flex-direction: column; gap: 3px">
-      <div style="display: flex; justify-content: space-between; font-size: 10px; color: {{syncColor}}"><span>{{syncText}}</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700">{{syncPct}}</span></div>
-      <div style="height: 4px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden"><div style="height: 100%; width: {{syncPct}}; background: {{syncBar}}"></div></div>
-     </div>
-     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px">
-      <button class="bc-btn {{s1Class}}" type="button" aria-pressed="{{s1Pressed}}" onClick="{{ toggleS1 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; border-radius: 10px; border: 1px solid {{s1Border}}; background: {{s1Bg}}; color: #e6f6ff; text-align: left"><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #67e8f9">SERVER 1 · Suara</span><span style="font-size: 10px; color: {{s1Color}}">{{s1State}}</span></button>
-      <button class="bc-btn {{s2Class}}" type="button" aria-pressed="{{s2Pressed}}" onClick="{{ toggleS2 }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; border-radius: 10px; border: 1px solid {{s2Border}}; background: {{s2Bg}}; color: #e6f6ff; text-align: left"><span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #f6d68c">SERVER 2 · Nadi</span><span style="font-size: 10px; color: {{s2Color}}">{{s2State}}</span></button>
-     </div>
-     <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #9fc3d1; letter-spacing: 0.06em; text-transform: uppercase"><span>Modul nada</span><span style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{activeLabel}}</span></div>
-     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
-      <sc-for list="{{ modules }}" as="m" hint-placeholder-count="6">
-       <button class="bc-btn" type="button" aria-pressed="{{m.pressed}}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 42px; padding: 5px 7px; border-radius: 9px; border: 1px solid {{m.border}}; background: {{m.bg}}; color: {{m.fg}}; text-align: left; box-shadow: {{m.shadow}}">
-        <span style="font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.12">{{m.label}}</span>
-        <span style="font-size: 9px; opacity: 0.8">{{m.sub}}</span>
-       </button>
-      </sc-for>
-     </div>
-     <div style="display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)">
-      <div style="display: flex; align-items: center; gap: 8px">
-       <div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span style="font-size: 9px; color: #9fc3d1; letter-spacing: 0.08em; text-transform: uppercase">{{nowLabel}}</span><span style="font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{nowTitle}}</span></div>
-       <div style="display: flex; align-items: flex-end; gap: 2px; height: 20px; width: 52px" aria-hidden="true"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="12"><div class="{{b.cls}}" style="flex-grow: 1; height: 20px; border-radius: 1px; background: {{accent}}; opacity: 0.85; animation-delay: {{b.delay}}"></div></sc-for></div>
-      </div>
-      <input class="bc-range" type="range" min="0" max="{{durMax}}" step="0.1" value="{{pos}}" onInput="{{ seek }}" onPointerUp="{{ saySeek }}" disabled="{{noTrack}}" aria-label="Kedudukan lagu">
-      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #9fc3d1; margin-top: -3px"><span>{{posText}}</span><span>{{durText}}</span></div>
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
-       <button class="bc-btn" type="button" aria-pressed="{{shuffleStr}}" aria-label="Selang-seli" onClick="{{ toggleShuffle }}" style="width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid {{shuffleBorder}}; background: {{shuffleBg}}; color: {{shuffleFg}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="m15 15 6 6"></path><path d="M4 4l5 5"></path></svg></button>
-       <button class="bc-btn" type="button" aria-label="Lagu sebelum" onClick="{{ prev }}" style="width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8v16z"></path><path d="M5 19V5"></path></svg></button>
-       <button class="bc-btn" type="button" aria-label="{{playLabel}}" onClick="{{ playPause }}" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: {{accent}}; color: #021018; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 16px rgba(34,211,238,0.5)">
-        <sc-if value="{{ playing }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg></sc-if>
-        <sc-if value="{{ paused }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg></sc-if>
-       </button>
-       <button class="bc-btn" type="button" aria-label="Lagu seterusnya" onClick="{{ next }}" style="width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e6f6ff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"></path><path d="M19 5v14"></path></svg></button>
-       <button class="bc-btn" type="button" aria-label="{{repeatAria}}" onClick="{{ cycleRepeat }}" style="position: relative; width: 36px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid {{repeatBorder}}; background: {{repeatBg}}; color: {{repeatFg}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg><span style="position: absolute; right: 3px; bottom: 0; font-size: 8px; font-weight: 700">{{repeatBadge}}</span></button>
-      </div>
-      <div style="font-size: 9px; color: #9fc3d1">{{modeText}}</div>
-      <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700"><span>Lagu (zikir) · tombol bawah</span><span style="font-family: 'JetBrains Mono', monospace">{{levelText}}</span></div>
-      <div style="height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden"><div style="height: 100%; width: {{levelText}}; background: {{accent}}"></div></div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px">
-       <label style="display: flex; flex-direction: column; gap: 3px">
-        <span style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #a7f3d0"><span>Wave (nada)</span><span style="font-family: 'JetBrains Mono', monospace">{{waveText}}</span></span>
-        <input class="bc-range" type="range" min="0" max="100" step="1" value="{{waveVol}}" onInput="{{ setWave }}" onPointerUp="{{ sayWave }}" onKeyUp="{{ sayWave }}" aria-label="Kuat perlahan bunyi wave">
-       </label>
-       <label style="display: flex; flex-direction: column; gap: 3px">
-        <span style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #f6d68c"><span>Beep (nadi)</span><span style="font-family: 'JetBrains Mono', monospace">{{beepText}}</span></span>
-        <input class="bc-range" type="range" min="0" max="100" step="1" value="{{beepVol}}" onInput="{{ setBeep }}" onPointerUp="{{ sayBeep }}" onKeyUp="{{ sayBeep }}" aria-label="Kuat perlahan bunyi beep">
-       </label>
-      </div>
-      <div role="note" style="font-size: 9px; line-height: 1.35; color: {{hintColor}}; border-left: 2px solid {{hintColor}}; padding-left: 6px">{{hintText}}</div>
-     </div>
-     <div class="bc-list" role="list" aria-label="Senarai main" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px">
-      <sc-for list="{{ tracks }}" as="t" hint-placeholder-count="5">
-       <button class="bc-btn" type="button" role="listitem" aria-current="{{t.current}}" onClick="{{ t.play }}" style="display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; text-align: left">
-        <span style="width: 18px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: {{t.numColor}}">{{t.num}}</span>
-        <span style="flex-grow: 1; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.title}}</span>
-        <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; opacity: 0.8">{{t.len}}</span>
-       </button>
-      </sc-for>
-     </div>
-    <sc-if value="{{ powerOff }}"><div style="position: absolute; inset: 0; z-index: 5; background: #000; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #1d2a30; font-size: 22px; letter-spacing: 0.2em"><span>RII</span><span style="font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.02em; color: #6b7d86">Tekan butang ⏻ di bawah untuk hidupkan</span></div></sc-if>
-    </div>
+<div class="stage"><div class="dev" id="dev">
+ <div class="vent"></div>
+ <div class="foot" style="left:40px"></div><div class="foot" style="right:40px"></div>
+
+ <div id="racks" style="position:relative">
+ <!-- KEPALA -->
+ <style>
+ .head{display:flex;flex-direction:column;gap:6px;padding:14px 18px}
+ .brand{display:flex;align-items:center;gap:12px}
+ .logo{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:700 26px 'Space Grotesk',sans-serif;color:#021018;background:var(--cy);box-shadow:0 0 22px rgba(34,211,238,.6)}
+ .pill{margin-left:auto;padding:6px 12px;border-radius:999px;border:1.5px solid var(--cy);color:var(--cy);font:700 11px 'JetBrains Mono',monospace;letter-spacing:.06em;white-space:nowrap;background:none}
+ </style>
+ <div class="rack lcd head" style="transform:translateZ(7px)">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b id="clock" class="mono" style="color:#fff;font-size:15px">--:--</b><span class="mono" style="color:var(--cy);font-weight:700;letter-spacing:.12em">RII - MODEL 2</span></div>
+  <div class="brand">
+   <div class="logo">R</div>
+   <div style="flex:1"><div style="font:700 21px 'Space Grotesk',sans-serif;color:#fff">RII BioControl</div><div style="color:#cfe9f3;font-size:13px">Model 2 - Konsol Bunyi</div></div>
+   <button class="pill" id="pill" type="button" aria-label="Status, sentuh untuk lipat atau buka semua lapisan">MENYAMBUNG</button>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:#a7f3d0"><span id="syncTx">Menyambung ke server utama…</span><span id="syncPc" class="mono">0%</span></div>
+  <div style="height:4px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden"><div id="syncBar" style="height:100%;width:0;background:var(--cy)"></div></div>
+ </div>
+
+ <!-- LAYER 1 : PLAYER -->
+ <style>
+ .deckscr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:10px 14px;margin:0 6px}
+ .segs{display:flex;gap:2px}.segs i{width:10px;height:6px;border-radius:1px;background:var(--cy);opacity:.9}
+ .fn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;margin:14px 0 10px}
+ .fn label{display:flex;flex-direction:column;align-items:center;gap:5px;font:600 9.5px Inter,sans-serif;letter-spacing:.05em;color:#cfd6dc;text-transform:uppercase;text-align:center}
+ .transport{display:grid;grid-template-columns:1fr 104px 1fr;gap:10px;align-items:center}
+ .tp{display:grid;grid-template-columns:1fr 1.5fr;gap:6px}
+ .tp .key{height:48px;display:grid;place-items:center;border-radius:8px}
+ .tp .sm{height:18px;font-size:10px;border-radius:4px}
+ .badge{font:700 10px 'JetBrains Mono',monospace;padding:1px 6px;border-radius:999px;border:1.5px solid var(--red);color:var(--red)}
+ .badge.off{opacity:.25}
+ </style>
+ <section class="rack" id="L1">
+  <i class="scr s1"></i><i class="scr s2"></i><i class="scr s3"></i><i class="scr s4"></i>
+  <div class="lh"><button class="ltag" type="button" data-fold>LAYER 1 : PLAYER <span class="car">▼</span></button></div>
+  <div class="lb">
+   <div class="lcd deckscr">
+    <div class="segs" id="segs" aria-hidden="true"></div>
+    <span id="dPlay" style="font-size:18px;text-align:center">■</span>
+    <span style="display:flex;gap:6px;justify-content:flex-end"><span class="badge off" id="bPlay">PLAY</span><span class="badge off" id="bAB">A-B</span></span>
+    <span class="mono" style="font-size:12px">TRACK <b id="dTrk" style="font-size:20px">---</b></span>
+    <span class="eqoff" id="dEq" style="display:flex;align-items:flex-end;gap:2px;height:26px;justify-content:center" aria-hidden="true"></span>
+    <span></span>
+    <span class="mono" style="font-size:13px">⟲ <span id="dPos">0:00</span></span>
+    <span></span>
+    <span class="mono" style="font-size:13px;text-align:right" id="dDur">0:00</span>
    </div>
-
-   <div style="position: absolute; left: 16px; right: 16px; top: 706px; bottom: 18px">
-    <div style="position: absolute; left: 0; right: 0; top: 2px; display: flex; align-items: center; gap: 8px">
-     <div style="width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #4fc3ff; display: flex; align-items: center; justify-content: center; color: #4fc3ff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"></path></svg></div>
-     <div style="display: flex; flex-direction: column"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: #f1f3f5">BioControl</span><span style="font-size: 8.5px; color: #8b9299">RII BioControl v2.0</span></div>
-     <span style="margin-left: auto; font-size: 10.5px; letter-spacing: 0.16em; color: #c9ced4">VOLUME <span style="font-family: 'JetBrains Mono', monospace; color: {{accent}}">{{levelText}}</span></span>
+   <div class="fn">
+    <label>Return to zero<button class="key bar" type="button" id="kZero" aria-label="Kembali ke mula lagu"></button></label>
+    <label>Shuffle<button class="key bar" type="button" id="kShuf" aria-label="Selang-seli"></button></label>
+    <label>Repeat<button class="key bar" type="button" id="kRep" aria-label="Ulang"></button></label>
+    <label>A-B<button class="key bar" type="button" id="kAB" aria-label="Ulang bahagian A ke B"></button></label>
+    <label>Pitch <span class="mono" id="pTx" style="color:var(--cy)">1.00x</span><button class="key bar" type="button" id="kPitch" aria-label="Tukar kelajuan"></button></label>
+    <label>Key lock<button class="key bar on" type="button" id="kLock" aria-label="Kunci nada ketika tukar kelajuan"></button></label>
+    <label>Rec mute<button class="key rnd" type="button" id="kMute" aria-label="Senyapkan lagu" style="width:24px;height:24px"></button></label>
+    <label>Pause<button class="key rnd" type="button" id="kPause" aria-label="Jeda" style="width:24px;height:24px"></button></label>
+   </div>
+   <div class="transport">
+    <div class="tp">
+     <button class="key sm" type="button" id="kRew" aria-label="Undur 5 saat">◀◀</button><button class="key sm" type="button" id="kFf" aria-label="Maju 5 saat">▶▶</button>
+     <button class="key" type="button" id="kStop" aria-label="Henti"><svg width="16" height="16"><rect x="2" y="2" width="12" height="12" fill="#e6e9ec"/></svg></button>
+     <button class="key" type="button" id="kPlay1" aria-label="Main"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="#e6e9ec"/></svg></button>
     </div>
-    <div style="position: absolute; left: 0; top: 52px; bottom: 6px; width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: space-between">
-     <button class="bc-btn dv-key" type="button" aria-label="{{powerLabel}}" onClick="{{ hwPower }}" style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: {{powerColor}}; box-shadow: 0 3px 0 #000, 0 0 12px {{powerGlow}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg></button>
-     <div aria-hidden="true" style="width: 26px; height: 11px; border-radius: 2px; background: #050506; box-shadow: 0 0 0 2px #2a2d31"><div style="margin: 3px 4px; height: 4px; background: #3a3e44"></div></div>
-     <div aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #000 35%, #2e3237 40%, #0b0c0e 70%); box-shadow: 0 0 0 2px #1d1f22"></div>
-    </div>
-    <div style="position: absolute; left: 40px; width: 210px; top: 40px; display: flex; align-items: center; justify-content: center; gap: 4px">
-     <button class="bc-btn" type="button" aria-label="Perlahankan" onClick="{{ volDown }}" style="width: 16px; height: 30px; padding: 0; border: 0; background: transparent; color: #f1f3f5; font-size: 22px; font-weight: 700">−</button>
-     <div class="vk" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{level}}" aria-valuetext="{{levelText}}" onPointerDown="{{ vkDown }}" onPointerMove="{{ vkMove }}" onPointerUp="{{ vkUp }}" onPointerCancel="{{ vkUp }}" onKeyDown="{{ vkKey }}" onKeyUp="{{ sayLevel }}" style="position: relative; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #0a0b0d 60%, #000 72%)">
-      <svg width="160" height="160" viewBox="0 0 168 168" aria-hidden="true" style="position: absolute; inset: 0">
-        <g class="vk-ring"><circle cx="84" cy="84" r="80" fill="none" stroke="{{accent}}" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="2 7"></circle></g>
-        <path d="{{arcBg}}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="6" stroke-linecap="round"></path>
-        <path d="{{arcVal}}" fill="none" stroke="{{accent}}" stroke-width="6" stroke-linecap="round" style="filter: drop-shadow(0 0 5px {{accent}})"></path>
-       </svg>
-      <div style="position: absolute; left: 20px; top: 20px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #4a4f56 0%, #24272b 30%, #0d0e10 62%, #000 100%); box-shadow: 0 14px 22px rgba(0,0,0,0.95), 0 -2px 3px rgba(255,255,255,0.14) inset, 0 4px 8px rgba(0,0,0,0.9) inset; transform: rotate({{knobDeg}}deg)">
-       <div style="position: absolute; inset: 9px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,255,255,0.06) 0deg 3deg, rgba(0,0,0,0) 3deg 6deg)"></div>
-       <div style="position: absolute; left: 57px; top: 9px; width: 6px; height: 28px; border-radius: 3px; background: #f3f5f7; box-shadow: 0 0 8px rgba(255,255,255,0.7)"></div>
-      </div>
-     </div>
-     <button class="bc-btn" type="button" aria-label="Kuatkan" onClick="{{ volUp }}" style="width: 16px; height: 30px; padding: 0; border: 0; background: transparent; color: #f1f3f5; font-size: 22px; font-weight: 700">+</button>
-    </div>
-    <div style="position: absolute; right: -6px; top: 62px; display: grid; grid-template-columns: repeat(3, 30px); gap: 26px 4px">
-     
-     <button class="bc-btn dv-key" type="button" aria-label="Utama — hentikan semua bunyi" onClick="{{ hwHome }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path></svg></button>
-     <button class="bc-btn dv-key" type="button" aria-label="Nadi (Server 2)" onClick="{{ toggleS2 }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"></path></svg></button>
-     <button class="bc-btn dv-key" type="button" aria-label="Tetapan suara (Server 1)" onClick="{{ toggleS1 }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></button>
-     <button class="bc-btn dv-key" type="button" aria-label="Lagu sebelum" onClick="{{ prev }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8v16z"></path><path d="M5 19V5"></path></svg></button>
-     <button class="bc-btn dv-key" type="button" aria-label="Main atau jeda" onClick="{{ playPause }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14l9-7z"></path><rect x="14" y="5" width="3" height="14" rx="1"></rect><rect x="19" y="5" width="3" height="14" rx="1"></rect></svg></button>
-     <button class="bc-btn dv-key" type="button" aria-label="Lagu seterusnya" onClick="{{ next }}" style="width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg,#2a2d31,#0d0e10); border: 1px solid #000; box-shadow: 0 3px 0 #000, 0 5px 8px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.18) inset; color: #e6e9ec"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"></path><path d="M19 5v14"></path></svg></button>
-    
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span class="lbl">Track level</span><div class="knob" id="kTrack" style="width:96px;height:96px"></div></div>
+    <div class="tp">
+     <button class="key sm" type="button" id="kPrevT" aria-label="Lagu sebelum">|◀◀</button><button class="key sm" type="button" id="kNextT" aria-label="Lagu seterusnya">▶▶|</button>
+     <button class="key" type="button" id="kRec" aria-label="Rakam penanda kedudukan"><span class="led" id="recLed"></span></button>
+     <button class="key" type="button" id="kPlay2" aria-label="Main atau jeda"><svg width="20" height="18" viewBox="0 0 26 24"><path d="M3 4v16l10-8z" fill="#e6e9ec"/><rect x="16" y="4" width="3" height="16" fill="#e6e9ec"/><rect x="21" y="4" width="3" height="16" fill="#e6e9ec"/></svg></button>
     </div>
    </div>
   </div>
- </div>
-</div>
-</template>
-<script src="./dc-mini.js"></script>
-<script>
-class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.TRACKS = [
-      { title: 'f', len: 61, url: './zikir/f.mp3' },
-      { title: 'fr1', len: 35, url: './zikir/fr1.mp3' },
-      { title: 'gpro1', len: 50, url: './zikir/gpro1.mp3' },
-      { title: 'hull', len: 39, url: './zikir/hull.mp3' },
-      { title: 'modul atas', len: 40, url: './zikir/modul_atas.mp3' },
-      { title: 'modul bawah', len: 35, url: './zikir/modul_bawah.mp3' },
-      { title: 'pubg', len: 165, url: './zikir/pubg.mp3' },
-      { title: 'qisas langit', len: 32, url: './zikir/qisas_langit.mp3' },
-      { title: 'qisas bumi', len: 34, url: './zikir/qisasbumi.mp3' },
-      { title: 'qisas jaga', len: 22, url: './zikir/qisasjaga.mp3' },
-      { title: 'sola siq', len: 20, url: './zikir/sola-siq.mp3' },
-      { title: 'we', len: 3, url: './zikir/we.mp3' },
-      { title: 'zikil kulub', len: 88, url: './zikir/zikil_kulub.mp3' }
-    ];
-    this.MODS = [
-      { id: 'calm', label: 'RELAXATION RESPONSE', short: 'RELAXATION', sub: '174 Hz', f: 174, d: 4, say: 'Relaxation response activated. Breathe slowly, and let your shoulders relax.' },
-      { id: 'focus', label: 'SUSTAINED ATTENTION', short: 'ATTENTION', sub: '220 Hz', f: 220, d: 10, say: 'Sustained attention activated. One task at a time.' },
-      { id: 'sleep', label: 'SLEEP ONSET', short: 'SLEEP ONSET', sub: '110 Hz', f: 110, d: 3, say: 'Sleep onset activated. Close your eyes, and rest well tonight.' },
-      { id: 'energy', label: 'AROUSAL', short: 'AROUSAL', sub: '330 Hz', f: 330, d: 6, say: 'Arousal activated. Stand up, stretch, and drink some water.' },
-      { id: 'grateful', label: 'POSITIVE AFFECT', short: 'POSITIVE AFFECT', sub: '264 Hz', f: 264, d: 4, say: 'Positive affect activated. Think of three blessings you have today. Alhamdulillah.' },
-      { id: 'breath', label: 'RESONANCE BREATHING', short: 'RESONANCE', sub: '6 nafas/min', f: 196, d: 2, lfo: 0.1, say: 'Resonance breathing activated. Breathe in as the sound rises, and breathe out as it falls.' }
-    ];
-    this.state = { sync: 0, s1: true, s2: false, active: null, level: 70, cur: null, playing: false, pos: 0, dur: 0, repeat: 'all', shuffle: false, loading: null, loadPct: 0, waveVol: 70, beepVol: 70, off: true };
-    this.ac = null; this.nodes = null; this.pulseT = null; this.syncT = null; this.au = null; this.history = [];
-    this.welcomed = false; this.justWelcomed = false; this.loadT = null; this.loadTok = 0;
-  }
-  componentDidMount() {
-    this.clockT = setInterval(() => this.forceUpdate(), 20000);
-    const start = Date.now();
-    this.syncT = setInterval(() => {
-      const p = Math.min(100, (Date.now() - start) / ((this.props.syncSeconds ?? 8) * 10));
-      this.setState({ sync: p });
-      if (p >= 100) { clearInterval(this.syncT); if (this.welcomed) this.speak('Connected to the main server.'); }
-    }, 100);
-  }
-  componentWillUnmount() {
-    clearInterval(this.clockT);
-    this.loadTok++; clearInterval(this.loadT);
-    clearInterval(this.syncT); clearInterval(this.pulseT); this.stopTone();
-    if (this.au) { this.au.pause(); this.au.src = ''; }
-    try { speechSynthesis.cancel(); } catch (e) {}
-  }
-  audio() {
-    if (this.au) return this.au;
-    const au = new Audio(); au.preload = 'auto'; au.volume = this.state.level / 100;
-    au.addEventListener('timeupdate', () => this.setState({ pos: au.currentTime }));
-    au.addEventListener('loadedmetadata', () => this.setState({ dur: au.duration || 0 }));
-    au.addEventListener('play', () => this.setState({ playing: true }));
-    au.addEventListener('pause', () => this.setState({ playing: false }));
-    au.addEventListener('ended', () => this.advance(true));
-    this.au = au; return au;
-  }
-  announce(i, prefix) {
-    const t = this.TRACKS[i]; if (this.au) this.au.pause();
-    this.setState({ cur: i, pos: 0, dur: t.len });
-    const act = this.MODS.find(m => m.id === this.state.active);
-    let msg = (prefix || 'Now playing') + ', ' + t.title + '.';
-    if (act) msg += ' The ' + act.label.toLowerCase() + ' tone stays on together with the track.';
-    if (!this.hinted) { this.hinted = true; msg += ' If you want the track softer, turn the big round volume knob at the bottom.'; }
-    this.say(msg).then(() => this.playTrack(i));
-  }
-  playTrack(i) {
-    const au = this.audio(), t = this.TRACKS[i];
-    if (this.state.cur !== null && this.state.cur !== i) this.history.push(this.state.cur);
-    au.src = t.url; au.currentTime = 0;
-    this.setState({ cur: i, pos: 0, dur: t.len });
-    const p = au.play(); if (p && p.catch) p.catch(() => this.setState({ playing: false }));
-  }
-  pickNext() {
-    const n = this.TRACKS.length, cur = this.state.cur;
-    if (this.state.shuffle) { if (n < 2) return 0; let r; do { r = Math.floor(Math.random() * n); } while (r === cur); return r; }
-    return cur === null ? 0 : cur + 1;
-  }
-  advance(auto) {
-    const s = this.state, n = this.TRACKS.length;
-    if (auto && s.repeat === 'one' && s.cur !== null) return this.playTrack(s.cur);
-    let i = this.pickNext();
-    if (i >= n) { if (s.repeat === 'all' || !auto) i = 0; else { this.setState({ playing: false, pos: 0 }); this.speak('End of playlist.'); return; } }
-    if (auto) this.playTrack(i); else this.announce(i, 'Next track');
-  }
-  back() {
-    const au = this.au, s = this.state;
-    if (au && au.currentTime > 3) { au.currentTime = 0; return; }
-    if (s.shuffle && this.history.length) { const h = this.history.pop(); this.announce(h, 'Previous track'); this.history.pop(); return; }
-    const n = this.TRACKS.length; this.announce(s.cur === null ? 0 : (s.cur - 1 + n) % n, 'Previous track');
-  }
-  ctx() {
-    try {
-      if (!this.ac) { const AC = window.AudioContext || window.webkitAudioContext; this.ac = new AC(); }
-      if (this.ac.state === 'suspended') this.ac.resume();
-    } catch (e) {}
-    return this.ac;
-  }
-  welcome() {
-    this.welcomed = true; this.justWelcomed = true; setTimeout(() => { this.justWelcomed = false; }, 0);
-    this.say('Welcome, sir. This is the R I I BioControl device, version 2. At the bottom, turn the big volume knob, and use the buttons for home, pulse, voice settings and playback. The round button on the left turns the device on or off. Server one gives voice guidance, and server two plays a soft rhythm pulse. Tap a tone module, such as Relaxation Response or Sustained Attention, and it will load in a few seconds. Below, you can play any of the thirteen tracks. Tap repeat to loop one track or the whole list, and tap shuffle to play them in random order. The tone module keeps playing even when a track is on. If you want the track softer, turn the big round knob at the bottom. The big knob controls the track volume. Use the Wave slider for the tone sound, and the Beep slider for the pulse beep.', true);
-  }
-  say(t, force) {
-    return new Promise(res => {
-      if (!force && (!this.state.s1 || this.justWelcomed)) return res();
-      let done = false; const fin = () => { if (!done) { done = true; res(); } };
-      try {
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(t);
-        const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-        const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
-        if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
-        u.rate = 0.95; u.onend = u.onerror = fin; speechSynthesis.speak(u);
-      } catch (e) { fin(); }
-      setTimeout(fin, 2000 + t.length * 85);
-    });
-  }
-  load(key, secs, then) {   // bar loading sebelum sesuatu aktif
-    const tok = ++this.loadTok, t0 = Date.now(), ms = secs * 1000;
-    clearInterval(this.loadT);
-    this.setState({ loading: key, loadPct: 0 });
-    this.loadT = setInterval(() => {
-      if (tok !== this.loadTok) return clearInterval(this.loadT);
-      const p = Math.min(1, (Date.now() - t0) / ms);
-      this.setState({ loadPct: p });
-      if (p >= 1) { clearInterval(this.loadT); this.setState({ loading: null, loadPct: 0 }); then(); }
-    }, 50);
-  }
-  speak(t) {
-    if (!this.state.s1 || this.justWelcomed) return;
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(t);
-      const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-      const best = vs.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || vs[0];
-      if (best) { u.voice = best; u.lang = best.lang; } else u.lang = 'en-GB';
-      u.rate = 0.95; speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-  vol() { return (this.state.level / 100) * 0.1; }
-  waveGain() { return ((this.state.waveVol ?? 70) / 100) * 1.35; }   // nada modul: 3x ganda (dihadkan oleh limiter)
-  beepGain() { return ((this.state.beepVol ?? 70) / 100) * 0.6; }
-  startTone(m) {
-    const ac = this.ctx(); if (!ac) return;
-    this.stopTone();
-    const g = ac.createGain(); g.gain.value = 0;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
-    const o1 = ac.createOscillator(), o2 = ac.createOscillator();
-    o1.type = 'sine'; o2.type = 'sine'; o1.frequency.value = m.f; o2.frequency.value = m.f + m.d;
-    // harmonik 2x & 3x supaya jelas di pembesar suara telefon
-    const h2 = ac.createOscillator(), h3 = ac.createOscillator(), hg2 = ac.createGain(), hg3 = ac.createGain();
-    h2.type = 'sine'; h3.type = 'sine'; h2.frequency.value = m.f * 2; h3.frequency.value = m.f * 3; hg2.gain.value = 0.35; hg3.gain.value = 0.18;
-    h2.connect(hg2).connect(lp); h3.connect(hg3).connect(lp);
-    const mix = ac.createGain(); mix.gain.value = 0.5;
-    o1.connect(mix); o2.connect(mix); mix.connect(lp); lp.connect(g);
-    // penghad: bunyi kuat tanpa pecah
-    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2;
-    g.connect(lim); lim.connect(ac.destination);
-    h2.start(); h3.start();
-    let lfo = null;
-    if (m.lfo) { lfo = ac.createOscillator(); const lg = ac.createGain(); lfo.frequency.value = m.lfo; lg.gain.value = 0.4; lfo.connect(lg); lg.connect(g.gain); lfo.start(); }
-    o1.start(); o2.start();
-    g.gain.linearRampToValueAtTime(this.waveGain(), ac.currentTime + 1.5);
-    this.nodes = { o1, o2, g, lfo, h2, h3 };
-  }
-  stopTone() {
-    const n = this.nodes, ac = this.ac; if (!n || !ac) return;
-    try { n.g.gain.cancelScheduledValues(ac.currentTime); n.g.gain.setValueAtTime(n.g.gain.value, ac.currentTime); n.g.gain.linearRampToValueAtTime(0, ac.currentTime + 0.8); } catch (e) {}
-    setTimeout(() => { try { n.o1.stop(); n.o2.stop(); n.lfo && n.lfo.stop(); n.h2 && n.h2.stop(); n.h3 && n.h3.stop(); } catch (e) {} }, 900);
-    this.nodes = null;
-  }
-  tick() {
-    const ac = this.ctx(); if (!ac) return;
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'sine'; o.frequency.value = 880;
-    g.gain.setValueAtTime(Math.max(0.001, this.beepGain()), ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0005, ac.currentTime + 0.12);
-    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.13);
-  }
-  toggleS2() {
-    if (this.state.loading) return this.speak('Please wait, loading in progress.');
-    clearInterval(this.pulseT);
-    if (this.state.s2) { this.setState({ s2: false }); return this.speak('Server two offline. Rhythm pulse stopped.'); }
-    this.ctx(); this.speak('Loading server two.');
-    this.load('s2', this.props.loadSeconds ?? 3, () => {
-      this.tick(); this.pulseT = setInterval(() => this.tick(), 60000 / (this.props.pulseBpm ?? 60));
-      this.setState({ s2: true }); this.speak('Server two online. Rhythm pulse at ' + (this.props.pulseBpm ?? 60) + ' beats per minute.');
-    });
-  }
-  toggleS1() {
-    if (this.state.loading) return this.speak('Please wait, loading in progress.');
-    if (this.state.s1) { this.say('Server one offline. Voice guidance off.').then(() => this.setState({ s1: false })); return; }
-    this.load('s1', this.props.loadSeconds ?? 3, () => { this.setState({ s1: true }); setTimeout(() => this.speak('Server one online. Voice guidance on.'), 0); });
-  }
-  pick(m) {
-    if (this.state.loading) return this.speak('Please wait, loading in progress.');
-    if (this.state.active === m.id) { this.stopTone(); this.setState({ active: null }); this.speak(m.label.toLowerCase() + ' off.'); return; }
-    this.ctx(); this.speak('Command accepted. Loading ' + m.label.toLowerCase() + ' module. Please stand by.');
-    this.load(m.id, this.props.loadSeconds ?? 3, () => { this.startTone(m); this.setState({ active: m.id }); this.speak(m.say); });
-  }
-  fmt(x) { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
-  renderVals() {
-    const s = this.state, accent = this.props.accent ?? '#22d3ee';
-    const ready = s.sync >= 100, act = this.MODS.find(m => m.id === s.active), cur = s.cur !== null ? this.TRACKS[s.cur] : null;
-    const on = (flag, col) => flag
-      ? { border: col, bg: 'rgba(34,211,238,0.10)', color: '#a7f3d0', state: 'AKTIF', cls: 'bc-live', pressed: 'true' }
-      : { border: 'rgba(255,255,255,0.12)', bg: 'rgba(255,255,255,0.03)', color: '#8fb3c1', state: 'Mati', cls: '', pressed: 'false' };
-    const a = on(s.s1, accent), b = on(s.s2, '#f6d68c');
-    const lp = Math.round(s.loadPct * 100) + '%';
-    if (s.loading === 's1') { a.state = 'Loading ' + lp; a.color = '#f6d68c'; }
-    if (s.loading === 's2') { b.state = 'Loading ' + lp; b.color = '#f6d68c'; }
-    const repLabel = { off: 'Ulang: tiada', all: 'Ulang semua', one: 'Ulang satu lagu' }[s.repeat];
-    const lit = (f) => f ? { border: accent, bg: 'rgba(34,211,238,0.14)', fg: accent } : { border: 'rgba(255,255,255,0.14)', bg: 'rgba(255,255,255,0.04)', fg: '#8fb3c1' };
-    const sh = lit(s.shuffle), rp = lit(s.repeat !== 'off');
-    const dur = s.dur || (cur ? cur.len : 0);
-    return {
-      accent,
-      pillText: s.loading ? 'MEMUATKAN ' + lp : s.playing ? 'MEMAINKAN' : act ? 'MOD ' + act.short : ready ? 'SEDIA' : 'MENYAMBUNG',
-      pillColor: s.loading ? '#f6d68c' : s.playing || act ? '#34d399' : ready ? accent : '#f6d68c',
-      syncText: ready ? 'Bersambung ke server utama' : 'Menyambung ke server utama…', syncColor: ready ? '#a7f3d0' : '#cfe9f3',
-      syncPct: Math.round(s.sync) + '%', syncBar: ready ? '#34d399' : accent,
-      s1Border: a.border, s1Bg: a.bg, s1Color: a.color, s1State: a.state, s1Class: a.cls, s1Pressed: a.pressed,
-      s2Border: b.border, s2Bg: b.bg, s2Color: b.color, s2State: b.state + (s.s2 ? ' · ' + (this.props.pulseBpm ?? 60) + ' bpm' : ''), s2Class: b.cls, s2Pressed: b.pressed,
-      activeLabel: act ? 'Aktif: ' + act.label : 'Pilih satu',
-      modules: this.MODS.map(m => {
-        const sel = s.active === m.id, ld = s.loading === m.id;
-        return { label: m.label, sub: ld ? 'Loading ' + lp : m.sub, pressed: sel ? 'true' : 'false',
-          bg: sel ? '#ffffff' : ld ? 'rgba(246,214,140,0.14)' : 'rgba(255,255,255,0.035)', fg: sel ? '#04121a' : '#e6f6ff',
-          border: sel ? '#ffffff' : ld ? '#f6d68c' : 'rgba(255,255,255,0.12)', shadow: sel ? '0 0 16px rgba(255,255,255,0.75)' : 'none',
-          pick: () => this.pick(m) };
-      }),
-      bars: Array.from({ length: 12 }, (_, i) => ({ cls: s.playing || act ? 'bc-eq' : 'bc-eq-off', delay: ((i * 137) % 900) / 1000 + 's' })),
-      nowLabel: cur ? (s.playing ? 'Sedang dimainkan' : 'Dijeda') : 'Senarai main · ' + this.TRACKS.length + ' lagu',
-      nowTitle: cur ? cur.title : 'Sentuh lagu untuk mainkan',
-      durMax: Math.max(1, dur), pos: Math.min(s.pos, dur || 0), noTrack: !cur,
-      posText: this.fmt(s.pos), durText: this.fmt(dur),
-      seek: e => { const v = Number(e.target.value); if (this.au && cur) { this.au.currentTime = v; this.setState({ pos: v }); } },
-      playing: s.playing, paused: !s.playing, playLabel: s.playing ? 'Jeda' : 'Main',
-      playPause: () => { const au = this.audio(); if (!cur) return this.announce(s.shuffle ? this.pickNext() : 0); if (au.paused) { this.say('Resuming, ' + cur.title + '.').then(() => { const p = au.play(); if (p && p.catch) p.catch(() => {}); }); } else { au.pause(); this.speak('Paused.'); } },
-      prev: () => this.back(), next: () => this.advance(false),
-      shuffleStr: s.shuffle ? 'true' : 'false', shuffleBorder: sh.border, shuffleBg: sh.bg, shuffleFg: sh.fg,
-      toggleShuffle: () => { this.setState({ shuffle: !s.shuffle }); this.history = []; this.speak(!s.shuffle ? 'Shuffle on. Tracks will play in random order.' : 'Shuffle off. Tracks will play in order.'); },
-      repeatAria: repLabel + '. Sentuh untuk tukar.', repeatBadge: s.repeat === 'one' ? '1' : '', repeatBorder: rp.border, repeatBg: rp.bg, repeatFg: rp.fg,
-      cycleRepeat: () => { const r = { off: 'all', all: 'one', one: 'off' }[s.repeat]; this.setState({ repeat: r }); this.speak({ all: 'Repeat all. The whole playlist will loop.', one: 'Repeat one. This track will loop.', off: 'Repeat off.' }[r]); },
-      modeText: repLabel + (s.shuffle ? ' · Selang-seli' : ' · Ikut turutan'),
-      countText: cur ? (s.cur + 1) + ' / ' + this.TRACKS.length : '',
-      tracks: this.TRACKS.map((t, i) => {
-        const sel = s.cur === i;
-        return { num: String(i + 1).padStart(2, '0'), title: t.title, len: this.fmt(t.len), current: sel ? 'true' : 'false',
-          bg: sel ? 'rgba(34,211,238,0.12)' : 'rgba(255,255,255,0.03)', border: sel ? accent : 'rgba(255,255,255,0.08)',
-          fg: '#e6f6ff', numColor: sel ? accent : '#6f8f9c', play: () => this.announce(i) };
-      }),
-      level: s.level, levelText: s.level + '%',
-      waveVol: s.waveVol ?? 70, waveText: (s.waveVol ?? 70) + '%', beepVol: s.beepVol ?? 70, beepText: (s.beepVol ?? 70) + '%',
-      setWave: e => { const v = Number(e.target.value); this.state.waveVol = v; this.setState({ waveVol: v }); const n = this.nodes; if (n && this.ac) { try { n.g.gain.cancelScheduledValues(this.ac.currentTime); n.g.gain.setTargetAtTime(this.waveGain(), this.ac.currentTime, 0.08); } catch (x) {} } },
-      sayWave: () => this.speak('Wave volume ' + (this.state.waveVol ?? 70) + ' percent.'),
-      setBeep: e => { const v = Number(e.target.value); this.state.beepVol = v; this.setState({ beepVol: v }); },
-      sayBeep: () => { this.tick(); setTimeout(() => this.speak('Beep volume ' + (this.state.beepVol ?? 70) + ' percent.'), 200); },
-      clock: new Date().toTimeString().slice(0, 5),
-      ledColor: s.playing || act ? '#34d399' : ready ? accent : '#f6d68c',
-      knobDeg: -135 + s.level * 2.7,
-      arcBg: this.arc(-135, 135), arcVal: this.arc(-135, -135 + Math.max(0.5, s.level) * 2.7),
-      vkDown: e => { this.vkDrag = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} this.vkFrom(e); },
-      vkMove: e => { if (this.vkDrag) this.vkFrom(e); },
-      vkUp: () => { if (this.vkDrag) { this.vkDrag = false; this.speak('Volume ' + this.state.level + ' percent.'); } },
-      vkKey: e => { const k = e.key; if (k === 'ArrowUp' || k === 'ArrowRight') { e.preventDefault(); this.applyLevel(this.state.level + 5); } else if (k === 'ArrowDown' || k === 'ArrowLeft') { e.preventDefault(); this.applyLevel(this.state.level - 5); } },
-      powerOff: !!s.off, powerLabel: s.off ? 'Hidupkan' : 'Matikan', powerColor: s.off ? '#f6d68c' : accent, powerGlow: s.off ? 'rgba(246,214,140,0.7)' : accent + '88',
-      hwPower: () => { if (s.off) { this.setState({ off: false }); if (!this.welcomed) setTimeout(() => this.welcome(), 0); else this.speak('Device on.'); } else { this.stopTone(); if (this.au) this.au.pause(); this.setState({ off: true, active: null }); this.speak('Device off.'); } },
-      volUp: () => { this.applyLevel(this.state.level + 10); this.speak('Volume ' + this.state.level + ' percent.'); },
-      volDown: () => { this.applyLevel(this.state.level - 10); this.speak('Volume ' + this.state.level + ' percent.'); },
-      hwHome: () => { this.stopTone(); if (this.au) this.au.pause(); this.setState({ active: null }); this.speak('Home. All sound stopped.'); },
-      hintText: s.playing || cur ? (act ? 'Nada ' + act.short + ' kekal bersama lagu. ' : '') + 'Nak perlahankan lagu? Ubah kuat perlahan di sini.' : 'Nada modul kekal walaupun lagu dimainkan. Kuat perlahan diubah di sini.',
-      hintColor: s.playing ? accent : '#8fb3c1',
-      toggleS1: () => this.toggleS1(),
-      firstTouch: () => { if (!this.welcomed && !this.state.off) this.welcome(); },
-      sayLevel: () => this.speak('Volume ' + this.state.level + ' percent.'),
-      saySeek: () => { if (cur) this.speak('Position ' + this.fmt(this.state.pos).replace(':', ' minutes ') + ' seconds.'); },
-      toggleS2: () => this.toggleS2(),
-      setLevel: e => this.applyLevel(Number(e.target.value))
-    };
-  }
-  applyLevel(v) {
-    v = Math.max(0, Math.min(100, Math.round(v))); this.state.level = v; this.setState({ level: v });
-    if (this.au) this.au.volume = v / 100;
-  }
-  vkFrom(e) {   // sudut jari dari pusat tombol -> 0..100 (julat -135° hingga +135°)
-    const r = e.currentTarget.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const a = Math.max(-135, Math.min(135, Math.atan2(e.clientX - cx, cy - e.clientY) * 180 / Math.PI));
-    this.applyLevel((a + 135) / 2.7);
-  }
-  arc(a0, a1) {
-    const P = a => { const t = (a - 90) * Math.PI / 180; return [84 + 70 * Math.cos(t), 84 + 70 * Math.sin(t)]; };
-    const [x0, y0] = P(a0), [x1, y1] = P(a1), big = a1 - a0 > 180 ? 1 : 0;
-    return 'M ' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A 70 70 0 ' + big + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
-  }
-}
+ </section>
 
-DCMini.mount(Component);
+ <!-- LAYER 2 : WAVE & BEEP -->
+ <style>
+ .wb{display:grid;grid-template-columns:1fr 104px 1fr;gap:10px;align-items:center}
+ .wbcol{display:flex;flex-direction:column;align-items:center;gap:8px}
+ .wbv{width:100%;padding:8px;text-align:center;font:700 20px 'JetBrains Mono',monospace}
+ .tog{padding:6px 18px;border-radius:999px;border:1.5px solid var(--cy);background:rgba(34,211,238,.06);color:var(--cy);font-weight:700}
+ .tog.off{border-color:#555b62;color:#8c949c;background:none}
+ </style>
+ <section class="rack" id="L2">
+  <i class="scr s1"></i><i class="scr s2"></i><i class="scr s3"></i><i class="scr s4"></i>
+  <div class="lh"><button class="ltag gold" type="button" data-fold>LAYER 2 : WAVE &amp; BEEP <span class="car">▼</span></button></div>
+  <div class="lb wb">
+   <div class="wbcol">
+    <span class="lbl" style="color:#e6f6ff"><span style="color:var(--cy)">∿</span> Wave (nada)</span>
+    <div class="lcd wbv" id="wvTx">70%</div>
+    <div style="display:flex;gap:8px;align-items:center"><button class="tog" type="button" id="wvOn" aria-label="Wave hidup atau mati">ON</button></div>
+   </div>
+   <div class="wbcol"><span class="lbl">Pulse bpm</span><div class="knob" id="kBpm" style="width:96px;height:96px"></div></div>
+   <div class="wbcol">
+    <span class="lbl" style="color:#e6f6ff"><span style="color:var(--gold)">⌁</span> Beep (nadi)</span>
+    <div class="lcd wbv" id="bpTx" style="color:var(--gold)">70%</div>
+    <div style="display:flex;gap:8px;align-items:center"><button class="tog" type="button" id="bpOn" aria-label="Beep nadi hidup atau mati">ON</button></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- LAYER 3 : MODUL & SERVER -->
+ <style>
+ .ms{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+ .srv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:108px;min-height:90px;border-radius:10px;padding:8px;text-align:center;
+  border:1.5px solid #3a4048;background:linear-gradient(180deg,#14181c,#0b0d10);color:#9fb3bf;transition:box-shadow .2s}
+ .srv b{font:700 14px 'Space Grotesk',sans-serif}
+ .srv.on1{border-color:var(--cy);color:var(--cy);animation:glow 1.8s ease-in-out infinite}
+ .srv.on2{border-color:var(--gold);color:var(--gold);box-shadow:0 0 18px rgba(246,214,140,.4)}
+ .mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .mod{min-height:50px;border-radius:9px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;
+  font:700 9.5px Inter,sans-serif;line-height:1.1;border:1px solid #000;background:linear-gradient(180deg,#2d3136,#15171a);box-shadow:0 3px 0 #000,0 1px 0 rgba(255,255,255,.14) inset}
+ .mod small{font-weight:500;font-size:9px;color:#9fb3bf}
+ .mod.sel{background:linear-gradient(180deg,#fff,#dfe6ea);color:#04121a;box-shadow:0 3px 0 #555,0 0 16px rgba(255,255,255,.7)}
+ .mod.sel small{color:#3a4a52}.mod.ld{border-color:var(--gold);color:var(--gold)}
+ .aktif{margin-top:8px;display:flex;align-items:center;gap:10px;justify-content:center}
+ .aktif .key{padding:8px 18px;border-radius:12px;font-weight:700}
+ </style>
+ <section class="rack" id="L3">
+  <i class="scr s1"></i><i class="scr s2"></i><i class="scr s3"></i><i class="scr s4"></i>
+  <div class="lh"><button class="ltag" type="button" data-fold>LAYER 3 : MODUL &amp; SERVER <span class="car">▼</span></button></div>
+  <div class="lb">
+   <div class="ms">
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:center"><span class="lbl">Server</span>
+     <button class="srv" type="button" id="sv1"><b>SERVER 1</b><span>Suara</span><b id="sv1s" style="margin-top:6px">AKTIF</b></button>
+     <button class="srv" type="button" id="sv2"><b>SERVER 2</b><span>Nadi</span><b id="sv2s" style="margin-top:4px">MATI</b><small id="sv2b" class="mono"></small></button>
+    </div>
+    <div><div class="lbl" style="text-align:center;margin-bottom:8px">Modul nada</div><div class="mods" id="mods"></div>
+     <div class="aktif"><span class="lbl">Aktif</span><button class="key" type="button" id="aktifBtn" aria-label="Modul aktif, sentuh untuk matikan">TIADA</button></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- LAYER 4 : PEMAIN LAGU -->
+ <style>
+ .pl{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+ .now{padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font:500 18px 'JetBrains Mono',monospace}
+ .seek{display:flex;align-items:center;gap:8px;font:500 12px 'JetBrains Mono',monospace;margin:10px 0}
+ .seek input{flex:1;accent-color:var(--cy)}
+ .ctl{display:flex;justify-content:space-between;gap:6px}
+ .ctl .key{width:42px;height:40px;display:grid;place-items:center;border-radius:9px}
+ .sw{width:44px;height:22px;border-radius:999px;border:1px solid #000;background:#0a0b0d;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.8) inset}
+ .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:16px;border-radius:999px;background:linear-gradient(#e6e9ec,#9aa1a8);transition:left .15s}
+ .sw.on{background:rgba(34,211,238,.35)}.sw.on::after{left:22px}
+ .lvl{height:7px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.8) inset}
+ .lvl i{display:block;height:100%;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+ .twin{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;text-align:center}
+ .hint{margin-top:10px;padding:7px 10px;border-radius:8px;border:1px solid rgba(34,211,238,.35);color:var(--cy);font-size:11.5px;text-align:center;background:rgba(34,211,238,.04)}
+ @media(max-width:400px){.pl{grid-template-columns:1fr}}
+ </style>
+ <section class="rack" id="L4">
+  <i class="scr s1"></i><i class="scr s2"></i><i class="scr s3"></i><i class="scr s4"></i>
+  <div class="lh"><button class="ltag" type="button" data-fold>LAYER 4 : PEMAIN LAGU <span class="car">▼</span></button></div>
+  <div class="lb">
+   <div class="pl">
+    <div>
+     <div class="lbl" id="nowLbl">Sedang dimainkan</div>
+     <div class="lcd now"><span id="nowT" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">—</span><span class="eqoff" id="nowEq" style="display:flex;align-items:flex-end;gap:2px;height:22px;width:70px" aria-hidden="true"></span></div>
+     <div class="seek"><span id="pPos">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Kedudukan lagu"><span id="pDur">0:00</span></div>
+     <div class="ctl">
+      <button class="key" type="button" id="cShuf" aria-label="Selang-seli"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+      <button class="key" type="button" id="cPrev" aria-label="Lagu sebelum"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 20 9 12l10-8z"/><rect x="4" y="4" width="3" height="16"/></svg></button>
+      <button class="key" type="button" id="cPlay" aria-label="Main atau jeda" style="width:50px"><svg id="cPlayIc" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
+      <button class="key" type="button" id="cNext" aria-label="Lagu seterusnya"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8z"/><rect x="17" y="4" width="3" height="16"/></svg></button>
+      <button class="key" type="button" id="cRep" aria-label="Ulang"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
+     </div>
+    </div>
+    <div style="border-left:1px solid rgba(255,255,255,.08);padding-left:12px">
+     <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl" style="font-size:10px">Ulang satu lagu</span><button class="sw" type="button" id="swOne" aria-label="Ulang satu lagu"></button></div>
+     <div style="display:flex;justify-content:space-between;margin:8px 0 4px" class="lbl"><span style="font-size:10px">Lagu (zikir) · tombol bawah</span><span class="mono" id="lvlTx">64%</span></div>
+     <div class="lvl"><i id="lvlBar" style="width:64%"></i></div>
+     <div class="twin">
+      <div><div class="lbl" style="color:var(--cy)">Wave (nada)</div><div class="mono" id="wv2" style="color:var(--cy);font-size:12px">70%</div><div class="knob" id="kWave" style="width:78px;height:78px;margin:0 auto"></div></div>
+      <div><div class="lbl" style="color:var(--gold)">Beep (nadi)</div><div class="mono" id="bp2" style="color:var(--gold);font-size:12px">70%</div><div class="knob" id="kBeep" style="width:78px;height:78px;margin:0 auto"></div></div>
+     </div>
+    </div>
+   </div>
+   <div class="hint" id="hint">Nada modul kekal walaupun lagu dimainkan. Kuat perlahan diubah di tombol bawah.</div>
+  </div>
+ </section>
+
+ <!-- LAYER 5 : SENARAI LAGU -->
+ <style>
+ .sl{display:grid;grid-template-columns:1fr auto 108px;gap:10px;align-items:stretch}
+ .list{max-height:178px;overflow-y:auto;border-radius:10px;padding:5px;background:#07090b;box-shadow:0 2px 6px rgba(0,0,0,.9) inset;scrollbar-width:thin;scrollbar-color:#22d3ee44 transparent}
+ .trk{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;width:100%;min-height:34px;margin:0 0 4px;padding:0 10px;border-radius:7px;
+  border:1px solid #23272c;background:linear-gradient(180deg,#191c20,#101215);text-align:left;font-size:13px}
+ .trk b{font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .trk.cur{border-color:var(--cy);color:var(--cy);box-shadow:0 0 10px rgba(34,211,238,.35)}
+ .ud{display:flex;flex-direction:column;justify-content:center;gap:8px}.ud .key{width:28px;height:28px;font-size:10px}
+ .side{display:flex;flex-direction:column;gap:8px}
+ .side .key{display:flex;align-items:center;gap:6px;justify-content:center;padding:8px 4px;border-radius:9px;font-size:11px;font-weight:600}
+ @media(max-width:420px){.sl{grid-template-columns:1fr auto}.side{grid-column:1/-1;flex-direction:row}.side .key{flex:1}}
+ </style>
+ <section class="rack" id="L5">
+  <i class="scr s1"></i><i class="scr s2"></i><i class="scr s3"></i><i class="scr s4"></i>
+  <div class="lh"><button class="ltag" type="button" data-fold>LAYER 5 : SENARAI LAGU <span class="car">▼</span></button></div>
+  <div class="lb sl">
+   <div class="list" id="list" role="list" aria-label="Senarai lagu"></div>
+   <div class="ud"><button class="key" type="button" id="upB" aria-label="Skrol ke atas">▲</button><button class="key" type="button" id="dnB" aria-label="Skrol ke bawah">▼</button></div>
+   <div class="side">
+    <button class="key" type="button" id="sWave"><span style="color:var(--cy)">∿</span> WAVE</button>
+    <button class="key" type="button" id="sBeep"><span style="color:var(--gold)">⌁</span> BEEP</button>
+    <button class="key" type="button" id="sSet" aria-label="Server suara hidup atau mati">⚙ SUARA</button>
+   </div>
+  </div>
+ </section>
+
+ <!-- SKRIN MATI -->
+ <div id="offScr" style="position:absolute;inset:0;border-radius:24px;background:rgba(0,0,0,.92);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px">
+  <div style="font:700 30px 'Space Grotesk',sans-serif;letter-spacing:.25em;color:#24343b">RII</div>
+  <div style="color:#7d8d95">Tekan butang ⏻ di bawah untuk hidupkan</div>
+ </div>
+ </div>
+ <!-- PANEL KAWALAN BAWAH -->
+ <style>
+ .ctrl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:16px 16px 18px;margin-top:10px;border-radius:22px;
+  background:linear-gradient(180deg,#1b1d21,#0c0d0f);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 0 0 1px #000,0 12px 20px rgba(0,0,0,.8);transform:translateZ(7px)}
+ .ctrl .hw{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+ .pwr{width:58px!important;height:58px!important}
+ .bigk{width:min(40vw,176px);aspect-ratio:1;margin:0 auto}
+ .hwg{display:grid;grid-template-columns:repeat(3,38px);gap:12px 6px}
+ </style>
+ <div class="ctrl">
+  <div style="grid-column:1/-1;display:flex;align-items:center;gap:10px">
+   <div style="width:38px;height:38px;border-radius:50%;border:1.5px solid var(--cy);display:grid;place-items:center;color:var(--cy);font-weight:700">⌇</div>
+   <div><div style="font:700 19px 'Space Grotesk',sans-serif">BioControl</div><div style="font-size:11px;color:#8b9299">RII BioControl v2.0</div></div>
+   <div style="margin-left:auto;text-align:right"><span class="lbl" style="font-size:12px">Master volume</span> <b class="mono" id="mvTx" style="color:var(--cy);font-size:20px">64%</b></div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+   <button class="key hw pwr" type="button" id="hPwr" aria-label="Hidupkan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button>
+   <div aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#000 35%,#2e3237 40%,#0b0c0e 70%);box-shadow:0 0 0 2px #1d1f22"></div>
+   <div aria-hidden="true" style="width:34px;height:12px;border-radius:6px;background:#050506;box-shadow:0 0 0 2px #2a2d31"></div>
+  </div>
+  <div class="knob bigk" id="kMaster"></div>
+  <div class="hwg">
+   <button class="key hw" type="button" id="hHome" aria-label="Utama, hentikan semua bunyi">⌂</button>
+   <button class="key hw" type="button" id="hPulse" aria-label="Nadi server 2">⌇</button>
+   <button class="key hw" type="button" id="hSet" aria-label="Server suara">⚙</button>
+   <button class="key hw" type="button" id="hPrev" aria-label="Lagu sebelum">⏮</button>
+   <button class="key hw" type="button" id="hPlay" aria-label="Main atau jeda">⏯</button>
+   <button class="key hw" type="button" id="hNext" aria-label="Lagu seterusnya">⏭</button>
+  </div>
+ </div>
+
+</div></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const TRACKS = [
+ {title:'f',len:61,url:'./zikir/f.mp3'},{title:'fr1',len:35,url:'./zikir/fr1.mp3'},{title:'gpro1',len:50,url:'./zikir/gpro1.mp3'},
+ {title:'hull',len:39,url:'./zikir/hull.mp3'},{title:'modul atas',len:40,url:'./zikir/modul_atas.mp3'},{title:'modul bawah',len:35,url:'./zikir/modul_bawah.mp3'},
+ {title:'pubg',len:165,url:'./zikir/pubg.mp3'},{title:'qisas langit',len:32,url:'./zikir/qisas_langit.mp3'},{title:'qisas bumi',len:34,url:'./zikir/qisasbumi.mp3'},
+ {title:'qisas jaga',len:22,url:'./zikir/qisasjaga.mp3'},{title:'sola siq',len:20,url:'./zikir/sola-siq.mp3'},{title:'we',len:3,url:'./zikir/we.mp3'},
+ {title:'zikil kulub',len:88,url:'./zikir/zikil_kulub.mp3'}];
+const MODS = [
+ {id:'calm',label:'RELAXATION RESPONSE',short:'RELAXATION',sub:'174 Hz',f:174,d:4,say:'Relaxation response activated. Breathe slowly, and let your shoulders relax.'},
+ {id:'focus',label:'SUSTAINED ATTENTION',short:'ATTENTION',sub:'220 Hz',f:220,d:10,say:'Sustained attention activated. One task at a time.'},
+ {id:'sleep',label:'SLEEP ONSET',short:'SLEEP ONSET',sub:'110 Hz',f:110,d:3,say:'Sleep onset activated. Close your eyes, and rest well tonight.'},
+ {id:'energy',label:'AROUSAL',short:'AROUSAL',sub:'330 Hz',f:330,d:6,say:'Arousal activated. Stand up, stretch, and drink some water.'},
+ {id:'grateful',label:'POSITIVE AFFECT',short:'POSITIVE AFFECT',sub:'264 Hz',f:264,d:4,say:'Positive affect activated. Think of three blessings you have today. Alhamdulillah.'},
+ {id:'breath',label:'RESONANCE BREATHING',short:'RESONANCE',sub:'6 nafas/min',f:196,d:2,lfo:0.1,say:'Resonance breathing activated. Breathe in as the sound rises, and breathe out as it falls.'}];
+const S = {sync:0,s1:true,s2:false,active:null,level:64,cur:null,playing:false,pos:0,dur:0,repeat:'all',shuffle:false,loading:null,loadPct:0,
+ waveVol:70,beepVol:70,waveOn:true,beepOn:true,bpm:60,off:true,rate:1,lock:true,muted:false,a:null,b:null};
+let ac=null,nodes=null,pulseT=null,au=null,loadT=null,loadTok=0,welcomed=false,hinted=false,history=[];
+const fmt = (x) => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+
+/* ---------- suara ---------- */
+function say(t, force){ return new Promise((res) => {
+ if (!force && !S.s1) return res(); let done=false; const fin=()=>{ if(!done){done=true;res();} };
+ try { speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t);
+  const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)); const best=vs.find(v=>/natural|neural|google|premium|enhanced/i.test(v.name))||vs[0];
+  if(best){u.voice=best;u.lang=best.lang;}else u.lang='en-GB'; u.rate=.95; u.onend=u.onerror=fin; speechSynthesis.speak(u);
+ } catch(e){ fin(); }
+ setTimeout(fin, 2000 + t.length * 85); }); }
+const speak = (t) => { say(t); };
+
+/* ---------- audio ---------- */
+function ctx(){ try { if(!ac){ const AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); } if(ac.state==='suspended') ac.resume(); } catch(e){} return ac; }
+function audio(){
+ if (au) return au; au = new Audio(); au.preload='auto'; au.volume = S.level/100;
+ au.addEventListener('timeupdate', () => { S.pos = au.currentTime; if (S.a!==null && S.b!==null && au.currentTime>=S.b) au.currentTime=S.a; paintPos(); });
+ au.addEventListener('loadedmetadata', () => { S.dur = au.duration || 0; paint(); });
+ au.addEventListener('play', () => { S.playing=true; paint(); });
+ au.addEventListener('pause', () => { S.playing=false; paint(); });
+ au.addEventListener('ended', () => advance(true));
+ return au; }
+function applyAudio(){ if(!au) return; au.volume = S.muted ? 0 : S.level/100; au.playbackRate = S.rate; try{ au.preservesPitch = S.lock; au.webkitPreservesPitch = S.lock; }catch(e){} }
+function playTrack(i){ const a=audio(), t=TRACKS[i]; if(S.cur!==null && S.cur!==i) history.push(S.cur);
+ a.src=t.url; a.currentTime=0; S.cur=i; S.pos=0; S.dur=t.len; S.a=S.b=null; applyAudio(); const p=a.play(); if(p&&p.catch) p.catch(()=>{S.playing=false;paint();}); paint(); }
+function announce(i, prefix){ const t=TRACKS[i]; if(au) au.pause(); S.cur=i; S.pos=0; S.dur=t.len; paint();
+ const act=MODS.find(m=>m.id===S.active); let msg=(prefix||'Now playing')+', '+t.title+'.';
+ if(act) msg+=' The '+act.label.toLowerCase()+' tone stays on together with the track.';
+ if(!hinted){ hinted=true; msg+=' If you want the track softer, turn the big master volume knob at the bottom.'; }
+ say(msg).then(()=>playTrack(i)); }
+function pickNext(){ const n=TRACKS.length; if(S.shuffle){ if(n<2) return 0; let r; do{ r=Math.floor(Math.random()*n); }while(r===S.cur); return r; } return S.cur===null?0:S.cur+1; }
+function advance(auto){ const n=TRACKS.length;
+ if(auto && S.repeat==='one' && S.cur!==null) return playTrack(S.cur);
+ let i=pickNext(); if(i>=n){ if(S.repeat==='all'||!auto) i=0; else { S.playing=false; S.pos=0; paint(); speak('End of playlist.'); return; } }
+ if(auto) playTrack(i); else announce(i,'Next track'); }
+function back(){ if(au && au.currentTime>3){ au.currentTime=0; return; }
+ if(S.shuffle && history.length){ const h=history.pop(); announce(h,'Previous track'); history.pop(); return; }
+ const n=TRACKS.length; announce(S.cur===null?0:(S.cur-1+n)%n,'Previous track'); }
+function playPause(){ const a=audio(); if(S.off) return; if(S.cur===null) return announce(S.shuffle?pickNext():0);
+ if(a.paused){ say('Resuming, '+TRACKS[S.cur].title+'.').then(()=>{ applyAudio(); const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }); } else { a.pause(); speak('Paused.'); } }
+const waveGain = () => (S.waveOn ? S.waveVol/100 : 0) * 1.35;
+const beepGain = () => (S.beepOn ? S.beepVol/100 : 0) * 0.6;
+function startTone(m){ const c=ctx(); if(!c) return; stopTone();
+ const g=c.createGain(); g.gain.value=0; const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2600;
+ const o1=c.createOscillator(), o2=c.createOscillator(); o1.type=o2.type='sine'; o1.frequency.value=m.f; o2.frequency.value=m.f+m.d;
+ const h2=c.createOscillator(), h3=c.createOscillator(), hg2=c.createGain(), hg3=c.createGain();
+ h2.frequency.value=m.f*2; h3.frequency.value=m.f*3; hg2.gain.value=.35; hg3.gain.value=.18; h2.connect(hg2).connect(lp); h3.connect(hg3).connect(lp);
+ const mix=c.createGain(); mix.gain.value=.5; o1.connect(mix); o2.connect(mix); mix.connect(lp); lp.connect(g);
+ const lim=c.createDynamicsCompressor(); lim.threshold.value=-4; lim.knee.value=2; lim.ratio.value=20; lim.attack.value=.003; lim.release.value=.2;
+ g.connect(lim); lim.connect(c.destination); h2.start(); h3.start();
+ let lfo=null; if(m.lfo){ lfo=c.createOscillator(); const lg=c.createGain(); lfo.frequency.value=m.lfo; lg.gain.value=.4; lfo.connect(lg); lg.connect(g.gain); lfo.start(); }
+ o1.start(); o2.start(); g.gain.linearRampToValueAtTime(waveGain(), c.currentTime+1.5); nodes={o1,o2,g,lfo,h2,h3}; }
+function stopTone(){ const n=nodes; if(!n||!ac) return;
+ try{ n.g.gain.cancelScheduledValues(ac.currentTime); n.g.gain.setValueAtTime(n.g.gain.value,ac.currentTime); n.g.gain.linearRampToValueAtTime(0,ac.currentTime+.8); }catch(e){}
+ setTimeout(()=>{ try{ n.o1.stop(); n.o2.stop(); n.lfo&&n.lfo.stop(); n.h2.stop(); n.h3.stop(); }catch(e){} },900); nodes=null; }
+function setWaveGain(){ if(nodes&&ac){ try{ nodes.g.gain.cancelScheduledValues(ac.currentTime); nodes.g.gain.setTargetAtTime(waveGain(),ac.currentTime,.08); }catch(e){} } }
+function tick(){ const c=ctx(); if(!c||!beepGain()) return; const o=c.createOscillator(), g=c.createGain(); o.frequency.value=880;
+ g.gain.setValueAtTime(Math.max(.001,beepGain()),c.currentTime); g.gain.exponentialRampToValueAtTime(.0005,c.currentTime+.12);
+ o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+.13); }
+function restartPulse(){ clearInterval(pulseT); if(S.s2){ pulseT=setInterval(tick, 60000/S.bpm); } }
+
+/* ---------- loading & server ---------- */
+function load(key, secs, then){ const tok=++loadTok, t0=Date.now(), ms=secs*1000; clearInterval(loadT); S.loading=key; S.loadPct=0; paint();
+ loadT=setInterval(()=>{ if(tok!==loadTok) return clearInterval(loadT); S.loadPct=Math.min(1,(Date.now()-t0)/ms); paint();
+  if(S.loadPct>=1){ clearInterval(loadT); S.loading=null; S.loadPct=0; then(); paint(); } },50); }
+function toggleS2(){ if(S.off) return; if(S.loading) return speak('Please wait, loading in progress.'); clearInterval(pulseT);
+ if(S.s2){ S.s2=false; paint(); return speak('Server two offline. Rhythm pulse stopped.'); }
+ ctx(); speak('Loading server two.'); load('s2',3,()=>{ tick(); S.s2=true; restartPulse(); speak('Server two online. Rhythm pulse at '+S.bpm+' beats per minute.'); }); }
+function toggleS1(){ if(S.off) return; if(S.loading) return speak('Please wait, loading in progress.');
+ if(S.s1){ say('Server one offline. Voice guidance off.').then(()=>{ S.s1=false; paint(); }); return; }
+ load('s1',3,()=>{ S.s1=true; paint(); setTimeout(()=>speak('Server one online. Voice guidance on.'),0); }); }
+function pick(m){ if(S.off) return; if(S.loading) return speak('Please wait, loading in progress.');
+ if(S.active===m.id){ stopTone(); S.active=null; paint(); speak(m.label.toLowerCase()+' off.'); return; }
+ ctx(); speak('Command accepted. Loading '+m.label.toLowerCase()+' module. Please stand by.');
+ load(m.id,3,()=>{ startTone(m); S.active=m.id; speak(m.say); }); }
+function welcome(){ welcomed=true; say('Welcome, sir. This is the R I I BioControl device, model two. It has five layers. Layer one is the player deck. Layer two sets the wave and beep sound. Layer three holds the servers and the six tone modules. Layer four plays your tracks, and layer five is the track list. Turn the big master knob at the bottom to change the track volume. Tap a tone module, and it will load in a few seconds.', true); }
+
+/* ---------- tombol pusing (knob) ---------- */
+function knob(el, o){ // o: min,max,step,val,get,set,done,label,color,ticks,big
+ const W=100, arc=(a0,a1,r)=>{ const P=a=>{ const t=(a-90)*Math.PI/180; return [50+r*Math.cos(t),50+r*Math.sin(t)]; }; const [x0,y0]=P(a0),[x1,y1]=P(a1);
+  return 'M '+x0.toFixed(2)+' '+y0.toFixed(2)+' A '+r+' '+r+' 0 '+(a1-a0>180?1:0)+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2); };
+ let ticks=''; for(let i=0;i<=20;i++){ const a=(-135+i*13.5-90)*Math.PI/180, r1=o.big?47:46, r2=i%5?(o.big?44:43):(o.big?42:40);
+  ticks+='<line x1="'+(50+r1*Math.cos(a)).toFixed(1)+'" y1="'+(50+r1*Math.sin(a)).toFixed(1)+'" x2="'+(50+r2*Math.cos(a)).toFixed(1)+'" y2="'+(50+r2*Math.sin(a)).toFixed(1)+'" stroke="#9aa3ab" stroke-width="'+(i%5?.8:1.4)+'"/>'; }
+ el.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true">'+ticks+'<path class="kbg" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="'+(o.big?5:3)+'" stroke-linecap="round" d="'+arc(-135,135,o.big?37:38)+'"/><path class="kv" fill="none" stroke="'+(o.color||'#22d3ee')+'" stroke-width="'+(o.big?6:3)+'" stroke-linecap="round" style="filter:drop-shadow(0 0 4px '+(o.color||'#22d3ee')+')"/></svg><div class="kcap"><i></i></div>'
+  +(o.big||o.noNum?'':'<span class="knum" style="left:2%;bottom:-2%">'+o.min+'</span><span class="knum" style="right:-6%;bottom:-2%">'+o.max+'</span>');
+ el.tabIndex=0; el.setAttribute('role','slider'); el.setAttribute('aria-label',o.label); el.setAttribute('aria-valuemin',o.min); el.setAttribute('aria-valuemax',o.max);
+ const cap=el.querySelector('.kcap'), kv=el.querySelector('.kv');
+ const draw=()=>{ const v=o.get(), f=(v-o.min)/(o.max-o.min), deg=-135+f*270; cap.style.transform='rotate('+deg+'deg)'; kv.setAttribute('d',arc(-135,-135+Math.max(.6,f*270),o.big?37:38)); el.setAttribute('aria-valuenow',v); };
+ const setFrom=(e)=>{ const r=el.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2; const a=Math.max(-135,Math.min(135,Math.atan2(e.clientX-cx,cy-e.clientY)*180/Math.PI));
+  const v=o.min+(a+135)/270*(o.max-o.min); o.set(Math.round(v/(o.step||1))*(o.step||1)); };
+ let drag=false;
+ el.addEventListener('pointerdown',e=>{ drag=true; try{el.setPointerCapture(e.pointerId);}catch(x){} setFrom(e); });
+ el.addEventListener('pointermove',e=>{ if(drag) setFrom(e); });
+ const up=()=>{ if(drag){ drag=false; o.done&&o.done(); } }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+ el.addEventListener('keydown',e=>{ const st=(o.step||1)*(o.max-o.min>50?5:1); if(e.key==='ArrowUp'||e.key==='ArrowRight'){ e.preventDefault(); o.set(Math.min(o.max,o.get()+st)); } if(e.key==='ArrowDown'||e.key==='ArrowLeft'){ e.preventDefault(); o.set(Math.max(o.min,o.get()-st)); } });
+ el.addEventListener('keyup',e=>{ if(e.key.startsWith('Arrow')) o.done&&o.done(); });
+ return draw; }
+const setLevel=(v)=>{ S.level=Math.max(0,Math.min(100,Math.round(v))); applyAudio(); paint(); };
+const sayLevel=()=>speak('Volume '+S.level+' percent.');
+const drawMaster=knob($('kMaster'),{min:0,max:100,get:()=>S.level,set:setLevel,done:sayLevel,label:'Master volume',big:true});
+const drawTrack=knob($('kTrack'),{min:0,max:10,step:.5,get:()=>Math.round(S.level/10*2)/2,set:v=>setLevel(v*10),done:sayLevel,label:'Track level'});
+const drawBpm=knob($('kBpm'),{min:40,max:100,step:2,get:()=>S.bpm,set:v=>{ S.bpm=v; restartPulse(); paint(); },done:()=>speak('Pulse '+S.bpm+' beats per minute.'),label:'Kadar nadi',color:'#f6d68c'});
+const setWave=v=>{ S.waveVol=v; setWaveGain(); paint(); }, setBeep=v=>{ S.beepVol=v; paint(); };
+const drawWave=knob($('kWave'),{min:0,max:100,get:()=>S.waveVol,set:setWave,done:()=>speak('Wave volume '+S.waveVol+' percent.'),label:'Kuat bunyi wave',noNum:true});
+const drawBeep=knob($('kBeep'),{min:0,max:100,get:()=>S.beepVol,set:setBeep,done:()=>{ tick(); setTimeout(()=>speak('Beep volume '+S.beepVol+' percent.'),200); },label:'Kuat bunyi beep',color:'#f6d68c',noNum:true});
+
+/* ---------- binaan statik ---------- */
+$('segs').innerHTML='<i></i>'.repeat(10);
+const eqHtml=(n,h,c)=>Array.from({length:n},(_,i)=>'<i class="eqb" style="display:block;flex:1;height:'+h+'px;background:'+c+';border-radius:1px;animation-delay:'+((i*137)%900)/1000+'s"></i>').join('');
+$('dEq').innerHTML=eqHtml(16,26,'#22d3ee'); $('nowEq').innerHTML=eqHtml(10,22,'#22d3ee');
+$('mods').innerHTML=MODS.map((m,i)=>'<button class="mod" type="button" data-m="'+i+'">'+m.label.replace(' ','<br>')+'<small>'+m.sub+'</small></button>').join('');
+$('mods').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(b) pick(MODS[+b.dataset.m]); });
+$('list').innerHTML=TRACKS.map((t,i)=>'<button class="trk" type="button" role="listitem" data-t="'+i+'"><span class="mono" style="font-size:11px;color:#6f8f9c">'+String(i+1).padStart(2,'0')+'</span><b>'+t.title.replace(/[<>&]/g,'')+'</b><span class="mono" style="font-size:11px">'+fmt(t.len)+'</span></button>').join('');
+$('list').addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(b && !S.off) announce(+b.dataset.t); });
+
+/* ---------- lukis keadaan ---------- */
+function paintPos(){ const dur=S.dur||(S.cur!==null?TRACKS[S.cur].len:0);
+ $('dPos').textContent=fmt(S.pos); $('pPos').textContent=fmt(S.pos); $('dDur').textContent=fmt(dur); $('pDur').textContent=fmt(dur);
+ const sk=$('seek'); sk.max=Math.max(1,dur); if(document.activeElement!==sk) sk.value=Math.min(S.pos,dur||0); }
+function paint(){
+ const act=MODS.find(m=>m.id===S.active), cur=S.cur!==null?TRACKS[S.cur]:null, lp=Math.round(S.loadPct*100)+'%', ready=S.sync>=100;
+ $('pill').textContent=S.off?'MATI':S.loading?'MEMUATKAN '+lp:S.playing?'MEMAINKAN':act?'MOD '+act.short:ready?'SEDIA':'MENYAMBUNG';
+ $('offScr').style.display=S.off?'flex':'none';
+ $('dTrk').textContent=cur?String(S.cur+1).padStart(3,'0'):'---'; $('dPlay').textContent=S.playing?'▶':cur?'❚❚':'■';
+ $('bPlay').classList.toggle('off',!S.playing); $('bAB').classList.toggle('off',!(S.a!==null&&S.b!==null));
+ $('dEq').classList.toggle('eqoff',!(S.playing||act)); $('nowEq').classList.toggle('eqoff',!S.playing);
+ $('nowLbl').textContent=cur?(S.playing?'Sedang dimainkan':'Dijeda'):'Senarai main · '+TRACKS.length+' lagu'; $('nowT').textContent=cur?cur.title:'Sentuh lagu untuk main';
+ $('cPlayIc').innerHTML=S.playing?'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>':'<path d="M7 4v16l13-8z"/>';
+ $('cPlay').classList.toggle('amb',S.playing);
+ [['kShuf',S.shuffle],['cShuf',S.shuffle],['kRep',S.repeat!=='off'],['cRep',S.repeat!=='off'],['kLock',S.lock],['kMute',S.muted],['kAB',S.a!==null]].forEach(([id,f])=>$(id).classList.toggle('on',!!f));
+ $('swOne').classList.toggle('on',S.repeat==='one'); $('pTx').textContent=S.rate.toFixed(2)+'x';
+ $('recLed').classList.toggle('lit',S.a!==null&&S.b===null);
+ $('wvTx').textContent=S.waveOn?S.waveVol+'%':'OFF'; $('bpTx').textContent=S.beepOn?S.beepVol+'%':'OFF'; $('wv2').textContent=S.waveVol+'%'; $('bp2').textContent=S.beepVol+'%';
+ $('wvOn').textContent=S.waveOn?'ON':'OFF'; $('wvOn').classList.toggle('off',!S.waveOn); $('bpOn').textContent=S.beepOn?'ON':'OFF'; $('bpOn').classList.toggle('off',!S.beepOn);
+ $('sWave').classList.toggle('on',S.waveOn); $('sBeep').classList.toggle('on',S.beepOn); $('sSet').classList.toggle('on',S.s1);
+ $('sv1').className='srv'+(S.s1?' on1':''); $('sv1s').textContent=S.loading==='s1'?'LOAD '+lp:S.s1?'AKTIF':'MATI';
+ $('sv2').className='srv'+(S.s2?' on2':''); $('sv2s').textContent=S.loading==='s2'?'LOAD '+lp:S.s2?'AKTIF':'MATI'; $('sv2b').textContent=S.s2?S.bpm+' bpm':'';
+ document.querySelectorAll('.mod').forEach((b,i)=>{ const m=MODS[i]; b.classList.toggle('sel',S.active===m.id); b.classList.toggle('ld',S.loading===m.id);
+  b.querySelector('small').textContent=S.loading===m.id?'Loading '+lp:m.sub; b.setAttribute('aria-pressed',S.active===m.id); });
+ $('aktifBtn').textContent=act?act.short:'TIADA'; $('aktifBtn').classList.toggle('amb',!!act);
+ document.querySelectorAll('.trk').forEach((b,i)=>{ b.classList.toggle('cur',S.cur===i); b.setAttribute('aria-current',S.cur===i); });
+ $('lvlTx').textContent=S.level+'%'; $('lvlBar').style.width=S.level+'%'; $('mvTx').textContent=S.level+'%';
+ $('hint').textContent=(act?'Nada '+act.short+' kekal bersama lagu. ':'Nada modul kekal walaupun lagu dimainkan. ')+'Nak perlahankan lagu? Pusing tombol MASTER di bawah.';
+ $('hPwr').style.color=S.off?'#f6d68c':'#22d3ee'; $('hPwr').setAttribute('aria-label',S.off?'Hidupkan':'Matikan'); $('hPwr').classList.toggle('on',!S.off);
+ $('hPulse').classList.toggle('on',S.s2); $('hSet').classList.toggle('on',S.s1);
+ $('syncPc').textContent=Math.round(S.sync)+'%'; $('syncBar').style.width=S.sync+'%'; $('syncBar').style.background=ready?'#34d399':'#22d3ee';
+ $('syncTx').textContent=ready?'Bersambung ke server utama':'Menyambung ke server utama…';
+ drawMaster(); drawTrack(); drawBpm(); drawWave(); drawBeep(); paintPos(); }
+
+/* ---------- butang ---------- */
+const on=(id,fn)=>$(id).addEventListener('click',()=>{ if(S.off && id!=='hPwr') return; fn(); });
+on('hPwr',()=>{ if(S.off){ S.off=false; paint(); ctx(); if(!welcomed) welcome(); else speak('Device on.'); }
+ else { stopTone(); if(au) au.pause(); clearInterval(pulseT); S.s2=false; S.active=null; S.off=true; paint(); say('Device off.',true); } });
+['kPlay2','cPlay','hPlay','kPause'].forEach(id=>on(id,playPause));
+on('kPlay1',()=>{ if(!au||au.paused) playPause(); });
+on('kStop',()=>{ if(au){ au.pause(); au.currentTime=0; S.pos=0; paint(); speak('Stopped.'); } });
+on('kZero',()=>{ if(au){ au.currentTime=0; S.pos=0; paintPos(); } });
+on('kRew',()=>{ if(au) au.currentTime=Math.max(0,au.currentTime-5); });
+on('kFf',()=>{ if(au) au.currentTime=Math.min(au.duration||0,au.currentTime+5); });
+['kPrevT','cPrev','hPrev'].forEach(id=>on(id,back)); ['kNextT','cNext','hNext'].forEach(id=>on(id,()=>advance(false)));
+const shuf=()=>{ S.shuffle=!S.shuffle; history=[]; paint(); speak(S.shuffle?'Shuffle on.':'Shuffle off.'); }; on('kShuf',shuf); on('cShuf',shuf);
+const rep=()=>{ S.repeat={off:'all',all:'one',one:'off'}[S.repeat]; paint(); speak({all:'Repeat all.',one:'Repeat one.',off:'Repeat off.'}[S.repeat]); }; on('kRep',rep); on('cRep',rep);
+on('swOne',()=>{ S.repeat=S.repeat==='one'?'all':'one'; paint(); speak(S.repeat==='one'?'Repeat one. This track will loop.':'Repeat all.'); });
+on('kAB',()=>{ if(!au||S.cur===null) return; if(S.a===null){ S.a=au.currentTime; speak('Point A set.'); } else if(S.b===null){ S.b=Math.max(S.a+1,au.currentTime); speak('Point B set. Looping A to B.'); } else { S.a=S.b=null; speak('A B loop off.'); } paint(); });
+on('kRec',()=>$('kAB').click());
+on('kPitch',()=>{ const r=[1,1.25,1.5,.75,.9]; S.rate=r[(r.indexOf(S.rate)+1)%r.length]; applyAudio(); paint(); speak('Speed '+S.rate+' times.'); });
+on('kLock',()=>{ S.lock=!S.lock; applyAudio(); paint(); speak(S.lock?'Key lock on.':'Key lock off.'); });
+on('kMute',()=>{ S.muted=!S.muted; applyAudio(); paint(); speak(S.muted?'Track muted.':'Track unmuted.'); });
+const wv=()=>{ S.waveOn=!S.waveOn; setWaveGain(); paint(); speak(S.waveOn?'Wave on.':'Wave off.'); }, bp=()=>{ S.beepOn=!S.beepOn; paint(); speak(S.beepOn?'Beep on.':'Beep off.'); };
+on('wvOn',wv); on('sWave',wv); on('bpOn',bp); on('sBeep',bp);
+['sv1','sSet','hSet'].forEach(id=>on(id,toggleS1)); ['sv2','hPulse'].forEach(id=>on(id,toggleS2));
+on('aktifBtn',()=>{ const act=MODS.find(m=>m.id===S.active); if(act) pick(act); });
+on('hHome',()=>{ stopTone(); if(au) au.pause(); S.active=null; paint(); speak('Home. All sound stopped.'); });
+$('upB').addEventListener('click',()=>$('list').scrollBy({top:-120,behavior:'smooth'})); $('dnB').addEventListener('click',()=>$('list').scrollBy({top:120,behavior:'smooth'}));
+$('seek').addEventListener('input',e=>{ if(au&&S.cur!==null){ au.currentTime=+e.target.value; S.pos=+e.target.value; paintPos(); } });
+document.querySelectorAll('[data-fold]').forEach(b=>b.addEventListener('click',()=>{ const r=b.closest('.rack'); r.classList.toggle('min'); b.setAttribute('aria-expanded',!r.classList.contains('min')); }));
+$('pill').addEventListener('click',()=>{ const rs=[...document.querySelectorAll('section.rack')], anyOpen=rs.some(r=>!r.classList.contains('min')); rs.forEach(r=>r.classList.toggle('min',anyOpen)); });
+
+/* ---------- kesan 3D: condong ikut jari / tetikus / telefon ---------- */
+const dev=$('dev'), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tilt(x,y){ if(still) return; dev.style.transform='rotateX('+(y*-4).toFixed(2)+'deg) rotateY('+(x*5).toFixed(2)+'deg)'; }
+addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse') return; tilt(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5); });
+addEventListener('deviceorientation',e=>{ if(e.gamma==null) return; tilt(Math.max(-1,Math.min(1,e.gamma/40))*.5,Math.max(-1,Math.min(1,(e.beta-45)/40))*.5); });
+tilt(0,0);
+
+/* ---------- jam & sambungan ---------- */
+const clock=()=>{ $('clock').textContent=new Date().toTimeString().slice(0,5); }; clock(); setInterval(clock,20000);
+const t0=Date.now(); const syncT=setInterval(()=>{ S.sync=Math.min(100,(Date.now()-t0)/80); paint(); if(S.sync>=100){ clearInterval(syncT); if(welcomed) speak('Connected to the main server.'); } },150);
+paint();
+}
 </script>
 </body>
 </html>
