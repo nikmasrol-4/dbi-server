@@ -27,21 +27,21 @@ button:focus-visible,.knob:focus-visible{outline:2px solid var(--cy);outline-off
 <style>
 /* panel rak */
 .rack{position:relative;margin:8px 0;border-radius:18px;padding:16px 16px 14px;
- background:linear-gradient(180deg,#24272c 0%,#16181b 40%,#0f1113 100%);
- box-shadow:0 10px 18px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.12) inset,0 -2px 0 rgba(0,0,0,.8) inset,0 0 0 1px #050506;transform:translateZ(5px)}
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 2px),radial-gradient(120% 80% at 50% 0%,#2b2f35 0%,#17191c 55%,#0d0e10 100%);
+ box-shadow:0 0 0 1px rgba(34,211,238,.10),0 10px 18px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.12) inset,0 -2px 0 rgba(0,0,0,.8) inset,0 0 0 1px #050506;transform:translateZ(5px)}
 .rack::after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.05),transparent 35%,transparent 70%,rgba(255,255,255,.03))}
 .scr{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6c7178,#25282c 60%,#0a0b0c);box-shadow:0 1px 1px rgba(0,0,0,.9)}
 .scr::before{content:"";position:absolute;left:2px;right:2px;top:5px;height:1px;background:#0a0b0c;transform:rotate(35deg)}
 .s1{left:7px;top:7px}.s2{right:7px;top:7px}.s3{left:7px;bottom:7px}.s4{right:7px;bottom:7px}
 .lh{display:flex;align-items:center;gap:8px;margin:0 0 12px}
-.ltag{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;border:1.5px solid var(--cy);color:var(--cy);background:rgba(34,211,238,.06);
- font:700 13px 'Space Grotesk',sans-serif;letter-spacing:.04em;box-shadow:0 0 12px rgba(34,211,238,.25)}
-.ltag.gold{border-color:var(--gold);color:var(--gold);background:rgba(246,214,140,.06);box-shadow:0 0 12px rgba(246,214,140,.2)}
+.ltag{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;border:2px solid var(--cy);color:var(--cy);background:linear-gradient(180deg,#0b1a20,#05090c);text-shadow:0 0 8px rgba(34,211,238,.7);
+ font:700 13px 'Space Grotesk',sans-serif;letter-spacing:.04em;box-shadow:0 0 14px rgba(34,211,238,.45),0 0 4px rgba(34,211,238,.6) inset}
+.ltag.gold{border-color:var(--gold);color:var(--gold);background:rgba(246,214,140,.06);box-shadow:0 0 14px rgba(246,214,140,.45),0 0 4px rgba(246,214,140,.5) inset;text-shadow:0 0 8px rgba(246,214,140,.6)}
 .ltag .car{transition:transform .2s;font-size:10px}.rack.min .ltag .car{transform:rotate(-90deg)}
 .rack.min .lb{display:none}.rack.min .lh{margin:0}
 .lbl{font:600 10.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#cfd6dc}
 /* skrin LCD */
-.lcd{border-radius:10px;background:radial-gradient(260px 140px at 50% 0%,#0b2a36,#04121a 70%);border:1px solid #000;
+.lcd{border-radius:10px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(260px 140px at 50% 0%,#0b2a36,#04121a 70%);text-shadow:0 0 8px rgba(103,232,249,.55);border:1px solid #000;
  box-shadow:0 0 0 1px rgba(79,195,255,.25),0 3px 10px rgba(0,0,0,.9) inset,0 0 18px rgba(34,211,238,.12) inset;color:var(--cy2)}
 /* butang timbul */
 .key{border:1px solid #000;border-radius:7px;background:linear-gradient(180deg,#3a3e44,#1a1c1f 55%,#111214);color:#e6e9ec;
@@ -262,7 +262,8 @@ button:focus-visible,.knob:focus-visible{outline:2px solid var(--cy);outline-off
  .trk.cur{border-color:var(--cy);color:var(--cy);box-shadow:0 0 10px rgba(34,211,238,.35)}
  .ud{display:flex;flex-direction:column;justify-content:center;gap:8px}.ud .key{width:28px;height:28px;font-size:10px}
  .side{display:flex;flex-direction:column;gap:8px}
- .side .key{display:flex;align-items:center;gap:6px;justify-content:center;padding:8px 4px;border-radius:9px;font-size:11px;font-weight:600}
+ .side .key{display:flex;align-items:center;gap:6px;justify-content:center;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;color:var(--cy);border-color:#0b3b44;background:linear-gradient(180deg,#14444c,#0a2a30 60%,#06191d)}
+ .side .key.on{box-shadow:0 3px 0 #000,0 0 16px rgba(34,211,238,.55),0 1px 0 rgba(255,255,255,.2) inset}
  @media(max-width:420px){.sl{grid-template-columns:1fr auto}.side{grid-column:1/-1;flex-direction:row}.side .key{flex:1}}
  </style>
  <section class="rack" id="L5">
@@ -274,7 +275,7 @@ button:focus-visible,.knob:focus-visible{outline:2px solid var(--cy);outline-off
    <div class="side">
     <button class="key" type="button" id="sWave"><span style="color:var(--cy)">∿</span> WAVE</button>
     <button class="key" type="button" id="sBeep"><span style="color:var(--gold)">⌁</span> BEEP</button>
-    <button class="key" type="button" id="sSet" aria-label="Server suara hidup atau mati">⚙ SUARA</button>
+    <button class="key" type="button" id="sSet" aria-label="Server suara hidup atau mati"><svg width="12" height="14" viewBox="0 0 24 28" fill="currentColor"><rect x="7" y="1" width="10" height="16" rx="5"/><path d="M3 13a9 9 0 0 0 18 0" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="11" y="21" width="2.5" height="5"/></svg> SUARA</button>
    </div>
   </div>
  </section>
@@ -290,13 +291,14 @@ button:focus-visible,.knob:focus-visible{outline:2px solid var(--cy);outline-off
  .ctrl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:16px 16px 18px;margin-top:10px;border-radius:22px;
   background:linear-gradient(180deg,#1b1d21,#0c0d0f);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 0 0 1px #000,0 12px 20px rgba(0,0,0,.8);transform:translateZ(7px)}
  .ctrl .hw{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
- .pwr{width:58px!important;height:58px!important}
+ .pwr{width:58px!important;height:58px!important;background:radial-gradient(circle at 40% 30%,#1d4a52,#0b2328 70%)!important;box-shadow:0 3px 0 #000,0 0 18px rgba(34,211,238,.45),0 1px 0 rgba(255,255,255,.2) inset!important}
  .bigk{width:min(40vw,176px);aspect-ratio:1;margin:0 auto}
+ .bigk .kcap{inset:20%;box-shadow:0 0 0 3px #050607,0 0 0 5px rgba(34,211,238,.25),0 0 22px rgba(34,211,238,.35),0 12px 18px rgba(0,0,0,.9),0 -2px 3px rgba(255,255,255,.14) inset}
  .hwg{display:grid;grid-template-columns:repeat(3,38px);gap:12px 6px}
  </style>
  <div class="ctrl">
   <div style="grid-column:1/-1;display:flex;align-items:center;gap:10px">
-   <div style="width:38px;height:38px;border-radius:50%;border:1.5px solid var(--cy);display:grid;place-items:center;color:var(--cy);font-weight:700">⌇</div>
+   <div style="width:38px;height:38px;border-radius:50%;border:1.5px solid var(--cy);display:grid;place-items:center;color:var(--cy);font:700 18px Georgia,serif;box-shadow:0 0 12px rgba(34,211,238,.4)">i</div>
    <div><div style="font:700 19px 'Space Grotesk',sans-serif">BioControl</div><div style="font-size:11px;color:#8b9299">RII BioControl v2.0</div></div>
    <div style="margin-left:auto;text-align:right"><span class="lbl" style="font-size:12px">Master volume</span> <b class="mono" id="mvTx" style="color:var(--cy);font-size:20px">64%</b></div>
   </div>
@@ -332,7 +334,7 @@ const MODS = [
  {id:'focus',label:'SUSTAINED ATTENTION',short:'ATTENTION',sub:'220 Hz',f:220,d:10,say:'Sustained attention activated. One task at a time.'},
  {id:'sleep',label:'SLEEP ONSET',short:'SLEEP ONSET',sub:'110 Hz',f:110,d:3,say:'Sleep onset activated. Close your eyes, and rest well tonight.'},
  {id:'energy',label:'AROUSAL',short:'AROUSAL',sub:'330 Hz',f:330,d:6,say:'Arousal activated. Stand up, stretch, and drink some water.'},
- {id:'grateful',label:'POSITIVE AFFECT',short:'POSITIVE AFFECT',sub:'264 Hz',f:264,d:4,say:'Positive affect activated. Think of three blessings you have today. Alhamdulillah.'},
+ {id:'grateful',label:'POSITIVE AFFECT',short:'POSITIVE AFFECT',sub:'284 Hz',f:284,d:4,say:'Positive affect activated. Think of three blessings you have today. Alhamdulillah.'},
  {id:'breath',label:'RESONANCE BREATHING',short:'RESONANCE',sub:'6 nafas/min',f:196,d:2,lfo:0.1,say:'Resonance breathing activated. Breathe in as the sound rises, and breathe out as it falls.'}];
 const S = {sync:0,s1:true,s2:false,active:null,level:64,cur:null,playing:false,pos:0,dur:0,repeat:'all',shuffle:false,loading:null,loadPct:0,
  waveVol:70,beepVol:70,waveOn:true,beepOn:true,bpm:60,off:true,rate:1,lock:true,muted:false,a:null,b:null};
@@ -438,7 +440,7 @@ const setLevel=(v)=>{ S.level=Math.max(0,Math.min(100,Math.round(v))); applyAudi
 const sayLevel=()=>speak('Volume '+S.level+' percent.');
 const drawMaster=knob($('kMaster'),{min:0,max:100,get:()=>S.level,set:setLevel,done:sayLevel,label:'Master volume',big:true});
 const drawTrack=knob($('kTrack'),{min:0,max:10,step:.5,get:()=>Math.round(S.level/10*2)/2,set:v=>setLevel(v*10),done:sayLevel,label:'Track level'});
-const drawBpm=knob($('kBpm'),{min:40,max:100,step:2,get:()=>S.bpm,set:v=>{ S.bpm=v; restartPulse(); paint(); },done:()=>speak('Pulse '+S.bpm+' beats per minute.'),label:'Kadar nadi',color:'#f6d68c'});
+const drawBpm=knob($('kBpm'),{min:40,max:180,step:2,get:()=>S.bpm,set:v=>{ S.bpm=v; restartPulse(); paint(); },done:()=>speak('Pulse '+S.bpm+' beats per minute.'),label:'Kadar nadi',color:'#f6d68c'});
 const setWave=v=>{ S.waveVol=v; setWaveGain(); paint(); }, setBeep=v=>{ S.beepVol=v; paint(); };
 const drawWave=knob($('kWave'),{min:0,max:100,get:()=>S.waveVol,set:setWave,done:()=>speak('Wave volume '+S.waveVol+' percent.'),label:'Kuat bunyi wave',noNum:true});
 const drawBeep=knob($('kBeep'),{min:0,max:100,get:()=>S.beepVol,set:setBeep,done:()=>{ tick(); setTimeout(()=>speak('Beep volume '+S.beepVol+' percent.'),200); },label:'Kuat bunyi beep',color:'#f6d68c',noNum:true});
