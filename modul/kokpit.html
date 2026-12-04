@@ -120,6 +120,23 @@ body.off .tg.on{box-shadow:0 0 0 3px #0e0f10,0 0 0 5px #1f3326,0 3px 6px 5px rgb
   </div>
  </section></div>
 
+
+ <!-- ===== MFD-2 : permintaan ===== -->
+ <div class="pw"><section class="pnl" aria-label="Paparan permintaan">
+  <i class="dz d1"></i><i class="dz d2"></i><i class="dz d3"></i><i class="dz d4"></i><span class="ttl">MFD-2 · REQUEST DISPLAY</span>
+  <div class="mfd">
+   <div></div><div class="bt" id="bT2"></div><div></div>
+   <div class="bs" id="bL2" style="grid-row:2;grid-column:1"></div>
+   <div class="lcd scrn" id="scrn2">
+    <div class="lab labT" id="lT2"></div><div class="lab labL" id="lL2"></div><div class="lab labR" id="lR2"></div>
+    <div class="mbody"><div id="mfdBody2" style="display:flex;flex-direction:column;gap:2px"></div><canvas id="scope2" width="600" height="112" aria-hidden="true" style="width:100%;height:56px;margin-top:auto;border-top:1px solid rgba(125,255,160,.25)"></canvas></div>
+   </div>
+   <div class="bs" id="bR2" style="grid-row:2;grid-column:3"></div>
+   <div></div>
+   <div class="bot"><div class="rock"><button class="bb" id="brtD2" aria-label="Kurangkan cerah skrin 2">−</button><button class="bb" id="brtU2" aria-label="Tambah cerah skrin 2">+</button></div><span class="leg" style="font-size:9px">BRT · RII MFD-2</span><div class="rock"><button class="bb" id="dayB2" aria-label="Mod siang atau malam skrin 2">◐</button></div></div>
+  </div>
+ </section></div>
+
  <!-- ===== Panel suis & tombol ===== -->
  <style>
  .sw5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
@@ -343,7 +360,7 @@ sw('tBp',()=>{ S.beepOn=!S.beepOn; paint(); speak(S.beepOn?'Beep on.':'Beep off.
 
 /* ---------- 3 permintaan ---------- */
 const RQK='rii_kokpit_req'; let REQ={list:[],at:null}; try{ REQ=JSON.parse(localStorage.getItem(RQK))||REQ; }catch(e){}
-const rqIn=[0,1,2].map(i=>$('rq'+i)); rqIn.forEach((el,i)=>{ el.value=REQ.list[i]||''; el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); if(i<2&&!rqIn[i+1].value.trim()) rqIn[i+1].focus(); else sendReq(); } }); });
+const rqIn=[0,1,2].map(i=>$('rq'+i)); rqIn.forEach((el,i)=>{ el.value=REQ.list[i]||''; el.addEventListener('input',()=>{ try{ paint2(); }catch(e){} }); el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); if(i<2&&!rqIn[i+1].value.trim()) rqIn[i+1].focus(); else sendReq(); } }); });
 function sayMs(t){ return new Promise(res=>{ if(!S.s1) return res(); let done=false; const fin=()=>{ if(!done){done=true;res();} };
  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); const vs=speechSynthesis.getVoices(); const v=vs.find(v=>/^ms/i.test(v.lang))||vs.find(v=>/^id/i.test(v.lang));
   if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY'; u.rate=.95; u.onend=u.onerror=fin; speechSynthesis.speak(u); }catch(e){ fin(); }
@@ -352,14 +369,59 @@ let rqBusy=false;
 async function sendReq(){
  if(S.off||rqBusy) return; const list=rqIn.map(el=>el.value.trim()); const n=list.filter(Boolean).length;
  if(!n){ $('rqSt').textContent='TIADA PERMINTAAN · TULIS DULU'; flashErr(); rqIn[0].focus(); return; }
- rqBusy=true; rqIn.forEach(el=>el.blur()); click(true); S.page='REQ'; S.reqSend=0; paint();
+ rqBusy=true; rqIn.forEach(el=>el.blur()); click(true); M2.page='REQ'; S.reqSend=0; paint();
  speak(n===3?'Transmitting three requests.':'Transmitting '+n+' request'+(n>1?'s':'')+'.');
  await new Promise(done=>{ const t0=Date.now(); const iv=setInterval(()=>{ S.reqSend=Math.min(1,(Date.now()-t0)/3000); $('rqSt').textContent='MENGHANTAR '+Math.round(S.reqSend*100)+'% '+bar(S.reqSend,10); S.loading='req'; S.loadPct=S.reqSend; paint(); if(S.reqSend>=1){ clearInterval(iv); done(); } },80); });
- S.loading=null; S.loadPct=0; S.reqSend=null; REQ={list,at:new Date().toLocaleString('ms-MY')}; try{ localStorage.setItem(RQK,JSON.stringify(REQ)); }catch(e){}
+ S.loading=null; S.loadPct=0; S.reqSend=null; REQ.list=list; REQ.at=new Date().toLocaleString('ms-MY'); REQ.hist=[{list,at:REQ.at}].concat(REQ.hist||[]).slice(0,20); M2.cur=0; saveReq();
  $('rqSt').textContent='✓ DITERIMA · '+new Date().toTimeString().slice(0,5); paint(); tick();
  await say('Requests received.'); for(let i=0;i<3;i++){ if(list[i]){ S.reqRead=i; paint(); await sayMs('Permintaan '+(i+1)+'. '+list[i]); } }
  S.reqRead=null; paint(); rqBusy=false; }
 $('rqGo').addEventListener('click',()=>{ if(!S.off) sendReq(); });
+
+/* ---------- MFD-2 : permintaan ---------- */
+const M2={page:'REQ',cur:0,brt:1,day:false};
+if(!Array.isArray(REQ.hist)) REQ.hist=REQ.at?[{list:REQ.list,at:REQ.at}]:[];
+const saveReq=()=>{ try{ localStorage.setItem(RQK,JSON.stringify(REQ)); }catch(e){} };
+async function readReq(list){ if(rqBusy) return; const l=(list||rqIn.map(el=>el.value.trim())); if(!l.some(Boolean)){ flashErr(); return; }
+ rqBusy=true; for(let i=0;i<3;i++){ if(l[i]){ S.reqRead=i; paint(); await sayMs('Permintaan '+(i+1)+'. '+l[i]); } } S.reqRead=null; rqBusy=false; paint(); }
+const TOP2=['REQ','LOG','',''];
+const P2={
+ REQ:{L:['REQ 1','REQ 2','REQ 3','CLR'],R:['BACA','','','ENT'],
+  act:{L0:()=>rqIn[0].focus(),L1:()=>rqIn[1].focus(),L2:()=>rqIn[2].focus(),
+   L3:()=>{ rqIn.forEach(el=>el.value=''); $('rqSt').textContent='TULIS 3 PERMINTAAN, TEKAN ENT'; REQ.list=[]; REQ.at=null; saveReq(); paint(); speak('Cleared.'); },
+   R0:()=>readReq(),R3:()=>sendReq()}},
+ LOG:{L:['','','MUAT','PADAM'],R:['UP','DOWN','BACA',''],
+  act:{L2:()=>{ const h=REQ.hist[M2.cur]; if(!h) return; rqIn.forEach((el,i)=>el.value=h.list[i]||''); M2.page='REQ'; paint(); speak('Loaded.'); },
+   L3:()=>{ if(!REQ.hist[M2.cur]) return; REQ.hist.splice(M2.cur,1); M2.cur=Math.max(0,Math.min(M2.cur,REQ.hist.length-1)); saveReq(); paint(); speak('Deleted.'); },
+   R0:()=>{ if(REQ.hist.length){ M2.cur=(M2.cur-1+REQ.hist.length)%REQ.hist.length; paint(); } },
+   R1:()=>{ if(REQ.hist.length){ M2.cur=(M2.cur+1)%REQ.hist.length; paint(); } },
+   R2:()=>{ const h=REQ.hist[M2.cur]; if(h) readReq(h.list); }}}};
+$('bT2').innerHTML=TOP2.map((t,i)=>'<button class="bb" type="button" data-b="T'+i+'" aria-label="'+(t||'kosong')+'"></button>').join('');
+$('bL2').innerHTML=[0,1,2,3].map(i=>'<button class="bb" type="button" data-b="L'+i+'"></button>').join('');
+$('bR2').innerHTML=[0,1,2,3].map(i=>'<button class="bb" type="button" data-b="R'+i+'"></button>').join('');
+$('bT2').parentElement.addEventListener('click',e=>{ const b=e.target.closest('[data-b]'); if(!b||S.off) return; click(); const id=b.dataset.b;
+ if(id[0]==='T'){ const t=TOP2[+id[1]]; if(t){ M2.page=t; paint(); } return; } const f=P2[M2.page].act[id]; if(f) f(); });
+$('brtD2').addEventListener('click',()=>{ M2.brt=Math.max(.4,+(M2.brt-.15).toFixed(2)); click(); paint(); });
+$('brtU2').addEventListener('click',()=>{ M2.brt=Math.min(1.3,+(M2.brt+.15).toFixed(2)); click(); paint(); });
+$('dayB2').addEventListener('click',()=>{ M2.day=!M2.day; click(); paint(); });
+function mfd2Body(){
+ if(S.off) return '';
+ if(M2.page==='REQ'){ const tx=S.reqSend!=null; let h='<div class="ln">3 PERMINTAAN · '+(tx?'TX '+Math.round(S.reqSend*100)+'%':REQ.at?'✓ DITERIMA':'SEDIA')+'</div>';
+  for(let i=0;i<3;i++){ const t=rqIn[i].value.trim(); h+='<div class="ln'+(S.reqRead===i?' cur':'')+'" style="white-space:normal">'+(i+1)+'. '+(t?esc(t):'—')+'</div>'; }
+  h+='<div class="ln">'+(tx?bar(S.reqSend,18):REQ.at?esc(REQ.at):'TULIS · TEKAN ENT')+'</div>'; return h; }
+ if(!REQ.hist.length) return '<div class="ln">LOG PERMINTAAN</div><div class="ln">— TIADA REKOD —</div>';
+ const h0=REQ.hist[M2.cur]; let h='<div class="ln">LOG '+(M2.cur+1)+'/'+REQ.hist.length+' · '+esc(h0.at)+'</div>';
+ h0.list.forEach((t,i)=>{ h+='<div class="ln'+(S.reqRead===i?' cur':'')+'" style="white-space:normal">'+(i+1)+'. '+(t?esc(t):'—')+'</div>'; }); return h; }
+function labels2(){ if(S.off){ $('lT2').innerHTML=$('lL2').innerHTML=$('lR2').innerHTML=''; return; } const p=P2[M2.page];
+ $('lT2').innerHTML=TOP2.map(t=>'<span class="'+(t&&t===M2.page?'act':'')+'">'+(t||'&nbsp;')+'</span>').join('');
+ $('lL2').innerHTML=p.L.map(t=>'<span>'+(t||'&nbsp;')+'</span>').join(''); $('lR2').innerHTML=p.R.map(t=>'<span>'+(t||'&nbsp;')+'</span>').join(''); }
+function paint2(){ $('mfdBody2').innerHTML=mfd2Body(); labels2(); $('scrn2').style.filter='brightness('+M2.brt+')'+(M2.day?' saturate(.6) contrast(1.2)':''); }
+const cv2=$('scope2'), q2=cv2.getContext('2d'); let ph2=0;
+(function sc2(){ requestAnimationFrame(sc2); const W=cv2.width,H=cv2.height; q2.clearRect(0,0,W,H); if(S.off) return; ph2+=.05;
+ q2.strokeStyle='#7dffa0'; q2.fillStyle='#7dffa0'; q2.shadowColor='#62ff8e'; q2.shadowBlur=8;
+ if(S.reqSend!=null){ const n=24; for(let i=0;i<n;i++){ const on=i/n<S.reqSend, hh=on?(.25+.7*Math.abs(Math.sin(i*.7+ph2*4)))*H:4; q2.globalAlpha=on?1:.25; q2.fillRect(i*W/n+3,H-hh,W/n-6,hh); } q2.globalAlpha=1; }
+ else { q2.lineWidth=2.5; q2.beginPath(); for(let x=0;x<=W;x+=3){ const k=((x/W*2+ph2*.4)%1), y=H/2-(k>.46&&k<.5?(k-.46)*25*H*.8:k>.5&&k<.54?(.54-k)*25*H*.8:0)*(REQ.at?1:.3); x?q2.lineTo(x,y):q2.moveTo(x,y); } q2.stroke(); }
+ q2.shadowBlur=0; })();
 /* ---------- MFD ---------- */
 const PAGES={
  TRK:{L:['PREV','NEXT','SHUF','STOP'],R:['UP','DOWN','PLAY','RPT'],
@@ -372,7 +434,7 @@ const PAGES={
   act:{L0:()=>rqIn[0].focus(),L1:()=>rqIn[1].focus(),L2:()=>rqIn[2].focus(),L3:()=>{ rqIn.forEach(el=>el.value=''); $('rqSt').textContent='TULIS 3 PERMINTAAN, TEKAN ENT'; paint(); },R3:()=>sendReq()}},
  SYS:{L:['VOL−','VOL+','BPM−','BPM+'],R:['WV−','WV+','BP−','BP+'],
   act:{L0:()=>setLevel(S.level-5),L1:()=>setLevel(S.level+5),L2:()=>setBpm(S.bpm-2),L3:()=>setBpm(S.bpm+2),R0:()=>setWave(S.waveVol-5),R1:()=>setWave(S.waveVol+5),R2:()=>setBeep(S.beepVol-5),R3:()=>{ setBeep(S.beepVol+5); tick(); }}}};
-const TOP=['TRK','MOD','REQ','SYS','HOME'];
+const TOP=['TRK','MOD','SYS','HOME'];
 function mv(k,d,n){ S[k]=(S[k]+d+n)%n; paint(); }
 $('bT').innerHTML=TOP.map((t,i)=>'<button class="bb" type="button" data-b="T'+i+'" aria-label="'+t+'"></button>').join('');
 $('bL').innerHTML=[0,1,2,3].map(i=>'<button class="bb" type="button" data-b="L'+i+'"></button>').join('');
@@ -434,7 +496,7 @@ function paint(){
  lit('aPwr',1); lit('aVox',S.s1); lit('aPls',S.s2); lit('aTone',act); lit('aPlay',S.playing); lit('aRpt',S.repeat!=='off'); lit('aLoad',S.loading); lit('aMc',S.err||(S.loading&&S.loadPct<.25));
  $('aLoad').classList.toggle('flash',!!S.loading&&!T); $('aMc').classList.toggle('flash',!T&&!!S.err);
  // MFD
- $('mfdBody').innerHTML=mfdBody(); labels();
+ $('mfdBody').innerHTML=mfdBody(); labels(); try{ paint2(); }catch(e){}
  $('scrn').style.filter='brightness('+S.brt+')'+(S.day?' saturate(.6) contrast(1.2)':'');
  document.body.classList.toggle('nvg-low',S.brt<.7); }
 
