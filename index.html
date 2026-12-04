@@ -664,7 +664,7 @@ function openApp(spoken){
 }
 /* ---------- Lagu disulitkan (AES-GCM). Kod akses dimasukkan sekali sahaja. ---------- */
 let musicReady = null;
-async function encBuf(){ const r = await fetch('music.enc'); if (!r.ok) throw new Error('enc'); return r.arrayBuffer(); }
+async function encBuf(){ const r = await fetch('music.enc', {cache: 'no-cache'});   // sentiasa ambil versi terbaru if (!r.ok) throw new Error('enc'); return r.arrayBuffer(); }
 async function openMusic(raw, buf){
   buf = buf || await encBuf();
   const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
