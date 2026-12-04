@@ -1,8 +1,8 @@
 // DBI server — service worker: app boleh dibuka tanpa internet selepas kali pertama.
-const CACHE = 'dbi-server-v30';
+const CACHE = 'dbi-server-v31';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png',
-  './modul/dc-mini.js', './modul/bioscan.html', './modul/biocontrol.html', './modul/terminal.html', './modul/holomind.html', './modul/organscan.html',
+  './modul/dc-mini.js', './modul/bioscan.html', './modul/biocontrol.html', './modul/terminal.html', './modul/holomind.html', './modul/organscan.html', './modul/kokpit.html',
   './modul/organ/body.jpg', './modul/organ/otak.jpg', './modul/organ/jantung.jpg', './modul/organ/paru.jpg', './modul/organ/hati.jpg',
   './modul/organ/ginjal.jpg', './modul/organ/lambung.jpg', './modul/organ/usus.jpg', './modul/organ/repro.jpg', './modul/organ/tulang.jpg'];
 
