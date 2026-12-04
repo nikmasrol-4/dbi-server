@@ -439,7 +439,7 @@ function mv(k,d,n){ S[k]=(S[k]+d+n)%n; paint(); }
 $('bT').innerHTML=TOP.map((t,i)=>'<button class="bb" type="button" data-b="T'+i+'" aria-label="'+t+'"></button>').join('');
 $('bL').innerHTML=[0,1,2,3].map(i=>'<button class="bb" type="button" data-b="L'+i+'"></button>').join('');
 $('bR').innerHTML=[0,1,2,3].map(i=>'<button class="bb" type="button" data-b="R'+i+'"></button>').join('');
-document.querySelector('.mfd').addEventListener('click',e=>{ const b=e.target.closest('[data-b]'); if(!b||S.off) return; click(); const id=b.dataset.b;
+$('bT').parentElement.addEventListener('click',e=>{ const b=e.target.closest('[data-b]'); if(!b||S.off) return; click(); const id=b.dataset.b;
  if(id[0]==='T'){ const t=TOP[+id[1]]; if(t==='HOME'){ allStop(); restartPulse(); paint(); return speak('Home. All sound stopped.'); } S.page=t; return paint(); }
  const f=PAGES[S.page].act[id]; if(f) f(); });
 $('brtD').addEventListener('click',()=>{ S.brt=Math.max(.4,+(S.brt-.15).toFixed(2)); click(); paint(); });
